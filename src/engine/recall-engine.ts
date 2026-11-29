@@ -26,7 +26,7 @@ import { SemanticMemory, type SemanticMemoryRecord } from "../semantic-memory/se
 import { ConversationSummaryService, type SummaryGenerationInput, type SummaryGenerator } from "../transcript/summary-service.js";
 import { GroqSummaryGenerator } from "../transcript/groq-summary-generator.js";
 import { RedisWorkingMemory } from "../working-memory/working-memory.js";
-import { EpisodeMemory, type EpisodeRecord } from "../episodic-memory/episode-memory.js";
+import { EpisodicMemory, type EpisodeRecord } from "../episodic-memory/episodic-memory.js";
 import { FastEmbedTextEmbedder, QdrantVectorIndex } from "../memory-index/vector-index.js";
 import type {
   RecallContextCompactionResult,
@@ -83,7 +83,7 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
     });
     await factIndex.checkConnection();
     const semanticMemory = new SemanticMemory(prisma, factIndex);
-    const episodeMemory = new EpisodeMemory(prisma, new QdrantVectorIndex({
+    const episodicMemory = new EpisodicMemory(prisma, new QdrantVectorIndex({
       ...(qdrantUrl ? { url: qdrantUrl } : {}),
       collectionName: options.qdrantEpisodeCollection
         ?? process.env.QDRANT_EPISODE_COLLECTION
@@ -95,7 +95,7 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
     const automaticMemory = new LazyAutomaticSemanticMemoryService(
       semanticMemory,
       config.semanticDurabilityThreshold,
-      episodeMemory,
+      episodicMemory,
       config.eventDurabilityThreshold,
     );
     const summaryService = new ConversationSummaryService(
@@ -111,7 +111,7 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
       compactor,
       semanticMemory,
       config.semanticRetrieval,
-      episodeMemory,
+      episodicMemory,
       config.episodeRetrieval,
     );
     const turnService = new ConversationTurnMemoryService(transcript, promptBuilder, automaticMemory);
@@ -123,7 +123,7 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
       workingMemory,
       semanticMemory,
       automaticMemory,
-      episodeMemory,
+      episodicMemory,
       close: () => closeClients(prisma, redis),
     });
   } catch (error) {
@@ -141,7 +141,7 @@ interface EngineDependencies {
   workingMemory: RedisWorkingMemory;
   semanticMemory: SemanticMemory;
   automaticMemory: LazyAutomaticSemanticMemoryService;
-  episodeMemory: EpisodeMemory;
+  episodicMemory: EpisodicMemory;
   close: () => Promise<void>;
 }
 
@@ -237,10 +237,10 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
     },
     episodicMemory: {
       async retrieve(scope, queryText, options): Promise<RecallRetrievedEpisode[]> {
-        return dependencies.episodeMemory.retrieve(scope, queryText, options);
+        return dependencies.episodicMemory.retrieve(scope, queryText, options);
       },
       async list(scope, options): Promise<RecallEpisode[]> {
-        return (await dependencies.episodeMemory.list(scope, options)).map(toPublicEpisode);
+        return (await dependencies.episodicMemory.list(scope, options)).map(toPublicEpisode);
       },
     },
     close() {
@@ -265,7 +265,7 @@ class LazyAutomaticSemanticMemoryService implements SemanticMemoryTurnExtractor 
   constructor(
     private readonly facts: SemanticMemory,
     private readonly durabilityThreshold: number,
-    private readonly episodes: EpisodeMemory,
+    private readonly episodes: EpisodicMemory,
     private readonly eventDurabilityThreshold: number,
   ) {}
 
@@ -392,13 +392,10 @@ function toPublicAutomaticResult(result: AutomaticSemanticMemoryResult): RecallA
 function toPublicEpisode(episode: EpisodeRecord): RecallEpisode {
   return {
     id: episode.id,
-    type: episode.type,
     content: episode.content,
     occurredAt: episode.occurredAt,
-    endedAt: episode.endedAt,
     sourceConversationId: episode.sourceConversationId,
     sourceMessageId: episode.sourceMessageId,
-    throughSequenceNo: episode.throughSequenceNo,
     createdAt: episode.createdAt,
   };
 }

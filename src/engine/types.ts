@@ -25,41 +25,35 @@ export interface RecallConversation {
   startedAt: Date;
 }
 
-/** Only "event" episodes are created for now; conversation episodes are planned. */
-export type RecallEpisodeType = "event" | "conversation";
-
-/** Episodic memory: a dated record of a past event or conversation, cited to the transcript. */
+/** Episodic memory: a dated record of a specific past event, cited to the user message it came from. */
 export interface RecallEpisode {
   id: string;
-  type: RecallEpisodeType;
   content: string;
-  /** Event date, or the conversation's start time. Null when an event has no clear date. */
+  /** Event date. Null when the event has no clear date. */
   occurredAt: Date | null;
-  /** Conversation episodes: time of the last summarized message. */
-  endedAt: Date | null;
   sourceConversationId: string;
-  /** Event episodes: the user message the event came from. */
-  sourceMessageId: string | null;
-  /** Conversation episodes: last transcript sequence number covered. */
-  throughSequenceNo: number | null;
+  /** The user message the event came from. */
+  sourceMessageId: string;
   createdAt: Date;
 }
 
 export interface RecallRetrievedEpisode {
   episodeId: string;
-  type: RecallEpisodeType;
   content: string;
   occurredAt: Date | null;
-  endedAt: Date | null;
   sourceConversationId: string;
-  sourceMessageId: string | null;
+  sourceMessageId: string;
   score: number;
 }
 
-export interface RecallEpisodeRetrievalOptions {
+/** Retrieval settings shared by semantic and episodic memory. */
+export interface RecallRetrievalOptions {
   limit?: number;
+  /** Minimum similarity score (0–1). */
   scoreThreshold?: number;
 }
+
+export type RecallEpisodeRetrievalOptions = RecallRetrievalOptions;
 
 export interface RecallConversationOverview extends RecallConversation {
   /** First user message, or null when the conversation has none. */
@@ -263,10 +257,7 @@ export interface RecallEngineOptions {
   episodicMemoryScoreThreshold?: number;
 }
 
-export interface RecallSemanticMemoryRetrievalOptions {
-  limit?: number;
-  scoreThreshold?: number;
-}
+export type RecallSemanticMemoryRetrievalOptions = RecallRetrievalOptions;
 
 export interface RecallEngine {
   conversations: {

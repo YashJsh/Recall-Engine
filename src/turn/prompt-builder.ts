@@ -13,7 +13,7 @@ import {
   formatEpisodePromptContext,
   type EpisodeRetrievalOptions,
   type RetrievedEpisode,
-} from "../episodic-memory/episode-memory.js";
+} from "../episodic-memory/episodic-memory.js";
 
 export interface EpisodeRetriever {
   retrieve(

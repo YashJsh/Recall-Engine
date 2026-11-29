@@ -17,13 +17,13 @@ Start here if you are new to Recall Engine. Read `GLOSSARY.md` first: the folder
 | `src/transcript/` | Messages, compaction, compaction summaries (the transcript is a record, not a memory; ADR 0002) | `Transcript`, `ConversationContextCompactor`, `ConversationSummaryService` |
 | `src/extraction/` | Turns the newest user message into fact/event candidates and routes them | `GroqSemanticFactExtractor`, `AutomaticSemanticMemoryService` |
 | `src/semantic-memory/` | Durable facts: save, supersede, retrieve, compare | `SemanticMemory`, `GroqSemanticFactComparator` |
-| `src/episodic-memory/` | Dated event episodes: save, retrieve, list | `EpisodeMemory` |
+| `src/episodic-memory/` | Dated event episodes: save, retrieve, list | `EpisodicMemory` |
 | `src/working-memory/` | Short-lived session notes in Redis | `RedisWorkingMemory` |
-| `src/memory-index/` | Shared plumbing for both durable memory kinds: vector index and verified retrieval | `QdrantVectorIndex`, `InMemoryVectorIndex`, `retrieveVerified` |
+| `src/memory-index/` | Shared plumbing for both durable memory kinds: vector index, verified retrieval, memory scope and source checks | `QdrantVectorIndex`, `InMemoryVectorIndex`, `retrieveVerified`, `assertMemoryScope`, `findOwnedUserMessage` |
 | `src/infrastructure/` | PostgreSQL and Redis clients | `createPostgresClient`, `connectRedis` |
 | `src/generated/` | Prisma client, generated from `prisma/schema.prisma`; do not edit | |
 
-Imports flow one way: nothing imports from a folder to its left. Siblings in the same column may share types (`episodic-memory` reuses the user scope type from `semantic-memory`).
+Imports flow one way: nothing imports from a folder to its left. Semantic and episodic memory share scope checks, source-message checks and text normalisation through `src/memory-index/memory-scope.ts`.
 
 ```
 engine → turn → transcript, extraction → semantic-memory, episodic-memory → memory-index, infrastructure
@@ -44,7 +44,8 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
 | change how facts are deduped or superseded | `src/semantic-memory/fact-comparator.ts`, `SemanticMemory.save` |
 | change how memories enter the prompt | `src/turn/prompt-builder.ts`, plus the `format*PromptContext` functions next to each memory kind |
 | change the token budget or compaction | `src/transcript/compaction.ts`, defaults in `src/engine/options.ts` |
-| add a public option | `src/engine/types.ts` (`RecallEngineOptions`), `src/engine/options.ts` |
+| add a public option | `src/engine/types.ts` (`RecallEngineOptions`), `src/engine/options.ts` (a top-k + score threshold pair goes through `retrievalSettings`) |
+| change how episodes are deduped | `normalizeMemoryText` in `src/memory-index/memory-scope.ts`, the `Episode` unique key in `prisma/schema.prisma` (new migration) |
 | add a new memory kind | copy the shape of `src/episodic-memory/` and reuse `src/memory-index/` |
 | change the database schema | `prisma/schema.prisma`, then `npm run db:migrate` |
 
@@ -65,7 +66,7 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
 3. **Retrieve semantic facts** (`SemanticMemory.retrieve`, `src/semantic-memory/semantic-memory.ts`):
    - Embed the user message and search Qdrant.
    - Keep the top 5 with similarity ≥ 0.5, then re-check each one in Postgres (`retrieveVerified`, `src/memory-index/verified-retrieval.ts`). Missing, superseded or out-of-scope facts are dropped.
-4. **Retrieve episodes** (`EpisodeMemory.retrieve`, `src/episodic-memory/episode-memory.ts`): the top 3 episodes with similarity ≥ 0.6, from the Qdrant `episodes` collection, then verified in Postgres.
+4. **Retrieve episodes** (`EpisodicMemory.retrieve`, `src/episodic-memory/episodic-memory.ts`): the top 3 episodes with similarity ≥ 0.6, from the Qdrant `episodes` collection, then verified in Postgres.
 5. **Build the prompt** (`ConversationPromptBuilder.build`, `src/turn/prompt-builder.ts`): system prompt + retrieved facts + dated episodes + history + the new message.
 
 ## Step 2: the host app calls its own LLM (`examples/next-demo/lib/chat-handler.ts`)
@@ -84,7 +85,7 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
    - It returns `{content, category, kind, durability, occurredAt, sourceMessageId}` for each candidate.
    - Routing:
      - `kind = fact` with durability ≥ 0.7 goes on to the steps below (semantic memory).
-     - `kind = event` with durability ≥ 0.3 is saved as an **event episode** (`EpisodeMemory.saveEvent`).
+     - `kind = event` with durability ≥ 0.3 is saved as an **event episode** (`EpisodicMemory.saveEvent`). Events skip the comparator. The same event text from the same user message is skipped (`duplicate_episode`), so retries are safe; mentioned again in another message, it is saved again.
      - Everything else is skipped.
 3. **Compare** each fact with similar existing ones (`src/semantic-memory/fact-comparator.ts`). The result is one of:
    - skip: a duplicate
@@ -105,7 +106,6 @@ If extraction fails, the turn still completes: `completeTurn` returns `semanticM
 | Episodic, events (Postgres + Qdrant) | extractor | every turn with an event |
 
 ## Known gaps
-- **No conversation episodes yet.** Summarizing finished conversations was removed for now; only events become episodes.
 - **Date-range questions** ("what happened last week?") rely on relevance search only; there is no date filter.
 - **Working memory depends on the chat model choosing to call a tool.**
 

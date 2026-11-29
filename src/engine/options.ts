@@ -11,13 +11,19 @@ const DEFAULT_EPISODIC_MEMORY_EVENT_DURABILITY_THRESHOLD = 0.3;
 const DEFAULT_EPISODIC_MEMORY_TOP_K = 3;
 const DEFAULT_EPISODIC_MEMORY_SCORE_THRESHOLD = 0.6;
 
+/** How many memories to retrieve and how relevant they must be. */
+export interface RetrievalSettings {
+  limit: number;
+  scoreThreshold: number;
+}
+
 export interface ResolvedRecallEngineOptions {
   contextInputTokenBudget: number;
   workingMemory: WorkingMemoryOptions;
-  semanticRetrieval: { limit: number; scoreThreshold: number };
+  semanticRetrieval: RetrievalSettings;
   semanticDurabilityThreshold: number;
   eventDurabilityThreshold: number;
-  episodeRetrieval: { limit: number; scoreThreshold: number };
+  episodeRetrieval: RetrievalSettings;
 }
 
 /** Resolves each option from the explicit value, then its environment variable, then the default. */
@@ -40,18 +46,11 @@ export function readOptions(options: RecallEngineOptions): ResolvedRecallEngineO
         DEFAULT_WORKING_MEMORY_SESSION_TTL_MS,
       ),
     },
-    semanticRetrieval: {
-      limit: positiveIntegerOption(
-        options.semanticMemoryTopK,
-        "RECALL_SEMANTIC_MEMORY_TOP_K",
-        DEFAULT_SEMANTIC_MEMORY_TOP_K,
-      ),
-      scoreThreshold: scoreOption(
-        options.semanticMemoryScoreThreshold,
-        "RECALL_SEMANTIC_MEMORY_SCORE_THRESHOLD",
-        DEFAULT_SEMANTIC_MEMORY_SCORE_THRESHOLD,
-      ),
-    },
+    semanticRetrieval: retrievalSettings(
+      { topK: options.semanticMemoryTopK, scoreThreshold: options.semanticMemoryScoreThreshold },
+      "RECALL_SEMANTIC_MEMORY",
+      { limit: DEFAULT_SEMANTIC_MEMORY_TOP_K, scoreThreshold: DEFAULT_SEMANTIC_MEMORY_SCORE_THRESHOLD },
+    ),
     semanticDurabilityThreshold: scoreOption(
       options.semanticMemoryDurabilityThreshold,
       "RECALL_SEMANTIC_MEMORY_DURABILITY_THRESHOLD",
@@ -62,18 +61,23 @@ export function readOptions(options: RecallEngineOptions): ResolvedRecallEngineO
       "RECALL_EPISODIC_MEMORY_EVENT_DURABILITY_THRESHOLD",
       DEFAULT_EPISODIC_MEMORY_EVENT_DURABILITY_THRESHOLD,
     ),
-    episodeRetrieval: {
-      limit: positiveIntegerOption(
-        options.episodicMemoryTopK,
-        "RECALL_EPISODIC_MEMORY_TOP_K",
-        DEFAULT_EPISODIC_MEMORY_TOP_K,
-      ),
-      scoreThreshold: scoreOption(
-        options.episodicMemoryScoreThreshold,
-        "RECALL_EPISODIC_MEMORY_SCORE_THRESHOLD",
-        DEFAULT_EPISODIC_MEMORY_SCORE_THRESHOLD,
-      ),
-    },
+    episodeRetrieval: retrievalSettings(
+      { topK: options.episodicMemoryTopK, scoreThreshold: options.episodicMemoryScoreThreshold },
+      "RECALL_EPISODIC_MEMORY",
+      { limit: DEFAULT_EPISODIC_MEMORY_TOP_K, scoreThreshold: DEFAULT_EPISODIC_MEMORY_SCORE_THRESHOLD },
+    ),
+  };
+}
+
+/** Resolves a top-k and score threshold pair from `<envPrefix>_TOP_K` and `<envPrefix>_SCORE_THRESHOLD`. */
+function retrievalSettings(
+  explicit: { topK: number | undefined; scoreThreshold: number | undefined },
+  envPrefix: string,
+  defaults: RetrievalSettings,
+): RetrievalSettings {
+  return {
+    limit: positiveIntegerOption(explicit.topK, `${envPrefix}_TOP_K`, defaults.limit),
+    scoreThreshold: scoreOption(explicit.scoreThreshold, `${envPrefix}_SCORE_THRESHOLD`, defaults.scoreThreshold),
   };
 }
 
