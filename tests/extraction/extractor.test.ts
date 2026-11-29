@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { GroqSemanticFactExtractor, type ExtractionInput } from "../src/semantic-fact-extractor.js";
+import { GroqSemanticFactExtractor, type ExtractionInput } from "../../src/extraction/extractor.js";
 
 type CreateParams = { messages: Array<{ role: string; content: unknown }> };
 

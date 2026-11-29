@@ -1,32 +1,33 @@
 import "dotenv/config";
-import { ConversationPromptBuilder } from "./conversation-prompt-builder.js";
+import { readOptions } from "./options.js";
+import { ConversationPromptBuilder } from "../turn/prompt-builder.js";
 import {
   ConversationContextCompactor,
   type ContextCompactionResult,
-} from "./context-compaction.js";
+} from "../transcript/compaction.js";
 import {
   ConversationTurnMemoryService,
   type PreparedConversationTurn,
   type SemanticMemoryTurnExtractor,
-} from "./conversation-turn-memory.js";
+} from "../turn/conversation-turn.js";
 import {
   Transcript,
   type ConversationScope,
-} from "./transcript.js";
-import { createPostgresClient } from "./postgres-client.js";
-import { connectRedis } from "./redis-client.js";
+} from "../transcript/transcript.js";
+import { createPostgresClient } from "../infrastructure/postgres-client.js";
+import { connectRedis } from "../infrastructure/redis-client.js";
 import {
   AutomaticSemanticMemoryService,
   type AutomaticSemanticMemoryResult,
-} from "./semantic-memory-extraction-service.js";
-import { GroqSemanticFactComparator } from "./semantic-fact-comparator.js";
-import { GroqSemanticFactExtractor } from "./semantic-fact-extractor.js";
-import { SemanticMemory, type SemanticMemoryRecord } from "./semantic-memory.js";
-import { ConversationSummaryService, type SummaryGenerationInput, type SummaryGenerator } from "./summary-service.js";
-import { GroqSummaryGenerator } from "./providers/groq-summary-generator.js";
-import { RedisWorkingMemory, type WorkingMemoryOptions } from "./working-memory.js";
-import { EpisodeMemory, type EpisodeRecord } from "./episode-memory.js";
-import { FastEmbedTextEmbedder, QdrantVectorIndex } from "./vector-index.js";
+} from "../extraction/extraction-service.js";
+import { GroqSemanticFactComparator } from "../semantic-memory/fact-comparator.js";
+import { GroqSemanticFactExtractor } from "../extraction/extractor.js";
+import { SemanticMemory, type SemanticMemoryRecord } from "../semantic-memory/semantic-memory.js";
+import { ConversationSummaryService, type SummaryGenerationInput, type SummaryGenerator } from "../transcript/summary-service.js";
+import { GroqSummaryGenerator } from "../transcript/groq-summary-generator.js";
+import { RedisWorkingMemory } from "../working-memory/working-memory.js";
+import { EpisodeMemory, type EpisodeRecord } from "../episodic-memory/episode-memory.js";
+import { FastEmbedTextEmbedder, QdrantVectorIndex } from "../memory-index/vector-index.js";
 import type {
   RecallContextCompactionResult,
   RecallAutomaticSemanticMemoryResult,
@@ -47,17 +48,8 @@ import type {
   RecallSemanticMemoryFactInput,
   RecallSemanticMemoryScope,
   RecallWorkingMemoryItem,
-} from "./recall-engine-types.js";
+} from "./types.js";
 
-const DEFAULT_CONTEXT_INPUT_TOKEN_BUDGET = 12_000;
-const DEFAULT_WORKING_MEMORY_TOKEN_BUDGET = 4_000;
-const DEFAULT_WORKING_MEMORY_SESSION_TTL_MS = 30 * 60 * 1000;
-const DEFAULT_SEMANTIC_MEMORY_TOP_K = 5;
-const DEFAULT_SEMANTIC_MEMORY_SCORE_THRESHOLD = 0.5;
-const DEFAULT_SEMANTIC_MEMORY_DURABILITY_THRESHOLD = 0.7;
-const DEFAULT_EPISODIC_MEMORY_EVENT_DURABILITY_THRESHOLD = 0.3;
-const DEFAULT_EPISODIC_MEMORY_TOP_K = 3;
-const DEFAULT_EPISODIC_MEMORY_SCORE_THRESHOLD = 0.6;
 const DEFAULT_FACT_COLLECTION = "semantic_memories";
 const DEFAULT_EPISODE_COLLECTION = "episodes";
 const CLIENT_NAME = "recall-engine";
@@ -294,90 +286,6 @@ class LazyAutomaticSemanticMemoryService implements SemanticMemoryTurnExtractor 
     );
     return this.service.extractAndSave(scope, sourceConversationId, messages);
   }
-}
-
-function readOptions(options: RecallEngineOptions): {
-  contextInputTokenBudget: number;
-  workingMemory: WorkingMemoryOptions;
-  semanticRetrieval: { limit: number; scoreThreshold: number };
-  semanticDurabilityThreshold: number;
-  eventDurabilityThreshold: number;
-  episodeRetrieval: { limit: number; scoreThreshold: number };
-} {
-  return {
-    contextInputTokenBudget: positiveIntegerOption(
-      options.contextInputTokenBudget,
-      "RECALL_CONTEXT_INPUT_TOKEN_BUDGET",
-      DEFAULT_CONTEXT_INPUT_TOKEN_BUDGET,
-    ),
-    workingMemory: {
-      tokenBudget: positiveIntegerOption(
-        options.workingMemoryTokenBudget,
-        "RECALL_WORKING_MEMORY_TOKEN_BUDGET",
-        DEFAULT_WORKING_MEMORY_TOKEN_BUDGET,
-      ),
-      sessionTtlMs: positiveIntegerOption(
-        options.workingMemorySessionTtlMs,
-        "RECALL_WORKING_MEMORY_SESSION_TTL_MS",
-        DEFAULT_WORKING_MEMORY_SESSION_TTL_MS,
-      ),
-    },
-    semanticRetrieval: {
-      limit: positiveIntegerOption(
-        options.semanticMemoryTopK,
-        "RECALL_SEMANTIC_MEMORY_TOP_K",
-        DEFAULT_SEMANTIC_MEMORY_TOP_K,
-      ),
-      scoreThreshold: scoreOption(
-        options.semanticMemoryScoreThreshold,
-        "RECALL_SEMANTIC_MEMORY_SCORE_THRESHOLD",
-        DEFAULT_SEMANTIC_MEMORY_SCORE_THRESHOLD,
-      ),
-    },
-    semanticDurabilityThreshold: scoreOption(
-      options.semanticMemoryDurabilityThreshold,
-      "RECALL_SEMANTIC_MEMORY_DURABILITY_THRESHOLD",
-      DEFAULT_SEMANTIC_MEMORY_DURABILITY_THRESHOLD,
-    ),
-    eventDurabilityThreshold: scoreOption(
-      options.episodicMemoryEventDurabilityThreshold,
-      "RECALL_EPISODIC_MEMORY_EVENT_DURABILITY_THRESHOLD",
-      DEFAULT_EPISODIC_MEMORY_EVENT_DURABILITY_THRESHOLD,
-    ),
-    episodeRetrieval: {
-      limit: positiveIntegerOption(
-        options.episodicMemoryTopK,
-        "RECALL_EPISODIC_MEMORY_TOP_K",
-        DEFAULT_EPISODIC_MEMORY_TOP_K,
-      ),
-      scoreThreshold: scoreOption(
-        options.episodicMemoryScoreThreshold,
-        "RECALL_EPISODIC_MEMORY_SCORE_THRESHOLD",
-        DEFAULT_EPISODIC_MEMORY_SCORE_THRESHOLD,
-      ),
-    },
-  };
-}
-
-function scoreOption(value: number | undefined, environmentName: string, fallback: number): number {
-  const configured = process.env[environmentName];
-  const resolved = value ?? (configured === undefined || configured === "" ? fallback : Number(configured));
-  if (!Number.isFinite(resolved) || resolved < 0 || resolved > 1) {
-    throw new Error(`${environmentName} must be a number between 0 and 1`);
-  }
-  return resolved;
-}
-
-function positiveIntegerOption(value: number | undefined, environmentName: string, fallback: number): number {
-  if (value !== undefined) {
-    if (!Number.isInteger(value) || value < 1) throw new Error(`${environmentName} must be a positive integer`);
-    return value;
-  }
-  const configured = process.env[environmentName];
-  if (configured === undefined || configured.trim() === "") return fallback;
-  const parsed = Number(configured);
-  if (!Number.isInteger(parsed) || parsed < 1) throw new Error(`${environmentName} must be a positive integer`);
-  return parsed;
 }
 
 async function closeClients(

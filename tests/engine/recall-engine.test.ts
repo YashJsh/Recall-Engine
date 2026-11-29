@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
 import { createClient } from "redis";
-import { createPostgresClient } from "../src/postgres-client.js";
+import { createPostgresClient } from "../../src/infrastructure/postgres-client.js";
 import {
   connectRecallEngine,
   ConversationPromptPreparationError,
   ConversationTurnOrderError,
   RecallEngineConnectionError,
-} from "../src/index.js";
+} from "../../src/index.js";
 
 const prisma = createPostgresClient();
 

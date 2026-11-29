@@ -1,17 +1,17 @@
-import type { Prisma, PrismaClient } from "./generated/prisma/client.js";
+import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import {
   MessageRole,
   SemanticMemoryStatus,
   type SemanticMemoryCategory,
-} from "./generated/prisma/enums.js";
-import type { VectorIndex } from "./vector-index.js";
+} from "../generated/prisma/enums.js";
+import type { VectorIndex } from "../memory-index/vector-index.js";
 import {
   indexAfterCommit,
   retrieveVerified,
   type MemoryRetrievalOptions,
-} from "./verified-retrieval.js";
+} from "../memory-index/verified-retrieval.js";
 
-export { MemoryIndexError } from "./verified-retrieval.js";
+export { MemoryIndexError } from "../memory-index/verified-retrieval.js";
 
 const semanticMemoryInclude = {
   sourceMessage: { include: { conversation: true } },

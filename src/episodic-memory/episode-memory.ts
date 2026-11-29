@@ -1,14 +1,14 @@
-import { Prisma, type PrismaClient } from "./generated/prisma/client.js";
-import { EpisodeType, MessageRole } from "./generated/prisma/enums.js";
-import type { SemanticMemoryScope } from "./semantic-memory.js";
-import type { VectorIndex } from "./vector-index.js";
+import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
+import { EpisodeType, MessageRole } from "../generated/prisma/enums.js";
+import type { SemanticMemoryScope } from "../semantic-memory/semantic-memory.js";
+import type { VectorIndex } from "../memory-index/vector-index.js";
 import {
   indexAfterCommit,
   retrieveVerified,
   type MemoryRetrievalOptions,
-} from "./verified-retrieval.js";
+} from "../memory-index/verified-retrieval.js";
 
-export { MemoryIndexError } from "./verified-retrieval.js";
+export { MemoryIndexError } from "../memory-index/verified-retrieval.js";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DEFAULT_LIST_LIMIT = 50;
