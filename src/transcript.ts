@@ -52,7 +52,7 @@ const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 200;
 
 /** Durable conversation and exact-message history, scoped to one tenant/user/session. */
-export class EpisodicMemory {
+export class Transcript {
   constructor(private readonly prisma: PrismaClient) {}
 
   createConversation(scope: ConversationScope, title?: string) {

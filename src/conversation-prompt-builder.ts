@@ -2,18 +2,18 @@ import type {
   ContextCompactionResult,
   ConversationContextCompactor,
 } from "./context-compaction.js";
-import type { ConversationScope } from "./episodic-memory.js";
+import type { ConversationScope } from "./transcript.js";
 import {
   formatSemanticMemoryPromptContext,
   type RetrievedSemanticMemory,
   type SemanticMemoryRetrievalOptions,
-} from "./semantic-memory-retrieval.js";
-import type { SemanticMemoryScope } from "./semantic-memory.js";
+  type SemanticMemoryScope,
+} from "./semantic-memory.js";
 import {
   formatEpisodePromptContext,
   type EpisodeRetrievalOptions,
   type RetrievedEpisode,
-} from "./episode-retrieval.js";
+} from "./episode-memory.js";
 
 export interface EpisodeRetriever {
   retrieve(

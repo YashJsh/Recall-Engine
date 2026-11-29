@@ -1,8 +1,8 @@
 import {
-  EpisodicMemory,
+  Transcript,
   SummaryCheckpointError,
   type ConversationScope,
-} from "./episodic-memory.js";
+} from "./transcript.js";
 
 export interface SummaryMessage {
   sequenceNo: number;
@@ -38,7 +38,7 @@ export class ConversationSummaryService {
   readonly maxMessagesPerSummary: number;
 
   constructor(
-    private readonly memory: EpisodicMemory,
+    private readonly memory: Transcript,
     private readonly generator: SummaryGenerator,
     options: SummaryServiceOptions = {},
   ) {

@@ -8,13 +8,13 @@ import {
   type ContextTokenCounter,
   type PromptMessage,
 } from "../src/context-compaction.js";
-import { EpisodicMemory, type ConversationScope } from "../src/episodic-memory.js";
+import { Transcript, type ConversationScope } from "../src/transcript.js";
 import { createPostgresClient } from "../src/postgres-client.js";
-import type { RetrievedSemanticMemory } from "../src/semantic-memory-retrieval.js";
+import type { RetrievedSemanticMemory } from "../src/semantic-memory.js";
 import { ConversationSummaryService } from "../src/summary-service.js";
 
 const prisma = createPostgresClient();
-const episodicMemory = new EpisodicMemory(prisma);
+const transcript = new Transcript(prisma);
 
 interface TestOwner {
   tenantId: string;
@@ -36,12 +36,12 @@ async function createOwner(): Promise<TestOwner> {
 }
 
 function createCompactor(tokenCounter: ContextTokenCounter) {
-  const summaries = new ConversationSummaryService(episodicMemory, {
+  const summaries = new ConversationSummaryService(transcript, {
     async generate() {
       throw new Error("The test prompt should not require summary generation");
     },
   });
-  return new ConversationContextCompactor(episodicMemory, summaries, {
+  return new ConversationContextCompactor(transcript, summaries, {
     inputTokenBudget: 10_000,
   }, tokenCounter);
 }
@@ -84,16 +84,16 @@ describe("ConversationPromptBuilder", () => {
     });
 
     try {
-      const conversation = await episodicMemory.createConversation(owner.scope);
-      await episodicMemory.appendMessage(owner.scope, conversation.id, {
+      const conversation = await transcript.createConversation(owner.scope);
+      await transcript.appendMessage(owner.scope, conversation.id, {
         role: MessageRole.user,
         content: "We are setting up semantic memory.",
       });
-      await episodicMemory.appendMessage(owner.scope, conversation.id, {
+      await transcript.appendMessage(owner.scope, conversation.id, {
         role: MessageRole.assistant,
         content: "We have compared vector databases.",
       });
-      await episodicMemory.appendMessage(owner.scope, conversation.id, {
+      await transcript.appendMessage(owner.scope, conversation.id, {
         role: MessageRole.user,
         content: currentUserMessage,
       });
@@ -138,8 +138,8 @@ describe("ConversationPromptBuilder", () => {
     });
 
     try {
-      const conversation = await episodicMemory.createConversation(owner.scope);
-      await episodicMemory.appendMessage(owner.scope, conversation.id, {
+      const conversation = await transcript.createConversation(owner.scope);
+      await transcript.appendMessage(owner.scope, conversation.id, {
         role: MessageRole.user,
         content: "Hello.",
       });

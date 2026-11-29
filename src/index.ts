@@ -8,7 +8,7 @@ export {
   ContextBudgetExceededError,
   ContextHistoryTooLargeError,
 } from "./context-compaction.js";
-export { SummaryCheckpointError } from "./episodic-memory.js";
+export { SummaryCheckpointError } from "./transcript.js";
 export type {
   CompleteTurnInput,
   PrepareTurnInput,

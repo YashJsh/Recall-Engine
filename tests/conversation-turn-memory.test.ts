@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
 import { AutomaticSemanticMemoryService } from "../src/semantic-memory-extraction-service.js";
-import { SemanticMemoryCategory, SemanticMemoryStatus, MessageRole } from "../src/generated/prisma/enums.js";
+import { SemanticMemoryCategory, MessageRole } from "../src/generated/prisma/enums.js";
 import { ConversationPromptBuilder } from "../src/conversation-prompt-builder.js";
 import {
   ConversationTurnMemoryService,
@@ -10,19 +10,17 @@ import {
   PreparedConversationTurnError,
 } from "../src/conversation-turn-memory.js";
 import { ConversationContextCompactor, type ContextTokenCounter } from "../src/context-compaction.js";
-import { EpisodicMemory, type ConversationScope } from "../src/episodic-memory.js";
+import { Transcript, type ConversationScope } from "../src/transcript.js";
 import { createPostgresClient } from "../src/postgres-client.js";
 import type { ExtractionInput, SemanticFactCandidate } from "../src/semantic-fact-extractor.js";
-import {
-  SemanticMemoryRetrievalService,
-  type RetrievedSemanticMemory,
-} from "../src/semantic-memory-retrieval.js";
-import { SemanticMemoryStore } from "../src/semantic-memory.js";
+import { SemanticMemory, type RetrievedSemanticMemory } from "../src/semantic-memory.js";
 import { ConversationSummaryService } from "../src/summary-service.js";
+import { InMemoryVectorIndex } from "../src/vector-index.js";
+import { HashingEmbedder } from "./support/hashing-embedder.js";
 
 const prisma = createPostgresClient();
-const episodicMemory = new EpisodicMemory(prisma);
-const semanticMemoryStore = new SemanticMemoryStore(prisma);
+const transcript = new Transcript(prisma);
+const semanticMemoryStore = new SemanticMemory(prisma, new InMemoryVectorIndex(new HashingEmbedder()));
 
 interface TestOwner {
   tenantId: string;
@@ -44,13 +42,13 @@ async function createOwner(name: string): Promise<TestOwner> {
 }
 
 function createPromptBuilder(retrieved: RetrievedSemanticMemory[], tokenCounter?: ContextTokenCounter) {
-  const summaries = new ConversationSummaryService(episodicMemory, {
+  const summaries = new ConversationSummaryService(transcript, {
     async generate() {
       throw new Error("The test prompt should not require summary generation");
     },
   });
   const compactor = new ConversationContextCompactor(
-    episodicMemory,
+    transcript,
     summaries,
     { inputTokenBudget: 10_000 },
     tokenCounter,
@@ -73,38 +71,23 @@ after(async () => {
 describe("ConversationTurnMemoryService", () => {
   it("leaves facts below the relevance threshold out of the prepared prompt", async () => {
     const owner = await createOwner("Relevance threshold test");
-    const relevantId = randomUUID();
-    const weakId = randomUUID();
-    const facts = new Map<string, string>([
-      [relevantId, "The user prefers Qdrant for semantic memory."],
-      [weakId, "The user owns a cat."],
-    ]);
-    const retrieval = new SemanticMemoryRetrievalService(
-      {
-        async getById(_scope, memoryId) {
-          const content = facts.get(memoryId);
-          return content === undefined ? null : {
-            id: memoryId,
-            content,
-            category: SemanticMemoryCategory.preference,
-            status: SemanticMemoryStatus.active,
-            sourceConversationId: randomUUID(),
-            sourceMessageId: randomUUID(),
-          };
-        },
-      },
-      {
-        async findSimilar() {
-          return [
-            { semanticMemoryId: relevantId, score: 0.82 },
-            { semanticMemoryId: weakId, score: 0.31 },
-          ];
-        },
-      },
-    );
+    const semanticMemory = new SemanticMemory(prisma, new InMemoryVectorIndex(new HashingEmbedder()));
+    const source = await transcript.createConversation(owner.scope);
+    const sourceMessage = await transcript.appendMessage(owner.scope, source.id, {
+      role: MessageRole.user,
+      content: "I prefer Qdrant as my vector database, and I own a cat.",
+    });
+    const saveFact = (content: string) => semanticMemory.save(owner.scope, {
+      content,
+      category: SemanticMemoryCategory.preference,
+      sourceConversationId: source.id,
+      sourceMessageId: sourceMessage.id,
+    });
+    const relevant = await saveFact("I prefer this vector database: Qdrant.");
+    await saveFact("The user owns a cat.");
     const compactor = new ConversationContextCompactor(
-      episodicMemory,
-      new ConversationSummaryService(episodicMemory, {
+      transcript,
+      new ConversationSummaryService(transcript, {
         async generate() {
           throw new Error("The test prompt should not require summary generation");
         },
@@ -112,16 +95,16 @@ describe("ConversationTurnMemoryService", () => {
       { inputTokenBudget: 10_000 },
     );
     const service = new ConversationTurnMemoryService(
-      episodicMemory,
-      new ConversationPromptBuilder(compactor, retrieval, { limit: 5, scoreThreshold: 0.5 }),
+      transcript,
+      new ConversationPromptBuilder(compactor, semanticMemory, { limit: 5, scoreThreshold: 0.5 }),
       new AutomaticSemanticMemoryService({ async extract() { return []; } }, semanticMemoryStore),
     );
 
     try {
-      const conversation = await episodicMemory.createConversation(owner.scope);
+      const conversation = await transcript.createConversation(owner.scope);
       const prepared = await service.prepareTurn(owner.scope, conversation.id, "System prompt", "Which vector database do I prefer?");
 
-      assert.deepEqual(prepared.prompt.semanticMemories.map(({ semanticMemoryId }) => semanticMemoryId), [relevantId]);
+      assert.deepEqual(prepared.prompt.semanticMemories.map(({ semanticMemoryId }) => semanticMemoryId), [relevant.id]);
       assert.ok(!prepared.prompt.messages[0]?.content.includes("owns a cat"));
     } finally {
       await prisma.tenant.delete({ where: { id: owner.tenantId } });
@@ -153,18 +136,18 @@ describe("ConversationTurnMemoryService", () => {
       },
     }, semanticMemoryStore);
     const service = new ConversationTurnMemoryService(
-      episodicMemory,
+      transcript,
       createPromptBuilder([remembered]),
       automaticMemory,
     );
 
     try {
-      const conversation = await episodicMemory.createConversation(owner.scope);
-      const priorUser = await episodicMemory.appendMessage(owner.scope, conversation.id, {
+      const conversation = await transcript.createConversation(owner.scope);
+      const priorUser = await transcript.appendMessage(owner.scope, conversation.id, {
         role: MessageRole.user,
         content: "I prefer Qdrant for semantic memory.",
       });
-      const priorAssistant = await episodicMemory.appendMessage(owner.scope, conversation.id, {
+      const priorAssistant = await transcript.appendMessage(owner.scope, conversation.id, {
         role: MessageRole.assistant,
         content: "I'll use Qdrant for semantic memory.",
       });
@@ -215,7 +198,7 @@ describe("ConversationTurnMemoryService", () => {
     const owner = await createOwner("Conversation turn extraction window test");
     const inputs: ExtractionInput[] = [];
     const service = new ConversationTurnMemoryService(
-      episodicMemory,
+      transcript,
       createPromptBuilder([]),
       new AutomaticSemanticMemoryService({
         async extract(input) { inputs.push(input); return []; },
@@ -223,10 +206,10 @@ describe("ConversationTurnMemoryService", () => {
     );
 
     try {
-      const conversation = await episodicMemory.createConversation(owner.scope);
+      const conversation = await transcript.createConversation(owner.scope);
       const earlier = [];
       for (let index = 0; index < 6; index += 1) {
-        earlier.push(await episodicMemory.appendMessage(owner.scope, conversation.id, {
+        earlier.push(await transcript.appendMessage(owner.scope, conversation.id, {
           role: index % 2 === 0 ? MessageRole.user : MessageRole.assistant,
           content: `Earlier message ${index}`,
         }));
@@ -244,7 +227,7 @@ describe("ConversationTurnMemoryService", () => {
   it("returns the saved assistant response when semantic extraction fails", async () => {
     const owner = await createOwner("Conversation turn extraction failure test");
     const service = new ConversationTurnMemoryService(
-      episodicMemory,
+      transcript,
       createPromptBuilder([]),
       {
         async extractAndSave() {
@@ -254,10 +237,10 @@ describe("ConversationTurnMemoryService", () => {
     );
 
     try {
-      const conversation = await episodicMemory.createConversation(owner.scope);
+      const conversation = await transcript.createConversation(owner.scope);
       const prepared = await service.prepareTurn(owner.scope, conversation.id, "System prompt", "Remember my preference.");
       const completed = await service.completeTurn(owner.scope, prepared, "I will remember it.");
-      const persisted = await episodicMemory.listMessages(owner.scope, conversation.id);
+      const persisted = await transcript.listMessages(owner.scope, conversation.id);
 
       assert.equal(completed.assistantMessage.content, "I will remember it.");
       assert.deepEqual(completed.semanticMemory, { status: "failed", error: "Groq extraction unavailable" });
@@ -271,13 +254,13 @@ describe("ConversationTurnMemoryService", () => {
     const owner = await createOwner("Prepared turn owner");
     const otherOwner = await createOwner("Different prepared turn owner");
     const service = new ConversationTurnMemoryService(
-      episodicMemory,
+      transcript,
       createPromptBuilder([]),
       { async extractAndSave() { throw new Error("Must not run"); } },
     );
 
     try {
-      const conversation = await episodicMemory.createConversation(owner.scope);
+      const conversation = await transcript.createConversation(owner.scope);
       const prepared = await service.prepareTurn(owner.scope, conversation.id, "System prompt", "Hello.");
 
       await assert.rejects(
@@ -293,7 +276,7 @@ describe("ConversationTurnMemoryService", () => {
   it("rejects a second completion when two replies race for the same prepared turn", async () => {
     const owner = await createOwner("Concurrent turn completion test");
     const service = new ConversationTurnMemoryService(
-      episodicMemory,
+      transcript,
       createPromptBuilder([]),
       {
         async extractAndSave() {
@@ -303,7 +286,7 @@ describe("ConversationTurnMemoryService", () => {
     );
 
     try {
-      const conversation = await episodicMemory.createConversation(owner.scope);
+      const conversation = await transcript.createConversation(owner.scope);
       const prepared = await service.prepareTurn(owner.scope, conversation.id, "System prompt", "Tell me about recall.");
       const results = await Promise.allSettled([
         service.completeTurn(owner.scope, prepared, "First reply."),
@@ -311,7 +294,7 @@ describe("ConversationTurnMemoryService", () => {
       ]);
       const fulfilled = results.filter((result) => result.status === "fulfilled");
       const rejected = results.filter((result) => result.status === "rejected");
-      const messages = await episodicMemory.listMessages(owner.scope, conversation.id);
+      const messages = await transcript.listMessages(owner.scope, conversation.id);
 
       assert.equal(fulfilled.length, 1);
       assert.equal(rejected.length, 1);

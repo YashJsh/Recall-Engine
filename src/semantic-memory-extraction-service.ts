@@ -1,28 +1,15 @@
 import { SemanticMemoryCategory, type SemanticMemoryCategory as SemanticMemoryCategoryType } from "./generated/prisma/enums.js";
 import type { ExtractionInput, ExtractionMessage, SemanticFactCandidate } from "./semantic-fact-extractor.js";
-import type { SemanticMemoryScope, SemanticMemoryRecord } from "./semantic-memory.js";
-import type { CreateEventEpisodeInput, EpisodeRecord } from "./episode-store.js";
-import { SemanticMemoryStore } from "./semantic-memory.js";
-import { GroqSemanticFactComparator, type SemanticFactComparator } from "./semantic-fact-comparator.js";
-import type {
-  SemanticMemoryVectorInput,
-  SemanticMemoryVectorScope,
-  SimilarSemanticMemoryId,
-} from "./semantic-memory-vector-store.js";
+import type { SemanticMemory, SemanticMemoryScope, SemanticMemoryRecord } from "./semantic-memory.js";
+import type { EpisodeMemory, EpisodeRecord } from "./episode-memory.js";
+import type { SemanticFactComparator } from "./semantic-fact-comparator.js";
 
 export interface SemanticFactExtractor {
   extract(input: ExtractionInput): Promise<SemanticFactCandidate[]>;
 }
 
-export interface SemanticMemoryIndexer {
-  index(memory: SemanticMemoryVectorInput): Promise<void>;
-  updateStatus(memoryId: string, status: "active" | "superseded"): Promise<void>;
-  findSimilar(
-    scope: SemanticMemoryVectorScope,
-    queryText: string,
-    options?: { limit?: number; scoreThreshold?: number },
-  ): Promise<SimilarSemanticMemoryId[]>;
-}
+/** Where facts are saved, and compared against similar active facts. */
+export type SemanticFactMemory = Pick<SemanticMemory, "save" | "findSimilarActive">;
 
 export type SkippedSemanticFactReason =
   | "unsupported_source"
@@ -41,9 +28,7 @@ export interface SkippedSemanticFact {
 }
 
 /** Saves event episodes (and indexes them); returns null for a duplicate. */
-export interface EventEpisodeWriter {
-  saveEvent(scope: SemanticMemoryScope, input: CreateEventEpisodeInput): Promise<EpisodeRecord | null>;
-}
+export type EventEpisodeWriter = Pick<EpisodeMemory, "saveEvent">;
 
 export interface AutomaticSemanticMemoryResult {
   extracted: SemanticFactCandidate[];
@@ -78,7 +63,6 @@ const CONFIRMATION_ONLY_PATTERN = /^(?:the\s+)?user\s+(?:agrees?|agreed|confirms
  * messages are reference-only context.
  */
 export class AutomaticSemanticMemoryService {
-  private readonly comparator?: SemanticFactComparator;
   private readonly durabilityThreshold: number;
   private readonly eventDurabilityThreshold: number;
   private readonly episodes?: EventEpisodeWriter;
@@ -86,12 +70,11 @@ export class AutomaticSemanticMemoryService {
 
   constructor(
     private readonly extractor: SemanticFactExtractor,
-    private readonly store: SemanticMemoryStore,
-    private readonly vectorStore?: SemanticMemoryIndexer,
-    comparator?: SemanticFactComparator,
+    private readonly facts: SemanticFactMemory,
+    /** Decides whether a fact repeats or updates a similar one. Without it, facts are saved as new. */
+    private readonly comparator?: SemanticFactComparator,
     options: AutomaticSemanticMemoryOptions = {},
   ) {
-    this.comparator = comparator ?? (vectorStore ? new GroqSemanticFactComparator() : undefined);
     this.durabilityThreshold = validThreshold(
       options.durabilityThreshold ?? DEFAULT_DURABILITY_THRESHOLD,
       "durabilityThreshold",
@@ -131,9 +114,7 @@ export class AutomaticSemanticMemoryService {
         continue;
       }
       if (candidate.kind === "event" && this.episodes) {
-        if (!candidate.content.trim()) {
-          skipped.push({ candidate, reason: "invalid_candidate" });
-        } else if (!(candidate.durability >= this.eventDurabilityThreshold)) {
+        if (!(candidate.durability >= this.eventDurabilityThreshold)) {
           skipped.push({ candidate, reason: "low_durability" });
         } else {
           const episode = await this.episodes.saveEvent(scope, {
@@ -168,9 +149,8 @@ export class AutomaticSemanticMemoryService {
       seenFacts.add(dedupeKey);
 
       let supersedesMemoryId: string | undefined;
-      if (this.vectorStore && this.comparator) {
-        const similarIds = await this.vectorStore.findSimilar(scope, candidate.content, { limit: 5 });
-        const similarFacts = await this.loadActiveSimilarFacts(scope, similarIds);
+      if (this.comparator) {
+        const similarFacts = await this.facts.findSimilarActive(scope, candidate.content, 5);
         if (similarFacts.length > 0) {
           const comparison = await this.comparator.compare(candidate, similarFacts);
           if (comparison.action === "same") {
@@ -185,34 +165,18 @@ export class AutomaticSemanticMemoryService {
         }
       }
 
-      const record = await this.store.create(scope, {
+      const record = await this.facts.save(scope, {
         content: candidate.content.trim(),
         category: candidate.category,
         sourceConversationId,
         sourceMessageId: candidate.sourceMessageId,
         ...(supersedesMemoryId ? { supersedesMemoryId } : {}),
       });
-      if (this.vectorStore) await this.vectorStore.index(record);
-      if (supersedesMemoryId) {
-        if (this.vectorStore) await this.vectorStore.updateStatus(supersedesMemoryId, "superseded");
-        supersededMemoryIds.push(supersedesMemoryId);
-      }
+      if (supersedesMemoryId) supersededMemoryIds.push(supersedesMemoryId);
       saved.push(record);
     }
 
     return { extracted, saved, savedEpisodes, skipped, supersededMemoryIds };
-  }
-
-  private async loadActiveSimilarFacts(
-    scope: SemanticMemoryScope,
-    matches: SimilarSemanticMemoryId[],
-  ) {
-    const records = await Promise.all(matches.map(({ semanticMemoryId }) =>
-      this.store.getById(scope, semanticMemoryId),
-    ));
-    return records
-      .filter((record): record is SemanticMemoryRecord => record !== null && record.status === "active")
-      .map(({ id, content, category }) => ({ id, content, category }));
   }
 }
 

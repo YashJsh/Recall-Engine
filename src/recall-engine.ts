@@ -10,27 +10,23 @@ import {
   type SemanticMemoryTurnExtractor,
 } from "./conversation-turn-memory.js";
 import {
-  EpisodicMemory,
+  Transcript,
   type ConversationScope,
-} from "./episodic-memory.js";
+} from "./transcript.js";
 import { createPostgresClient } from "./postgres-client.js";
 import { connectRedis } from "./redis-client.js";
 import {
   AutomaticSemanticMemoryService,
   type AutomaticSemanticMemoryResult,
 } from "./semantic-memory-extraction-service.js";
+import { GroqSemanticFactComparator } from "./semantic-fact-comparator.js";
 import { GroqSemanticFactExtractor } from "./semantic-fact-extractor.js";
-import { SemanticMemoryRetrievalService } from "./semantic-memory-retrieval.js";
-import { SemanticMemoryStore, type SemanticMemoryRecord } from "./semantic-memory.js";
-import { SemanticMemoryVectorStore } from "./semantic-memory-vector-store.js";
+import { SemanticMemory, type SemanticMemoryRecord } from "./semantic-memory.js";
 import { ConversationSummaryService, type SummaryGenerationInput, type SummaryGenerator } from "./summary-service.js";
 import { GroqSummaryGenerator } from "./providers/groq-summary-generator.js";
 import { RedisWorkingMemory, type WorkingMemoryOptions } from "./working-memory.js";
-import { EpisodeStore, type EpisodeRecord } from "./episode-store.js";
-import { EpisodeVectorStore } from "./episode-vector-store.js";
-import { EpisodeRetrievalService } from "./episode-retrieval.js";
-import { IndexedEpisodeWriter } from "./episodic-memory-service.js";
-import { FastEmbedTextEmbedder } from "./semantic-memory-vector-store.js";
+import { EpisodeMemory, type EpisodeRecord } from "./episode-memory.js";
+import { FastEmbedTextEmbedder, QdrantVectorIndex } from "./vector-index.js";
 import type {
   RecallContextCompactionResult,
   RecallAutomaticSemanticMemoryResult,
@@ -62,6 +58,8 @@ const DEFAULT_SEMANTIC_MEMORY_DURABILITY_THRESHOLD = 0.7;
 const DEFAULT_EPISODIC_MEMORY_EVENT_DURABILITY_THRESHOLD = 0.3;
 const DEFAULT_EPISODIC_MEMORY_TOP_K = 3;
 const DEFAULT_EPISODIC_MEMORY_SCORE_THRESHOLD = 0.6;
+const DEFAULT_FACT_COLLECTION = "semantic_memories";
+const DEFAULT_EPISODE_COLLECTION = "episodes";
 const CLIENT_NAME = "recall-engine";
 
 export class RecallEngineConnectionError extends Error {
@@ -82,61 +80,58 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
     await prisma.$queryRaw`SELECT 1`;
     redis = await connectRedis(options.redisUrl, CLIENT_NAME);
 
-    const episodicMemory = new EpisodicMemory(prisma);
-    const semanticStore = new SemanticMemoryStore(prisma);
+    const transcript = new Transcript(prisma);
     const embedder = new FastEmbedTextEmbedder();
-    const vectorStore = new SemanticMemoryVectorStore({
-      ...(options.qdrantUrl ? { url: options.qdrantUrl } : {}),
-      ...(options.qdrantCollection ? { collectionName: options.qdrantCollection } : {}),
+    const qdrantUrl = options.qdrantUrl ?? process.env.QDRANT_URL;
+    const factIndex = new QdrantVectorIndex({
+      ...(qdrantUrl ? { url: qdrantUrl } : {}),
+      collectionName: options.qdrantCollection ?? process.env.QDRANT_COLLECTION ?? DEFAULT_FACT_COLLECTION,
+      payloadFields: ["tenantId", "userId", "status"],
       embedder,
     });
-    await vectorStore.checkConnection();
-    const episodeStore = new EpisodeStore(prisma);
-    const episodeVectorStore = new EpisodeVectorStore({
-      ...(options.qdrantUrl ? { url: options.qdrantUrl } : {}),
-      ...(options.qdrantEpisodeCollection ? { collectionName: options.qdrantEpisodeCollection } : {}),
+    await factIndex.checkConnection();
+    const semanticMemory = new SemanticMemory(prisma, factIndex);
+    const episodeMemory = new EpisodeMemory(prisma, new QdrantVectorIndex({
+      ...(qdrantUrl ? { url: qdrantUrl } : {}),
+      collectionName: options.qdrantEpisodeCollection
+        ?? process.env.QDRANT_EPISODE_COLLECTION
+        ?? DEFAULT_EPISODE_COLLECTION,
+      payloadFields: ["tenantId", "userId", "type"],
       embedder,
-    });
-    const episodeWriter = new IndexedEpisodeWriter(episodeStore, episodeVectorStore);
-    const episodeRetrieval = new EpisodeRetrievalService(episodeStore, episodeVectorStore);
+    }));
 
     const automaticMemory = new LazyAutomaticSemanticMemoryService(
-      semanticStore,
-      vectorStore,
+      semanticMemory,
       config.semanticDurabilityThreshold,
-      episodeWriter,
+      episodeMemory,
       config.eventDurabilityThreshold,
     );
-    const retrieval = new SemanticMemoryRetrievalService(semanticStore, vectorStore);
     const summaryService = new ConversationSummaryService(
-      episodicMemory,
+      transcript,
       new LazySummaryGenerator(),
     );
     const compactor = new ConversationContextCompactor(
-      episodicMemory,
+      transcript,
       summaryService,
       { inputTokenBudget: config.contextInputTokenBudget },
     );
     const promptBuilder = new ConversationPromptBuilder(
       compactor,
-      retrieval,
+      semanticMemory,
       config.semanticRetrieval,
-      episodeRetrieval,
+      episodeMemory,
       config.episodeRetrieval,
     );
-    const turnService = new ConversationTurnMemoryService(episodicMemory, promptBuilder, automaticMemory);
+    const turnService = new ConversationTurnMemoryService(transcript, promptBuilder, automaticMemory);
     const workingMemory = new RedisWorkingMemory(redis, config.workingMemory);
 
     return createPublicEngine({
-      episodicMemory,
+      transcript,
       turnService,
       workingMemory,
-      semanticStore,
-      retrieval,
-      vectorStore,
+      semanticMemory,
       automaticMemory,
-      episodeStore,
-      episodeRetrieval,
+      episodeMemory,
       close: () => closeClients(prisma, redis),
     });
   } catch (error) {
@@ -149,15 +144,12 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
 }
 
 interface EngineDependencies {
-  episodicMemory: EpisodicMemory;
+  transcript: Transcript;
   turnService: ConversationTurnMemoryService;
   workingMemory: RedisWorkingMemory;
-  semanticStore: SemanticMemoryStore;
-  retrieval: SemanticMemoryRetrievalService;
-  vectorStore: SemanticMemoryVectorStore;
+  semanticMemory: SemanticMemory;
   automaticMemory: LazyAutomaticSemanticMemoryService;
-  episodeStore: EpisodeStore;
-  episodeRetrieval: EpisodeRetrievalService;
+  episodeMemory: EpisodeMemory;
   close: () => Promise<void>;
 }
 
@@ -167,10 +159,10 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
   return {
     conversations: {
       async create(scope, title): Promise<RecallConversation> {
-        return dependencies.episodicMemory.createConversation(scope, title);
+        return dependencies.transcript.createConversation(scope, title);
       },
       async list(scope): Promise<RecallConversationOverview[]> {
-        return dependencies.episodicMemory.listConversations(scope);
+        return dependencies.transcript.listConversations(scope);
       },
       async prepareTurn(input): Promise<RecallPreparedTurn> {
         const prepared = await dependencies.turnService.prepareTurn(
@@ -199,22 +191,22 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
         };
       },
       async listMessages(scope, conversationId, options): Promise<RecallConversationMessage[]> {
-        return (await dependencies.episodicMemory.listMessages(
+        return (await dependencies.transcript.listMessages(
           scope,
           conversationId,
           options,
         )).map(toPublicMessage);
       },
       async getMessage(scope, conversationId, messageId): Promise<RecallConversationMessage | null> {
-        const message = await dependencies.episodicMemory.getMessageById(scope, conversationId, messageId);
+        const message = await dependencies.transcript.getMessageById(scope, conversationId, messageId);
         return message ? toPublicMessage(message) : null;
       },
       async getLatestSummary(scope, conversationId): Promise<RecallConversationSummary | null> {
-        const summary = await dependencies.episodicMemory.getLatestSummary(scope, conversationId);
+        const summary = await dependencies.transcript.getLatestSummary(scope, conversationId);
         return summary ? toPublicSummary(summary) : null;
       },
       async listSummaryVersions(scope, conversationId): Promise<RecallConversationSummary[]> {
-        return (await dependencies.episodicMemory.listSummaryVersions(scope, conversationId)).map(toPublicSummary);
+        return (await dependencies.transcript.listSummaryVersions(scope, conversationId)).map(toPublicSummary);
       },
     },
     workingMemory: {
@@ -233,22 +225,17 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
     },
     semanticMemory: {
       async retrieve(scope: RecallSemanticMemoryScope, queryText: string, options): Promise<RecallRetrievedSemanticMemory[]> {
-        return dependencies.retrieval.retrieve(scope, queryText, options);
+        return dependencies.semanticMemory.retrieve(scope, queryText, options);
       },
       async getById(scope: RecallSemanticMemoryScope, memoryId: string): Promise<RecallSemanticMemoryFact | null> {
-        const fact = await dependencies.semanticStore.getById(scope, memoryId);
+        const fact = await dependencies.semanticMemory.getById(scope, memoryId);
         return fact ? toPublicFact(fact) : null;
       },
       async saveFact(
         input: RecallSemanticMemoryFactInput & { scope: RecallSemanticMemoryScope },
       ): Promise<RecallSemanticMemoryFact> {
         const { scope, ...factInput } = input;
-        const fact = await dependencies.semanticStore.create(scope, factInput);
-        await dependencies.vectorStore.index(fact);
-        if (factInput.supersedesMemoryId) {
-          await dependencies.vectorStore.updateStatus(factInput.supersedesMemoryId, "superseded");
-        }
-        return toPublicFact(fact);
+        return toPublicFact(await dependencies.semanticMemory.save(scope, factInput));
       },
       async extractAndSave(scope, sourceConversationId, messages): Promise<RecallAutomaticSemanticMemoryResult> {
         return toPublicAutomaticResult(
@@ -258,10 +245,10 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
     },
     episodicMemory: {
       async retrieve(scope, queryText, options): Promise<RecallRetrievedEpisode[]> {
-        return dependencies.episodeRetrieval.retrieve(scope, queryText, options);
+        return dependencies.episodeMemory.retrieve(scope, queryText, options);
       },
       async list(scope, options): Promise<RecallEpisode[]> {
-        return (await dependencies.episodeStore.list(scope, options)).map(toPublicEpisode);
+        return (await dependencies.episodeMemory.list(scope, options)).map(toPublicEpisode);
       },
     },
     close() {
@@ -284,10 +271,9 @@ class LazyAutomaticSemanticMemoryService implements SemanticMemoryTurnExtractor 
   private service?: AutomaticSemanticMemoryService;
 
   constructor(
-    private readonly store: SemanticMemoryStore,
-    private readonly vectorStore: SemanticMemoryVectorStore,
+    private readonly facts: SemanticMemory,
     private readonly durabilityThreshold: number,
-    private readonly episodeWriter: IndexedEpisodeWriter,
+    private readonly episodes: EpisodeMemory,
     private readonly eventDurabilityThreshold: number,
   ) {}
 
@@ -298,12 +284,11 @@ class LazyAutomaticSemanticMemoryService implements SemanticMemoryTurnExtractor 
   ): Promise<AutomaticSemanticMemoryResult> {
     this.service ??= new AutomaticSemanticMemoryService(
       new GroqSemanticFactExtractor(),
-      this.store,
-      this.vectorStore,
-      undefined,
+      this.facts,
+      new GroqSemanticFactComparator(),
       {
         durabilityThreshold: this.durabilityThreshold,
-        episodes: this.episodeWriter,
+        episodes: this.episodes,
         eventDurabilityThreshold: this.eventDurabilityThreshold,
       },
     );
@@ -449,7 +434,7 @@ function toPublicCompactionResult(result: ContextCompactionResult): RecallContex
   };
 }
 
-function toPublicMessage(message: Awaited<ReturnType<EpisodicMemory["appendMessage"]>>): RecallConversationMessage {
+function toPublicMessage(message: Awaited<ReturnType<Transcript["appendMessage"]>>): RecallConversationMessage {
   return {
     id: message.id,
     tenantId: message.tenantId,
@@ -461,7 +446,7 @@ function toPublicMessage(message: Awaited<ReturnType<EpisodicMemory["appendMessa
   };
 }
 
-function toPublicSummary(summary: Awaited<ReturnType<EpisodicMemory["getLatestSummary"]>> & {}): RecallConversationSummary {
+function toPublicSummary(summary: Awaited<ReturnType<Transcript["getLatestSummary"]>> & {}): RecallConversationSummary {
   return {
     id: summary.id,
     conversationId: summary.conversationId,
