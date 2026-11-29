@@ -1,8 +1,8 @@
-import { SemanticMemoryCategory, type SemanticMemoryCategory as SemanticMemoryCategoryType } from "./generated/prisma/enums.js";
-import type { ExtractionInput, ExtractionMessage, SemanticFactCandidate } from "./semantic-fact-extractor.js";
-import type { SemanticMemory, SemanticMemoryScope, SemanticMemoryRecord } from "./semantic-memory.js";
-import type { EpisodeMemory, EpisodeRecord } from "./episode-memory.js";
-import type { SemanticFactComparator } from "./semantic-fact-comparator.js";
+import { SemanticMemoryCategory, type SemanticMemoryCategory as SemanticMemoryCategoryType } from "../generated/prisma/enums.js";
+import type { ExtractionInput, ExtractionMessage, SemanticFactCandidate } from "./extractor.js";
+import type { SemanticMemory, SemanticMemoryScope, SemanticMemoryRecord } from "../semantic-memory/semantic-memory.js";
+import type { EpisodeMemory, EpisodeRecord } from "../episodic-memory/episode-memory.js";
+import type { SemanticFactComparator } from "../semantic-memory/fact-comparator.js";
 
 export interface SemanticFactExtractor {
   extract(input: ExtractionInput): Promise<SemanticFactCandidate[]>;

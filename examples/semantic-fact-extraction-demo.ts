@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { GroqSemanticFactExtractor, type ExtractionMessage } from "../src/semantic-fact-extractor.js";
+import { GroqSemanticFactExtractor, type ExtractionMessage } from "../src/extraction/extractor.js";
 
 const messages: ExtractionMessage[] = [
   {

@@ -1,24 +1,24 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { randomUUID } from "node:crypto";
-import { MessageRole } from "../src/generated/prisma/enums.js";
+import { MessageRole } from "../../src/generated/prisma/enums.js";
 import {
   Transcript,
   SummaryCheckpointError,
   type ConversationScope,
-} from "../src/transcript.js";
-import { createPostgresClient } from "../src/postgres-client.js";
+} from "../../src/transcript/transcript.js";
+import { createPostgresClient } from "../../src/infrastructure/postgres-client.js";
 import {
   ContextBudgetExceededError,
   ConversationContextCompactor,
   type ContextTokenCounter,
-} from "../src/context-compaction.js";
+} from "../../src/transcript/compaction.js";
 import {
   ConversationSummaryService,
   SummaryInputTooLargeError,
   type SummaryGenerationInput,
   type SummaryGenerator,
-} from "../src/summary-service.js";
+} from "../../src/transcript/summary-service.js";
 
 const prisma = createPostgresClient();
 const memory = new Transcript(prisma);

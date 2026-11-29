@@ -1,16 +1,72 @@
-# Current flow (one chat turn)
+# Codebase guide and turn flow
+
+Start here if you are new to Recall Engine. Read `GLOSSARY.md` first: the folder names below use its terms.
+
+## Where to start reading
+
+1. `src/index.ts`: everything the package exports.
+2. `src/engine/recall-engine.ts`: `connectRecallEngine` builds every module and returns the public API (`RecallEngine`, typed in `src/engine/types.ts`).
+3. `src/turn/conversation-turn.ts`: `prepareTurn` / `completeTurn`, the main path through the code (walked through below).
+
+## Folder map
+
+| Folder | What it owns | Main entry points |
+|---|---|---|
+| `src/engine/` | Wiring, public API types, option parsing (explicit value, then env var, then default) | `connectRecallEngine`, `readOptions` |
+| `src/turn/` | The conversation turn lifecycle and prompt assembly | `ConversationTurnMemoryService`, `ConversationPromptBuilder` |
+| `src/transcript/` | Messages, compaction, compaction summaries (the transcript is a record, not a memory; ADR 0002) | `Transcript`, `ConversationContextCompactor`, `ConversationSummaryService` |
+| `src/extraction/` | Turns the newest user message into fact/event candidates and routes them | `GroqSemanticFactExtractor`, `AutomaticSemanticMemoryService` |
+| `src/semantic-memory/` | Durable facts: save, supersede, retrieve, compare | `SemanticMemory`, `GroqSemanticFactComparator` |
+| `src/episodic-memory/` | Dated event episodes: save, retrieve, list | `EpisodeMemory` |
+| `src/working-memory/` | Short-lived session notes in Redis | `RedisWorkingMemory` |
+| `src/memory-index/` | Shared plumbing for both durable memory kinds: vector index and verified retrieval | `QdrantVectorIndex`, `InMemoryVectorIndex`, `retrieveVerified` |
+| `src/infrastructure/` | PostgreSQL and Redis clients | `createPostgresClient`, `connectRedis` |
+| `src/generated/` | Prisma client, generated from `prisma/schema.prisma`; do not edit | |
+
+Imports flow one way: nothing imports from a folder to its left. Siblings in the same column may share types (`episodic-memory` reuses the user scope type from `semantic-memory`).
+
+```
+engine → turn → transcript, extraction → semantic-memory, episodic-memory → memory-index, infrastructure
+```
+
+## Rules that hold everywhere
+
+- **PostgreSQL is the source of truth.** Qdrant only finds candidates. Every retrieved fact or episode is re-checked in Postgres for scope, existence and status.
+- **Every memory cites a user message** (`sourceMessageId`), checked when it is saved.
+- **Memory scope:** the transcript and working memory are scoped to tenant + user + session. Semantic and episodic memory are scoped to tenant + user, so they span sessions.
+- **Recall Engine never calls the chat model.** The host application does (ADR 0001). Recall Engine calls Groq only to extract, compare and summarize.
+
+## Where to make common changes
+
+| I want to… | Go to |
+|---|---|
+| change what gets remembered | `src/extraction/extractor.ts` (prompt), `src/extraction/extraction-service.ts` (thresholds, routing) |
+| change how facts are deduped or superseded | `src/semantic-memory/fact-comparator.ts`, `SemanticMemory.save` |
+| change how memories enter the prompt | `src/turn/prompt-builder.ts`, plus the `format*PromptContext` functions next to each memory kind |
+| change the token budget or compaction | `src/transcript/compaction.ts`, defaults in `src/engine/options.ts` |
+| add a public option | `src/engine/types.ts` (`RecallEngineOptions`), `src/engine/options.ts` |
+| add a new memory kind | copy the shape of `src/episodic-memory/` and reuse `src/memory-index/` |
+| change the database schema | `prisma/schema.prisma`, then `npm run db:migrate` |
+
+## Tests
+
+`tests/` mirrors `src/`. Most tests use real PostgreSQL and `InMemoryVectorIndex` with the fake embedder in `tests/support/hashing-embedder.ts`, so they need no Qdrant and no LLM. `tests/memory-index/vector-index.test.ts` also runs against a real Qdrant when one is reachable. Commands are in the README.
+
+# Turn flow (one chat turn)
 
 ## Step 1: `prepareTurn` (before the AI answers)
-1. **Save the user message** to Postgres `ConversationMessage` (transcript).
-2. **Build the chat history** (`src/context-compaction.ts`):
+`ConversationTurnMemoryService.prepareTurn` in `src/turn/conversation-turn.ts` runs these in order.
+
+1. **Save the user message** to Postgres `ConversationMessage` (`Transcript.appendMessage`, `src/transcript/transcript.ts`).
+2. **Build the chat history** (`src/transcript/compaction.ts`):
    - Load this conversation's messages.
    - If the total is over 12k tokens, summarize the oldest messages into a `ConversationSummary` and keep the rest verbatim.
    - Otherwise send everything verbatim. Short chats therefore never get a summary.
-3. **Retrieve semantic facts** (`src/semantic-memory-retrieval.ts`):
+3. **Retrieve semantic facts** (`SemanticMemory.retrieve`, `src/semantic-memory/semantic-memory.ts`):
    - Embed the user message and search Qdrant.
-   - Keep the top 5 with similarity ≥ 0.5, then load their text from Postgres.
-4. **Retrieve episodes** (`src/episode-retrieval.ts`): the top 3 episodes with similarity ≥ 0.6, from the Qdrant `episodes` collection, then verified in Postgres.
-5. **Build the prompt** (`src/conversation-prompt-builder.ts`): system prompt + retrieved facts + dated episodes + history + the new message.
+   - Keep the top 5 with similarity ≥ 0.5, then re-check each one in Postgres (`retrieveVerified`, `src/memory-index/verified-retrieval.ts`). Missing, superseded or out-of-scope facts are dropped.
+4. **Retrieve episodes** (`EpisodeMemory.retrieve`, `src/episodic-memory/episode-memory.ts`): the top 3 episodes with similarity ≥ 0.6, from the Qdrant `episodes` collection, then verified in Postgres.
+5. **Build the prompt** (`ConversationPromptBuilder.build`, `src/turn/prompt-builder.ts`): system prompt + retrieved facts + dated episodes + history + the new message.
 
 ## Step 2: the host app calls its own LLM (`examples/next-demo/lib/chat-handler.ts`)
 - The system prompt also includes the **working-memory notes** from Redis.
@@ -20,19 +76,23 @@
 - The model writes its answer.
 
 ## Step 3: `completeTurn` (after the AI answers)
-1. **Save the assistant message** to Postgres (transcript).
-2. **Extract** (`src/semantic-fact-extractor.ts`):
+`ConversationTurnMemoryService.completeTurn` in `src/turn/conversation-turn.ts` runs these in order.
+
+1. **Save the assistant message** to Postgres (`Transcript.appendAssistantReplyAfter`).
+2. **Extract** (`GroqSemanticFactExtractor`, `src/extraction/extractor.ts`; routing in `AutomaticSemanticMemoryService.extractAndSave`, `src/extraction/extraction-service.ts`):
    - Send the newest user message as the target, plus up to 4 earlier messages as context and today's date, to the Groq LLM.
    - It returns `{content, category, kind, durability, occurredAt, sourceMessageId}` for each candidate.
    - Routing:
      - `kind = fact` with durability ≥ 0.7 goes on to the steps below (semantic memory).
-     - `kind = event` with durability ≥ 0.3 is saved as an **event episode**.
+     - `kind = event` with durability ≥ 0.3 is saved as an **event episode** (`EpisodeMemory.saveEvent`).
      - Everything else is skipped.
-3. **Compare** each fact with similar existing ones (`src/semantic-fact-comparator.ts`). The result is one of:
+3. **Compare** each fact with similar existing ones (`src/semantic-memory/fact-comparator.ts`). The result is one of:
    - skip: a duplicate
    - save new
    - supersede: replace the old fact
-4. **Save** to Postgres `SemanticMemory` and index it in Qdrant.
+4. **Save** with `SemanticMemory.save`: it writes Postgres `SemanticMemory` (and marks the old fact superseded in the same transaction), then indexes it in Qdrant. If indexing fails, it throws `MemoryIndexError`; `reindex` repairs it.
+
+If extraction fails, the turn still completes: `completeTurn` returns `semanticMemory.status = "failed"`.
 
 ## Where each layer gets written
 

@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
-import { MessageRole, SemanticMemoryCategory } from "../src/generated/prisma/enums.js";
-import { ConversationPromptBuilder } from "../src/conversation-prompt-builder.js";
+import { MessageRole, SemanticMemoryCategory } from "../../src/generated/prisma/enums.js";
+import { ConversationPromptBuilder } from "../../src/turn/prompt-builder.js";
 import {
   ConversationContextCompactor,
   type ContextTokenCounter,
   type PromptMessage,
-} from "../src/context-compaction.js";
-import { Transcript, type ConversationScope } from "../src/transcript.js";
-import { createPostgresClient } from "../src/postgres-client.js";
-import type { RetrievedSemanticMemory } from "../src/semantic-memory.js";
-import { ConversationSummaryService } from "../src/summary-service.js";
+} from "../../src/transcript/compaction.js";
+import { Transcript, type ConversationScope } from "../../src/transcript/transcript.js";
+import { createPostgresClient } from "../../src/infrastructure/postgres-client.js";
+import type { RetrievedSemanticMemory } from "../../src/semantic-memory/semantic-memory.js";
+import { ConversationSummaryService } from "../../src/transcript/summary-service.js";
 
 const prisma = createPostgresClient();
 const transcript = new Transcript(prisma);

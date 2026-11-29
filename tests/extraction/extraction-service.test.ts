@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { randomUUID } from "node:crypto";
-import { MessageRole, SemanticMemoryCategory } from "../src/generated/prisma/enums.js";
-import { Transcript, type ConversationScope } from "../src/transcript.js";
-import { createPostgresClient } from "../src/postgres-client.js";
-import { AutomaticSemanticMemoryService } from "../src/semantic-memory-extraction-service.js";
-import { SemanticMemory } from "../src/semantic-memory.js";
-import { InMemoryVectorIndex } from "../src/vector-index.js";
-import { HashingEmbedder } from "./support/hashing-embedder.js";
-import type { ExtractionInput, ExtractionMessage, SemanticFactCandidate } from "../src/semantic-fact-extractor.js";
+import { MessageRole, SemanticMemoryCategory } from "../../src/generated/prisma/enums.js";
+import { Transcript, type ConversationScope } from "../../src/transcript/transcript.js";
+import { createPostgresClient } from "../../src/infrastructure/postgres-client.js";
+import { AutomaticSemanticMemoryService } from "../../src/extraction/extraction-service.js";
+import { SemanticMemory } from "../../src/semantic-memory/semantic-memory.js";
+import { InMemoryVectorIndex } from "../../src/memory-index/vector-index.js";
+import { HashingEmbedder } from "../support/hashing-embedder.js";
+import type { ExtractionInput, ExtractionMessage, SemanticFactCandidate } from "../../src/extraction/extractor.js";
 
 const prisma = createPostgresClient();
 const transcript = new Transcript(prisma);

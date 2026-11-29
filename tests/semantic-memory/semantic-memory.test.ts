@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { randomUUID } from "node:crypto";
-import { MessageRole, SemanticMemoryCategory } from "../src/generated/prisma/enums.js";
-import { Transcript, type ConversationScope } from "../src/transcript.js";
-import { createPostgresClient } from "../src/postgres-client.js";
+import { MessageRole, SemanticMemoryCategory } from "../../src/generated/prisma/enums.js";
+import { Transcript, type ConversationScope } from "../../src/transcript/transcript.js";
+import { createPostgresClient } from "../../src/infrastructure/postgres-client.js";
 import {
   formatSemanticMemoryPromptContext,
   MemoryIndexError,
@@ -11,9 +11,9 @@ import {
   SemanticMemorySourceError,
   SemanticMemorySupersessionError,
   type RetrievedSemanticMemory,
-} from "../src/semantic-memory.js";
-import { InMemoryVectorIndex, type VectorIndex, type VectorPayload, type VectorPoint } from "../src/vector-index.js";
-import { HashingEmbedder } from "./support/hashing-embedder.js";
+} from "../../src/semantic-memory/semantic-memory.js";
+import { InMemoryVectorIndex, type VectorIndex, type VectorPayload, type VectorPoint } from "../../src/memory-index/vector-index.js";
+import { HashingEmbedder } from "../support/hashing-embedder.js";
 
 const prisma = createPostgresClient();
 const transcript = new Transcript(prisma);

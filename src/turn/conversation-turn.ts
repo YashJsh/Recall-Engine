@@ -1,16 +1,16 @@
-import { MessageRole } from "./generated/prisma/enums.js";
-import type { ConversationPromptBuildResult, ConversationPromptBuilder } from "./conversation-prompt-builder.js";
+import { MessageRole } from "../generated/prisma/enums.js";
+import type { ConversationPromptBuildResult, ConversationPromptBuilder } from "./prompt-builder.js";
 import {
   ConversationTurnOrderError,
   type ConversationScope,
   type Transcript,
-} from "./transcript.js";
+} from "../transcript/transcript.js";
 import {
   EXTRACTION_CONTEXT_LIMIT,
   type AutomaticSemanticMemoryResult,
-} from "./semantic-memory-extraction-service.js";
-import type { ExtractionMessage } from "./semantic-fact-extractor.js";
-import type { SemanticMemoryScope } from "./semantic-memory.js";
+} from "../extraction/extraction-service.js";
+import type { ExtractionMessage } from "../extraction/extractor.js";
+import type { SemanticMemoryScope } from "../semantic-memory/semantic-memory.js";
 
 export { ConversationTurnOrderError };
 

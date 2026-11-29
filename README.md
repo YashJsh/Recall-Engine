@@ -209,21 +209,20 @@ Set these as environment variables, or pass the matching option to `connectRecal
 
 ```
 src/
-  recall-engine.ts                 public API (connectRecallEngine) and wiring
-  conversation-turn-memory.ts      prepareTurn / completeTurn lifecycle
-  conversation-prompt-builder.ts   facts + episodes + history → prompt
-  context-compaction.ts            token budgeting and compaction summaries
-  transcript.ts                    transcript store (messages + compaction summaries)
-  semantic-fact-extractor.ts       the extractor prompt (kind, durability, occurredAt)
-  semantic-memory-extraction-service.ts  write gate and routing
-  vector-index.ts                  vector index (Qdrant / in-memory) + embedder
-  verified-retrieval.ts            index query → Postgres re-check, shared by both kinds
-  semantic-memory.ts               semantic memory: save, supersede, retrieve
-  semantic-fact-*.ts               extractor and comparator prompts
-  episode-memory.ts                episodic memory: save events, retrieve, list
-  working-memory.ts                Redis task notes
+  index.ts                         public exports
+  engine/                          connectRecallEngine, public types, option parsing
+  turn/                            prepareTurn / completeTurn lifecycle, prompt building
+  transcript/                      messages, compaction, compaction summaries
+  extraction/                      newest user message → fact/event candidates → routed
+  semantic-memory/                 facts: save, supersede, retrieve, compare
+  episodic-memory/                 episodes: save events, retrieve, list
+  working-memory/                  Redis task notes
+  memory-index/                    vector index (Qdrant / in-memory) + verified retrieval
+  infrastructure/                  PostgreSQL and Redis clients
+  generated/                       Prisma client (generated)
+tests/                             mirrors src/
 examples/next-demo/                Memory Lab (Next.js)
-docs/flow.md                       step-by-step turn flow
+docs/flow.md                       codebase guide + step-by-step turn flow
 ```
 
 ## Testing
@@ -238,5 +237,5 @@ Run the PostgreSQL suite with the demo server stopped: one test counts open data
 
 ## Further reading
 
-- [`docs/flow.md`](docs/flow.md): the turn flow in detail
+- [`docs/flow.md`](docs/flow.md): codebase guide (folder map, where to change things) and the turn flow in detail
 - [`IMPROVEMENTS.md`](IMPROVEMENTS.md): deferred improvements

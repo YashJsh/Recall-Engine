@@ -1,23 +1,23 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
-import { MessageRole, SemanticMemoryCategory } from "../src/generated/prisma/enums.js";
-import { ConversationPromptBuilder } from "../src/conversation-prompt-builder.js";
-import { ConversationContextCompactor } from "../src/context-compaction.js";
+import { MessageRole, SemanticMemoryCategory } from "../../src/generated/prisma/enums.js";
+import { ConversationPromptBuilder } from "../../src/turn/prompt-builder.js";
+import { ConversationContextCompactor } from "../../src/transcript/compaction.js";
 import {
   EpisodeMemory,
   EpisodeSourceError,
   formatEpisodePromptContext,
   MemoryIndexError,
-} from "../src/episode-memory.js";
-import { Transcript, type ConversationScope } from "../src/transcript.js";
-import { createPostgresClient } from "../src/postgres-client.js";
-import type { SemanticFactCandidate } from "../src/semantic-fact-extractor.js";
-import { AutomaticSemanticMemoryService } from "../src/semantic-memory-extraction-service.js";
-import { SemanticMemory } from "../src/semantic-memory.js";
-import { ConversationSummaryService } from "../src/summary-service.js";
-import { InMemoryVectorIndex, type VectorIndex, type VectorPayload, type VectorPoint } from "../src/vector-index.js";
-import { HashingEmbedder } from "./support/hashing-embedder.js";
+} from "../../src/episodic-memory/episode-memory.js";
+import { Transcript, type ConversationScope } from "../../src/transcript/transcript.js";
+import { createPostgresClient } from "../../src/infrastructure/postgres-client.js";
+import type { SemanticFactCandidate } from "../../src/extraction/extractor.js";
+import { AutomaticSemanticMemoryService } from "../../src/extraction/extraction-service.js";
+import { SemanticMemory } from "../../src/semantic-memory/semantic-memory.js";
+import { ConversationSummaryService } from "../../src/transcript/summary-service.js";
+import { InMemoryVectorIndex, type VectorIndex, type VectorPayload, type VectorPoint } from "../../src/memory-index/vector-index.js";
+import { HashingEmbedder } from "../support/hashing-embedder.js";
 
 const prisma = createPostgresClient();
 const transcript = new Transcript(prisma);

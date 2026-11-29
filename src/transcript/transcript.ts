@@ -1,5 +1,5 @@
-import type { PrismaClient } from "./generated/prisma/client.js";
-import { MessageRole, type MessageRole as MessageRoleType } from "./generated/prisma/enums.js";
+import type { PrismaClient } from "../generated/prisma/client.js";
+import { MessageRole, type MessageRole as MessageRoleType } from "../generated/prisma/enums.js";
 
 export interface ConversationScope {
   tenantId: string;

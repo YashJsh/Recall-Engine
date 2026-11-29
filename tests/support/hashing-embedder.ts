@@ -1,4 +1,4 @@
-import type { TextEmbedder } from "../../src/vector-index.js";
+import type { TextEmbedder } from "../../src/memory-index/vector-index.js";
 
 /** Deterministic 384-d embedder: one dimension per word hash, so shared words mean higher similarity. */
 export class HashingEmbedder implements TextEmbedder {

@@ -8,8 +8,8 @@ import {
   type QdrantAdapter,
   type TextEmbedder,
   type VectorIndex,
-} from "../src/vector-index.js";
-import { HashingEmbedder } from "./support/hashing-embedder.js";
+} from "../../src/memory-index/vector-index.js";
+import { HashingEmbedder } from "../support/hashing-embedder.js";
 
 async function qdrantAvailable(): Promise<boolean> {
   try {

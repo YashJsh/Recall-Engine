@@ -1,9 +1,14 @@
 import Groq from "groq-sdk";
 import type { ChatCompletionCreateParamsNonStreaming } from "groq-sdk/resources/chat/completions.js";
-import type { SemanticMemoryCategory } from "./generated/prisma/enums.js";
-import type { SemanticFactCandidate } from "./semantic-fact-extractor.js";
+import type { SemanticMemoryCategory } from "../generated/prisma/enums.js";
 
 const DEFAULT_MODEL = "openai/gpt-oss-120b";
+
+/** A proposed fact to compare; extraction candidates satisfy this shape. */
+export interface CandidateSemanticFact {
+  content: string;
+  category: SemanticMemoryCategory;
+}
 
 export interface ExistingSemanticFact {
   id: string;
@@ -29,7 +34,7 @@ interface GroqClient {
 
 export interface SemanticFactComparator {
   compare(
-    candidate: SemanticFactCandidate,
+    candidate: CandidateSemanticFact,
     existingFacts: ExistingSemanticFact[],
   ): Promise<SemanticFactComparison>;
 }
@@ -49,7 +54,7 @@ export class GroqSemanticFactComparator implements SemanticFactComparator {
   }
 
   async compare(
-    candidate: SemanticFactCandidate,
+    candidate: CandidateSemanticFact,
     existingFacts: ExistingSemanticFact[],
   ): Promise<SemanticFactComparison> {
     if (existingFacts.length === 0) return { action: "new", existingMemoryId: null };

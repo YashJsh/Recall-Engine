@@ -1,6 +1,6 @@
 import Groq from "groq-sdk";
 import type { ChatCompletionCreateParamsNonStreaming } from "groq-sdk/resources/chat/completions.js";
-import { SemanticMemoryCategory, type SemanticMemoryCategory as SemanticMemoryCategoryType } from "./generated/prisma/enums.js";
+import { SemanticMemoryCategory, type SemanticMemoryCategory as SemanticMemoryCategoryType } from "../generated/prisma/enums.js";
 
 const DEFAULT_MODEL = "openai/gpt-oss-120b";
 const CATEGORIES = Object.values(SemanticMemoryCategory);

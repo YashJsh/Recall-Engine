@@ -1,5 +1,5 @@
 import Groq from "groq-sdk";
-import type { SummaryGenerationInput, SummaryGenerator } from "../summary-service.js";
+import type { SummaryGenerationInput, SummaryGenerator } from "./summary-service.js";
 
 const DEFAULT_MODEL = "openai/gpt-oss-120b";
 
