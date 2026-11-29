@@ -213,11 +213,14 @@ src/
   conversation-turn-memory.ts      prepareTurn / completeTurn lifecycle
   conversation-prompt-builder.ts   facts + episodes + history → prompt
   context-compaction.ts            token budgeting and compaction summaries
-  episodic-memory.ts               transcript store (name predates ADR 0002)
+  transcript.ts                    transcript store (messages + compaction summaries)
   semantic-fact-extractor.ts       the extractor prompt (kind, durability, occurredAt)
   semantic-memory-extraction-service.ts  write gate and routing
-  semantic-memory*.ts              fact store, vectors, retrieval, comparator
-  episode-*.ts                     episode store, vectors, retrieval
+  vector-index.ts                  vector index (Qdrant / in-memory) + embedder
+  verified-retrieval.ts            index query → Postgres re-check, shared by both kinds
+  semantic-memory.ts               semantic memory: save, supersede, retrieve
+  semantic-fact-*.ts               extractor and comparator prompts
+  episode-memory.ts                episodic memory: save events, retrieve, list
   working-memory.ts                Redis task notes
 examples/next-demo/                Memory Lab (Next.js)
 docs/flow.md                       step-by-step turn flow

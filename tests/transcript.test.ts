@@ -3,10 +3,10 @@ import { after, before, describe, it } from "node:test";
 import { randomUUID } from "node:crypto";
 import { MessageRole } from "../src/generated/prisma/enums.js";
 import {
-  EpisodicMemory,
+  Transcript,
   SummaryCheckpointError,
   type ConversationScope,
-} from "../src/episodic-memory.js";
+} from "../src/transcript.js";
 import { createPostgresClient } from "../src/postgres-client.js";
 import {
   ContextBudgetExceededError,
@@ -21,7 +21,7 @@ import {
 } from "../src/summary-service.js";
 
 const prisma = createPostgresClient();
-const memory = new EpisodicMemory(prisma);
+const memory = new Transcript(prisma);
 
 interface TestOwner {
   scope: ConversationScope;
@@ -50,7 +50,7 @@ after(async () => {
   await prisma.$disconnect();
 });
 
-describe("EpisodicMemory", () => {
+describe("Transcript", () => {
   it("persists exact messages in sequence, paginates, and isolates their owner", async () => {
     const owner = await createOwner();
     try {

@@ -2,15 +2,17 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { randomUUID } from "node:crypto";
 import { MessageRole, SemanticMemoryCategory } from "../src/generated/prisma/enums.js";
-import { EpisodicMemory, type ConversationScope } from "../src/episodic-memory.js";
+import { Transcript, type ConversationScope } from "../src/transcript.js";
 import { createPostgresClient } from "../src/postgres-client.js";
 import { AutomaticSemanticMemoryService } from "../src/semantic-memory-extraction-service.js";
-import { SemanticMemoryStore } from "../src/semantic-memory.js";
+import { SemanticMemory } from "../src/semantic-memory.js";
+import { InMemoryVectorIndex } from "../src/vector-index.js";
+import { HashingEmbedder } from "./support/hashing-embedder.js";
 import type { ExtractionInput, ExtractionMessage, SemanticFactCandidate } from "../src/semantic-fact-extractor.js";
 
 const prisma = createPostgresClient();
-const episodicMemory = new EpisodicMemory(prisma);
-const semanticMemory = new SemanticMemoryStore(prisma);
+const transcript = new Transcript(prisma);
+const semanticMemory = new SemanticMemory(prisma, new InMemoryVectorIndex(new HashingEmbedder()));
 
 interface TestOwner {
   tenantId: string;
@@ -26,8 +28,8 @@ async function createOwner(): Promise<TestOwner> {
     data: { tenantId: tenant.id, userId: user.id, externalId: randomUUID() },
   });
   const scope = { tenantId: tenant.id, userId: user.id, sessionId: session.id };
-  const conversation = await episodicMemory.createConversation(scope);
-  const source = await episodicMemory.appendMessage(scope, conversation.id, {
+  const conversation = await transcript.createConversation(scope);
+  const source = await transcript.appendMessage(scope, conversation.id, {
     role: MessageRole.user,
     content: "Use Redis directly for working memory.",
   });
@@ -166,7 +168,6 @@ describe("AutomaticSemanticMemoryService", () => {
       { extract: async (input) => { received = input; return []; } },
       semanticMemory,
       undefined,
-      undefined,
       { now: () => new Date("2026-11-25T10:00:00Z") },
     );
 
@@ -189,7 +190,7 @@ describe("AutomaticSemanticMemoryService", () => {
 
   it("rejects a durability threshold outside 0–1", () => {
     assert.throws(
-      () => new AutomaticSemanticMemoryService({ extract: async () => [] }, semanticMemory, undefined, undefined, {
+      () => new AutomaticSemanticMemoryService({ extract: async () => [] }, semanticMemory, undefined, {
         durabilityThreshold: 1.5,
       }),
       /between 0 and 1/,

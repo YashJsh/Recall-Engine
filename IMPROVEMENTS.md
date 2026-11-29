@@ -18,7 +18,7 @@ Before and after implementing the anchor, run the same representative long conve
 
 ## 2. Enforce semantic-memory supersession links in PostgreSQL
 
-**Status:** Deferred. `SemanticMemoryStore` validates supersession targets, but the database does not enforce this relationship.
+**Status:** Deferred. `SemanticMemory` validates supersession targets, but the database does not enforce this relationship.
 
 ### Current behavior and risk
 

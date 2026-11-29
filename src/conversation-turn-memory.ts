@@ -3,8 +3,8 @@ import type { ConversationPromptBuildResult, ConversationPromptBuilder } from ".
 import {
   ConversationTurnOrderError,
   type ConversationScope,
-  type EpisodicMemory,
-} from "./episodic-memory.js";
+  type Transcript,
+} from "./transcript.js";
 import {
   EXTRACTION_CONTEXT_LIMIT,
   type AutomaticSemanticMemoryResult,
@@ -18,7 +18,7 @@ export { ConversationTurnOrderError };
 const EXTRACTION_MESSAGE_LIMIT = EXTRACTION_CONTEXT_LIMIT + 1;
 
 type PersistedMessage = NonNullable<
-  Awaited<ReturnType<EpisodicMemory["getMessageById"]>>
+  Awaited<ReturnType<Transcript["getMessageById"]>>
 >;
 
 type PreparedTurnReference = {
@@ -73,7 +73,7 @@ export interface SemanticMemoryTurnExtractor {
 /** Memory-side turn lifecycle; the consuming application calls its own chat model between these methods. */
 export class ConversationTurnMemoryService {
   constructor(
-    private readonly episodicMemory: EpisodicMemory,
+    private readonly transcript: Transcript,
     private readonly promptBuilder: ConversationPromptBuilder,
     private readonly semanticMemoryExtractor: SemanticMemoryTurnExtractor,
   ) {}
@@ -91,7 +91,7 @@ export class ConversationTurnMemoryService {
     let userMessage: PersistedMessage;
     if (resumeUserMessageId !== undefined) {
       if (!resumeUserMessageId.trim()) throw new PreparedConversationTurnError();
-      const persisted = await this.episodicMemory.getMessageById(scope, conversationId, resumeUserMessageId);
+      const persisted = await this.transcript.getMessageById(scope, conversationId, resumeUserMessageId);
       if (!persisted
         || persisted.role !== MessageRole.user
         || persisted.content !== userContent) {
@@ -100,7 +100,7 @@ export class ConversationTurnMemoryService {
       await this.assertNoLaterMessages(scope, conversationId, persisted.sequenceNo);
       userMessage = persisted;
     } else {
-      userMessage = await this.episodicMemory.appendMessage(scope, conversationId, {
+      userMessage = await this.transcript.appendMessage(scope, conversationId, {
         role: MessageRole.user,
         content: userContent,
       });
@@ -135,7 +135,7 @@ export class ConversationTurnMemoryService {
   ): Promise<CompletedConversationTurn> {
     if (!assistantContent.trim()) throw new Error("assistantContent must not be empty");
 
-    const persistedUserMessage = await this.episodicMemory.getMessageById(
+    const persistedUserMessage = await this.transcript.getMessageById(
       scope,
       preparedTurn.conversationId,
       preparedTurn.userMessage.id,
@@ -147,7 +147,7 @@ export class ConversationTurnMemoryService {
       throw new PreparedConversationTurnError();
     }
 
-    const assistantMessage = await this.episodicMemory.appendAssistantReplyAfter(
+    const assistantMessage = await this.transcript.appendAssistantReplyAfter(
       scope,
       preparedTurn.conversationId,
       persistedUserMessage.sequenceNo,
@@ -182,7 +182,7 @@ export class ConversationTurnMemoryService {
     conversationId: string,
     userMessage: PersistedMessage,
   ): Promise<ExtractionMessage[]> {
-    const messages = await this.episodicMemory.listMessages(scope, conversationId, {
+    const messages = await this.transcript.listMessages(scope, conversationId, {
       afterSequenceNo: Math.max(0, userMessage.sequenceNo - EXTRACTION_MESSAGE_LIMIT),
       throughSequenceNo: userMessage.sequenceNo,
       limit: EXTRACTION_MESSAGE_LIMIT,
@@ -202,7 +202,7 @@ export class ConversationTurnMemoryService {
     conversationId: string,
     sequenceNo: number,
   ): Promise<void> {
-    const laterMessages = await this.episodicMemory.listMessages(scope, conversationId, {
+    const laterMessages = await this.transcript.listMessages(scope, conversationId, {
       afterSequenceNo: sequenceNo,
       limit: 1,
     });

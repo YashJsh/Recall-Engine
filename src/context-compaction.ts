@@ -1,5 +1,5 @@
 import { countTokens } from "gpt-tokenizer/model/gpt-oss-120b";
-import type { ConversationScope, EpisodicMemory } from "./episodic-memory.js";
+import type { ConversationScope, Transcript } from "./transcript.js";
 import type { ConversationSummaryService } from "./summary-service.js";
 
 export type PromptRole = "system" | "user" | "assistant" | "tool";
@@ -76,7 +76,7 @@ export class ConversationContextCompactor {
   private readonly maxPendingMessages: number;
 
   constructor(
-    private readonly memory: EpisodicMemory,
+    private readonly memory: Transcript,
     private readonly summaryService: ConversationSummaryService,
     private readonly options: ContextCompactionOptions,
     private readonly tokenCounter: ContextTokenCounter = new GptOssTokenCounter(),
@@ -189,7 +189,7 @@ export class ConversationContextCompactor {
 
   private findRecentSuffixStart(
     systemPrompt: string,
-    messages: Awaited<ReturnType<EpisodicMemory["listMessages"]>>,
+    messages: Awaited<ReturnType<Transcript["listMessages"]>>,
     targetTokens: number,
   ): number | undefined {
     // Always leave at least the newest message un-compacted for the active turn.
@@ -207,7 +207,7 @@ export class ConversationContextCompactor {
 
   private countWithReservedSummary(
     systemPrompt: string,
-    messages: Awaited<ReturnType<EpisodicMemory["listMessages"]>>,
+    messages: Awaited<ReturnType<Transcript["listMessages"]>>,
   ): number {
     const prompt = this.composePrompt(
       systemPrompt,
@@ -220,7 +220,7 @@ export class ConversationContextCompactor {
   private composePrompt(
     systemPrompt: string,
     summaryText: string | undefined,
-    messages: Awaited<ReturnType<EpisodicMemory["listMessages"]>>,
+    messages: Awaited<ReturnType<Transcript["listMessages"]>>,
   ): PromptMessage[] {
     const systemContent = summaryText
       ? `${systemPrompt}\n\n${SUMMARY_CONTEXT_INSTRUCTIONS}\n<summary>\n${summaryText}\n</summary>`
@@ -235,7 +235,7 @@ export class ConversationContextCompactor {
     messages: PromptMessage[],
     tokenCount: number,
     summaryBatches: number,
-    summary: Awaited<ReturnType<EpisodicMemory["getLatestSummary"]>>,
+    summary: Awaited<ReturnType<Transcript["getLatestSummary"]>>,
     targetReached: boolean,
   ): ContextCompactionResult {
     return {
