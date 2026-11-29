@@ -29,7 +29,6 @@ The transcript is kept separate from episodic memory on purpose: messages are ev
 | Episodic memory: event episodes with absolute dates ("last Friday" → `2026-11-20`) | ✅ |
 | Recall: relevant facts and dated episodes injected into every prompt | ✅ |
 | Memory Lab: a Next.js demo for watching memory turn by turn | ✅ |
-| Conversation episodes: a dated summary of each finished conversation | ⏳ planned |
 | Automatic routing of `task` items into working memory | ⏳ planned |
 | Date-range recall ("what happened last week?") | ⏳ planned |
 
@@ -217,7 +216,7 @@ src/
   semantic-memory/                 facts: save, supersede, retrieve, compare
   episodic-memory/                 episodes: save events, retrieve, list
   working-memory/                  Redis task notes
-  memory-index/                    vector index (Qdrant / in-memory) + verified retrieval
+  memory-index/                    vector index, verified retrieval, shared scope/source checks
   infrastructure/                  PostgreSQL and Redis clients
   generated/                       Prisma client (generated)
 tests/                             mirrors src/

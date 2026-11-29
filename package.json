@@ -16,7 +16,7 @@
     "check": "tsc --noEmit",
     "test": "tsc -p tsconfig.test.json && node --test dist-test/tests/working-memory/working-memory.test.js",
     "test:api": "tsc -p tsconfig.episodic-test.json && node --test dist-episodic-test/tests/engine/recall-engine.test.js",
-    "test:episodic": "tsc -p tsconfig.episodic-test.json && node --test dist-episodic-test/tests/transcript/transcript.test.js dist-episodic-test/tests/turn/prompt-builder.test.js dist-episodic-test/tests/turn/conversation-turn.test.js dist-episodic-test/tests/semantic-memory/semantic-memory.test.js dist-episodic-test/tests/memory-index/vector-index.test.js dist-episodic-test/tests/extraction/extractor.test.js dist-episodic-test/tests/extraction/extraction-service.test.js dist-episodic-test/tests/episodic-memory/episode-memory.test.js dist-episodic-test/tests/engine/recall-engine.test.js",
+    "test:episodic": "tsc -p tsconfig.episodic-test.json && node --test dist-episodic-test/tests/transcript/transcript.test.js dist-episodic-test/tests/turn/prompt-builder.test.js dist-episodic-test/tests/turn/conversation-turn.test.js dist-episodic-test/tests/semantic-memory/semantic-memory.test.js dist-episodic-test/tests/memory-index/vector-index.test.js dist-episodic-test/tests/extraction/extractor.test.js dist-episodic-test/tests/extraction/extraction-service.test.js dist-episodic-test/tests/episodic-memory/episodic-memory.test.js dist-episodic-test/tests/engine/recall-engine.test.js dist-episodic-test/tests/engine/options.test.js dist-episodic-test/tests/memory-index/memory-scope.test.js",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:up": "docker compose up -d postgres",

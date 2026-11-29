@@ -637,7 +637,6 @@ function ScoreBar({ score }: { score: number }) {
 type MemoryLayer = "working" | "episodic" | "semantic";
 type Episode = {
   id: string;
-  type: "event" | "conversation";
   content: string;
   occurredAt: string | null;
   sourceConversationId: string;
@@ -754,7 +753,6 @@ function EpisodicLayer({ data }: { data: Extract<LayerData, { layer: "episodic" 
               <Row
                 key={episode.id}
                 main={episode.content}
-                side={<Tag>{episode.type}</Tag>}
                 sub={<span>{episode.occurredAt ? episode.occurredAt.slice(0, 10) : "date unknown"} · saved {timeAgo(episode.createdAt)}</span>}
               />
             ))}

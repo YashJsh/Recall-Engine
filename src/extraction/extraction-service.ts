@@ -1,7 +1,8 @@
 import { SemanticMemoryCategory, type SemanticMemoryCategory as SemanticMemoryCategoryType } from "../generated/prisma/enums.js";
 import type { ExtractionInput, ExtractionMessage, SemanticFactCandidate } from "./extractor.js";
 import type { SemanticMemory, SemanticMemoryScope, SemanticMemoryRecord } from "../semantic-memory/semantic-memory.js";
-import type { EpisodeMemory, EpisodeRecord } from "../episodic-memory/episode-memory.js";
+import type { EpisodicMemory, EpisodeRecord } from "../episodic-memory/episodic-memory.js";
+import { normalizeMemoryText } from "../memory-index/memory-scope.js";
 import type { SemanticFactComparator } from "../semantic-memory/fact-comparator.js";
 
 export interface SemanticFactExtractor {
@@ -28,7 +29,7 @@ export interface SkippedSemanticFact {
 }
 
 /** Saves event episodes (and indexes them); returns null for a duplicate. */
-export type EventEpisodeWriter = Pick<EpisodeMemory, "saveEvent">;
+export type EventEpisodeWriter = Pick<EpisodicMemory, "saveEvent">;
 
 export interface AutomaticSemanticMemoryResult {
   extracted: SemanticFactCandidate[];
@@ -141,7 +142,7 @@ export class AutomaticSemanticMemoryService {
         continue;
       }
 
-      const dedupeKey = candidate.content.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+      const dedupeKey = normalizeMemoryText(candidate.content);
       if (seenFacts.has(dedupeKey)) {
         skipped.push({ candidate, reason: "duplicate_in_batch" });
         continue;
