@@ -9,7 +9,7 @@ import type {
   RecallMemoryScope,
   RecallPromptMessage,
   RecallRetrievedSemanticMemory,
-} from "recall-engine";
+} from "@recall/engine";
 import {
   AGENT_TOOLS,
   countNoteTokens,

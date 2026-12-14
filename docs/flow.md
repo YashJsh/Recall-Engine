@@ -1,5 +1,7 @@
 # Codebase guide and turn flow
 
+Paths below are relative to `packages/engine/`, the library package of this pnpm workspace.
+
 Start here if you are new to Recall Engine. Read `GLOSSARY.md` first: the folder names below use its terms.
 
 ## Where to start reading
@@ -47,7 +49,7 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
 | add a public option | `src/engine/types.ts` (`RecallEngineOptions`), `src/engine/options.ts` (a top-k + score threshold pair goes through `retrievalSettings`) |
 | change how episodes are deduped | `normalizeMemoryText` in `src/memory-index/memory-scope.ts`, the `Episode` unique key in `prisma/schema.prisma` (new migration) |
 | add a new memory kind | copy the shape of `src/episodic-memory/` and reuse `src/memory-index/` |
-| change the database schema | `prisma/schema.prisma`, then `npm run db:migrate` |
+| change the database schema | `prisma/schema.prisma`, then `pnpm db:migrate` (from the repo root) |
 
 ## Tests
 
@@ -69,7 +71,7 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
 4. **Retrieve episodes** (`EpisodicMemory.retrieve`, `src/episodic-memory/episodic-memory.ts`): the top 3 episodes with similarity ≥ 0.6, from the Qdrant `episodes` collection, then verified in Postgres.
 5. **Build the prompt** (`ConversationPromptBuilder.build`, `src/turn/prompt-builder.ts`): system prompt + retrieved facts + dated episodes + history + the new message.
 
-## Step 2: the host app calls its own LLM (`examples/next-demo/lib/chat-handler.ts`)
+## Step 2: the host app calls its own LLM (`apps/next-demo/lib/chat-handler.ts`, relative to the repo root)
 - The system prompt also includes the **working-memory notes** from Redis.
 - The model may call these tools:
   - `save_temporary_note` writes a note to Redis (30-minute expiry). This is the **only** way anything reaches working memory.

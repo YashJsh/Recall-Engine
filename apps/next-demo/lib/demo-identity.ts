@@ -1,5 +1,5 @@
 import { Pool } from "pg";
-import type { RecallMemoryScope } from "recall-engine";
+import type { RecallMemoryScope } from "@recall/engine";
 
 const DEMO_TENANT_NAME = "Recall Engine Local Demo";
 const DEMO_USER_EXTERNAL_ID = "recall-engine-next-demo-user";

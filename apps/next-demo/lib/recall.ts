@@ -1,4 +1,4 @@
-import { connectRecallEngine, type RecallEngine } from "recall-engine";
+import { connectRecallEngine, type RecallEngine } from "@recall/engine";
 
 type RecallRuntime = typeof globalThis & {
   __recallDemoEnginePromise?: Promise<RecallEngine>;

@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 const nextConfig: NextConfig = {
   agentRules: false,
   serverExternalPackages: [
-    "recall-engine",
+    "@recall/engine",
     "fastembed",
     "@anush008/tokenizers",
     "@anush008/tokenizers-darwin-universal",

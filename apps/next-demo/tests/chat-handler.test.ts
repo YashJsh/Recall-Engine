@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
 import { Pool } from "pg";
-import { connectRecallEngine, type RecallEngine, type RecallMemoryScope } from "recall-engine";
+import { connectRecallEngine, type RecallEngine, type RecallMemoryScope } from "@recall/engine";
 import { createChatPostHandler } from "../lib/chat-handler.ts";
 import type { HostModel, HostModelResult } from "../lib/agent.ts";
 

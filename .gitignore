@@ -4,7 +4,7 @@ dist-test/
 dist-episodic-test/
 dist-demo/
 local_cache/
-src/generated/prisma/
+packages/engine/src/generated/prisma/
 .env
 .env.*
 !.env.example
@@ -14,7 +14,5 @@ src/generated/prisma/
 # Local planning and agent guidance documents
 .scratch/
 AGENTS.md
-GLOSSARY.md
-docs/adr/
 docs/agents/
 docs/api-plan.md

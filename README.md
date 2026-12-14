@@ -140,16 +140,18 @@ Requires Node.js, Docker, and a Groq API key.
 
 ```sh
 cp .env.example .env          # set GROQ_API_KEY
-npm install
-npm run db:up && npm run qdrant:up   # PostgreSQL + Qdrant (also run Redis on 127.0.0.1:6379)
-npm run db:generate && npm run db:migrate
-npm run build
+pnpm install
+pnpm db:up && pnpm qdrant:up   # PostgreSQL + Qdrant (also run Redis on 127.0.0.1:6379)
+pnpm db:migrate
+pnpm build                     # builds @recall/engine first, then the apps
 ```
+
+This is a pnpm workspace. One `.env` at the repository root is shared by every package.
 
 ### Use it from your app
 
 ```ts
-import { connectRecallEngine } from "recall-engine";
+import { connectRecallEngine } from "@recall/engine";
 
 const recall = await connectRecallEngine();          // once, at startup
 const scope = { tenantId, userId, sessionId };
@@ -179,9 +181,9 @@ Other operations: `recall.workingMemory.*` (task notes), `recall.semanticMemory.
 ### Run the Memory Lab demo
 
 ```sh
-cd examples/next-demo
-npm install
-set -a && . ../../.env && set +a && npm run dev     # http://127.0.0.1:3000
+pnpm build                  # the demo uses the engine's built output
+cd apps/next-demo
+set -a && . ../../.env && set +a && pnpm dev     # http://127.0.0.1:3000
 ```
 
 Chat on the left. The inspector on the right shows the exact prompt, recalled memories, and what each turn saved or skipped. `/architecture` has an illustrated explainer.
@@ -207,29 +209,33 @@ Set these as environment variables, or pass the matching option to `connectRecal
 ## Project layout
 
 ```
-src/
-  index.ts                         public exports
-  engine/                          connectRecallEngine, public types, option parsing
-  turn/                            prepareTurn / completeTurn lifecycle, prompt building
-  transcript/                      messages, compaction, compaction summaries
-  extraction/                      newest user message → fact/event candidates → routed
-  semantic-memory/                 facts: save, supersede, retrieve, compare
-  episodic-memory/                 episodes: save events, retrieve, list
-  working-memory/                  Redis task notes
-  memory-index/                    vector index, verified retrieval, shared scope/source checks
-  infrastructure/                  PostgreSQL and Redis clients
-  generated/                       Prisma client (generated)
-tests/                             mirrors src/
-examples/next-demo/                Memory Lab (Next.js)
+packages/engine/                   @recall/engine, the library
+  prisma/                          schema and migrations
+  src/
+    index.ts                       public exports
+    engine/                        connectRecallEngine, public types, option parsing
+    turn/                          prepareTurn / completeTurn lifecycle, prompt building
+    transcript/                    messages, compaction, compaction summaries
+    extraction/                    newest user message → fact/event candidates → routed
+    semantic-memory/               facts: save, supersede, retrieve, compare
+    episodic-memory/               episodes: save events, retrieve, list
+    working-memory/                Redis task notes
+    memory-index/                  vector index, verified retrieval, shared scope/source checks
+    infrastructure/                PostgreSQL and Redis clients
+    generated/                     Prisma client (generated)
+  tests/                           mirrors src/
+apps/next-demo/                    @recall/next-demo, Memory Lab (Next.js)
+apps/mcp-server/                   @recall/mcp-server, MCP server (placeholder)
+compose.yaml, .env                 shared infrastructure and configuration
 docs/flow.md                       codebase guide + step-by-step turn flow
 ```
 
 ## Testing
 
 ```sh
-npm test                 # working memory (Redis)
-npm run test:episodic    # everything else (PostgreSQL; LLM and vector calls are faked)
-cd examples/next-demo && npm run test:integration
+pnpm test               # working memory (Redis)
+pnpm test:episodic      # everything else (PostgreSQL; LLM and vector calls are faked)
+pnpm test:demo          # demo integration test (run `pnpm build` first)
 ```
 
 Run the PostgreSQL suite with the demo server stopped: one test counts open database connections.

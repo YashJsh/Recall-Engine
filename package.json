@@ -1,46 +1,22 @@
 {
-  "name": "recall-engine",
-  "version": "0.1.0",
+  "name": "recall",
   "private": true,
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
-  },
+  "packageManager": "pnpm@12.14.0",
   "scripts": {
-    "build": "tsc",
-    "check": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test dist-test/tests/working-memory/working-memory.test.js",
-    "test:api": "tsc -p tsconfig.episodic-test.json && node --test dist-episodic-test/tests/engine/recall-engine.test.js",
-    "test:episodic": "tsc -p tsconfig.episodic-test.json && node --test dist-episodic-test/tests/transcript/transcript.test.js dist-episodic-test/tests/turn/prompt-builder.test.js dist-episodic-test/tests/turn/conversation-turn.test.js dist-episodic-test/tests/semantic-memory/semantic-memory.test.js dist-episodic-test/tests/memory-index/vector-index.test.js dist-episodic-test/tests/extraction/extractor.test.js dist-episodic-test/tests/extraction/extraction-service.test.js dist-episodic-test/tests/episodic-memory/episodic-memory.test.js dist-episodic-test/tests/engine/recall-engine.test.js dist-episodic-test/tests/engine/options.test.js dist-episodic-test/tests/memory-index/memory-scope.test.js",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
+    "build": "pnpm -r build",
+    "check": "pnpm -r check",
+    "test": "pnpm --filter @recall/engine test",
+    "test:api": "pnpm --filter @recall/engine test:api",
+    "test:episodic": "pnpm --filter @recall/engine test:episodic",
+    "test:demo": "pnpm --filter @recall/next-demo test:integration",
+    "demo": "pnpm --filter @recall/engine demo",
+    "demo:semantic-extractor": "pnpm --filter @recall/engine demo:semantic-extractor",
+    "db:generate": "pnpm --filter @recall/engine db:generate",
+    "db:migrate": "pnpm --filter @recall/engine db:migrate",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose stop postgres",
     "qdrant:up": "docker compose up -d qdrant",
-    "qdrant:down": "docker compose stop qdrant",
-    "demo": "tsc -p tsconfig.demo.json && node dist-demo/examples/working-memory-demo.js",
-    "demo:semantic-extractor": "tsc -p tsconfig.demo.json && node dist-demo/examples/semantic-fact-extraction-demo.js"
-  },
-  "dependencies": {
-    "@prisma/adapter-pg": "^7.10.1",
-    "@prisma/client": "^7.10.1",
-    "@qdrant/js-client-rest": "~1.16.2",
-    "dotenv": "^18.0.10",
-    "fastembed": "^3.0.0",
-    "gpt-tokenizer": "^4.1.2",
-    "groq-sdk": "^1.6.0",
-    "pg": "^8.23.1",
-    "redis": "^5.0.0"
-  },
-  "devDependencies": {
-    "@types/node": "^22.0.0",
-    "@types/pg": "^8.23.1",
-    "prisma": "^7.10.1",
-    "typescript": "^5.0.0"
+    "qdrant:down": "docker compose stop qdrant"
   }
 }
