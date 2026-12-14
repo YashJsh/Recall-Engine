@@ -27,9 +27,11 @@ enum SemanticMemoryStatus {
 }
 
 model Tenant {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String
-  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  id         String   @id @default(uuid()) @db.Uuid
+  /// The host application's own ID for this tenant. Null only for tenants created before ensureScope.
+  externalId String?  @unique
+  name       String
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
   users     User[]
 }
 

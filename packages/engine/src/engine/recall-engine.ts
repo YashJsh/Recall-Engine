@@ -28,6 +28,7 @@ import { GroqSummaryGenerator } from "../transcript/groq-summary-generator.js";
 import { RedisWorkingMemory } from "../working-memory/working-memory.js";
 import { EpisodicMemory, type EpisodeRecord } from "../episodic-memory/episodic-memory.js";
 import { FastEmbedTextEmbedder, QdrantVectorIndex } from "../memory-index/vector-index.js";
+import { Identities } from "../identity/identities.js";
 import type {
   RecallContextCompactionResult,
   RecallAutomaticSemanticMemoryResult,
@@ -118,6 +119,7 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
     const workingMemory = new RedisWorkingMemory(redis, config.workingMemory);
 
     return createPublicEngine({
+      identities: new Identities(prisma),
       transcript,
       turnService,
       workingMemory,
@@ -136,6 +138,7 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
 }
 
 interface EngineDependencies {
+  identities: Identities;
   transcript: Transcript;
   turnService: ConversationTurnMemoryService;
   workingMemory: RedisWorkingMemory;
@@ -149,6 +152,11 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
   let closePromise: Promise<void> | undefined;
 
   return {
+    identities: {
+      ensureScope(input) {
+        return dependencies.identities.ensureScope(input);
+      },
+    },
     conversations: {
       async create(scope, title): Promise<RecallConversation> {
         return dependencies.transcript.createConversation(scope, title);

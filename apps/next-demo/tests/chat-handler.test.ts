@@ -6,11 +6,12 @@ import { connectRecallEngine, type RecallEngine, type RecallMemoryScope } from "
 import { createChatPostHandler } from "../lib/chat-handler.ts";
 import type { HostModel, HostModelResult } from "../lib/agent.ts";
 
+// Used only to delete the test tenant afterwards; the engine has no tenant deletion API.
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 let recall: RecallEngine;
 let scope: RecallMemoryScope;
 let conversationId: string;
-let tenantId: string;
+const tenantExternalId = `next-demo-integration-${randomUUID()}`;
 let originalInternalGroqKey: string | undefined;
 
 function queuedModel(responses: HostModelResult[]) {
@@ -37,25 +38,15 @@ function postMessage(userMessage: string) {
 before(async () => {
   originalInternalGroqKey = process.env.GROQ_API_KEY;
   process.env.GROQ_API_KEY = "";
-  await pool.connect().then((client) => client.release());
-  const tenant = await pool.query<{ id: string }>(
-    'INSERT INTO "Tenant" ("id", "name") VALUES (gen_random_uuid(), $1) RETURNING "id"',
-    [`Next demo integration ${randomUUID()}`],
-  );
-  tenantId = tenant.rows[0]!.id;
-  const user = await pool.query<{ id: string }>(
-    'INSERT INTO "User" ("id", "tenantId", "externalId") VALUES (gen_random_uuid(), $1, $2) RETURNING "id"',
-    [tenantId, randomUUID()],
-  );
-  const session = await pool.query<{ id: string }>(
-    'INSERT INTO "Session" ("id", "tenantId", "userId", "externalId") VALUES (gen_random_uuid(), $1, $2, $3) RETURNING "id"',
-    [tenantId, user.rows[0]!.id, randomUUID()],
-  );
-  scope = { tenantId, userId: user.rows[0]!.id, sessionId: session.rows[0]!.id };
   recall = await connectRecallEngine({
     contextInputTokenBudget: 12_000,
     workingMemoryTokenBudget: 500,
     workingMemorySessionTtlMs: 60_000,
+  });
+  scope = await recall.identities.ensureScope({
+    tenant: tenantExternalId,
+    userExternalId: randomUUID(),
+    sessionExternalId: randomUUID(),
   });
   conversationId = (await recall.conversations.create(scope, "Next demo integration" )).id;
 });
@@ -65,7 +56,7 @@ after(async () => {
     await recall.workingMemory.clearSession(scope).catch(() => undefined);
     await recall.close();
   }
-  if (tenantId) await pool.query('DELETE FROM "Tenant" WHERE "id" = $1', [tenantId]);
+  await pool.query('DELETE FROM "Tenant" WHERE "externalId" = $1', [tenantExternalId]);
   await pool.end();
   if (originalInternalGroqKey === undefined) delete process.env.GROQ_API_KEY;
   else process.env.GROQ_API_KEY = originalInternalGroqKey;

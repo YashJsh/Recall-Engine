@@ -24,6 +24,7 @@ export type {
   RecallConversationSummary,
   RecallEngine,
   RecallEngineOptions,
+  RecallEnsureScopeInput,
   RecallListMessagesOptions,
   RecallMemoryScope,
   RecallMessageRole,

@@ -14,6 +14,15 @@ export interface RecallMemoryScope {
   sessionId: string;
 }
 
+export interface RecallEnsureScopeInput {
+  /** The host application's own ID for the tenant. */
+  tenant: string;
+  /** The host application's own ID for the user, unique within the tenant. */
+  userExternalId: string;
+  /** The host application's own ID for the session, unique within the user. */
+  sessionExternalId: string;
+}
+
 export interface RecallSemanticMemoryScope {
   tenantId: string;
   userId: string;
@@ -260,6 +269,13 @@ export interface RecallEngineOptions {
 export type RecallSemanticMemoryRetrievalOptions = RecallRetrievalOptions;
 
 export interface RecallEngine {
+  identities: {
+    /**
+     * Finds or creates the tenant, user, and session for these external IDs and returns their
+     * memory scope. The same inputs always return the same scope, including under concurrent calls.
+     */
+    ensureScope(input: RecallEnsureScopeInput): Promise<RecallMemoryScope>;
+  };
   conversations: {
     create(scope: RecallMemoryScope, title?: string): Promise<RecallConversation>;
     /** The scope's conversations, most recent activity first. */

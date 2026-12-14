@@ -35,3 +35,7 @@ _Avoid_: Request (too broad for this exchange)
 **Memory scope**:
 The tenant, user, and, where applicable, session that define whose memory an operation may access.
 _Avoid_: Account (unless the product domain specifically defines an account)
+
+**Ensure scope**:
+Turning a host application's own tenant, user, and session IDs into a memory scope, creating the rows on first use. The same IDs always give the same memory scope.
+_Avoid_: Sign-up, registration, login (Recall does not authenticate anyone)
