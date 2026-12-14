@@ -8,6 +8,8 @@ import {
   ConversationPromptPreparationError,
   ConversationTurnOrderError,
   RecallEngineConnectionError,
+  type RecallSemanticFactComparator,
+  type RecallSemanticFactExtractor,
   type RecallSemanticMemoryCategory,
 } from "../../src/index.js";
 
@@ -40,6 +42,34 @@ before(async () => {
 after(async () => {
   await prisma.$disconnect();
 });
+
+type ScriptedCandidate = {
+  content: string;
+  category: RecallSemanticMemoryCategory;
+  kind: "fact" | "event";
+  occurredAt?: Date;
+};
+
+/** Stands in for the model: returns the scripted candidates for each target message, citing it. */
+function scriptedExtractor(script: Record<string, ScriptedCandidate[]>) {
+  const calls: Array<{ context: string[]; target: string }> = [];
+  const currentDates: Array<Date | undefined> = [];
+  const extractor: RecallSemanticFactExtractor = {
+    async extract({ context, target, currentDate }) {
+      calls.push({ context: context.map((message) => message.content), target: target.content });
+      currentDates.push(currentDate);
+      return (script[target.content] ?? []).map((candidate) => ({
+        content: candidate.content,
+        category: candidate.category,
+        kind: candidate.kind,
+        durability: 0.9,
+        occurredAt: candidate.occurredAt ?? null,
+        sourceMessageId: target.id,
+      }));
+    },
+  };
+  return { extractor, calls, currentDates };
+}
 
 describe("Recall Engine public API", () => {
   it("connects the memory stores and completes a host-owned conversation turn", async () => {
@@ -427,6 +457,148 @@ describe("Recall Engine public API", () => {
       assert.deepEqual(dog.episodes.map((e) => e.content), ["The user adopted a dog named Modi."]);
     } finally {
       await engine.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
+
+  it("extracts pending synced user messages into cited facts and episodes, once", async () => {
+    const { extractor, calls, currentDates } = scriptedExtractor({
+      "I'm learning Rust these days.": [{ content: "The user is learning Rust.", category: "profile", kind: "fact" }],
+      "I ran a half marathon on 2026-12-01.": [{
+        content: "The user ran a half marathon.", category: "profile", kind: "event",
+        occurredAt: new Date("2026-12-01T00:00:00Z"),
+      }],
+    });
+    const engine = await connectRecallEngine({ semanticFactExtractor: extractor });
+    const tenant = `pending-extraction-test-${randomUUID()}`;
+    try {
+      const scope = await engine.identities.ensureScope({ tenant, userExternalId: "alice", sessionExternalId: "s1" });
+      const userScope = { tenantId: scope.tenantId, userId: scope.userId };
+      const conversation = await engine.conversations.create(scope);
+      const { appended } = await engine.conversations.appendMessages(scope, conversation.id, [
+        { role: "user", content: "I'm learning Rust these days." },
+        { role: "assistant", content: "Nice. How is it going?" },
+        { role: "user", content: "I ran a half marathon on 2026-12-01." },
+      ]);
+      const [rustMessage, , marathonMessage] = appended;
+
+      const first = await engine.semanticMemory.processPendingExtractions(userScope);
+      const second = await engine.semanticMemory.processPendingExtractions(userScope);
+
+      assert.deepEqual(first.processed.map((p) => p.messageId), [rustMessage?.id, marathonMessage?.id]);
+      assert.deepEqual(first.failed, []);
+      assert.deepEqual(calls, [
+        { context: [], target: "I'm learning Rust these days." },
+        { context: ["I'm learning Rust these days.", "Nice. How is it going?"], target: "I ran a half marathon on 2026-12-01." },
+      ]);
+      const [fact] = await engine.semanticMemory.retrieve(userScope, "learning Rust");
+      assert.equal(fact?.content, "The user is learning Rust.");
+      assert.equal(fact?.sourceMessageId, rustMessage?.id);
+      const episodes = await engine.episodicMemory.list(userScope);
+      assert.deepEqual(episodes.map((e) => [e.content, e.sourceMessageId]), [["The user ran a half marathon.", marathonMessage?.id]]);
+      assert.deepEqual(second, { processed: [], failed: [] });
+      assert.equal(calls.length, 2);
+      // Relative dates resolve against when the message was saved, not when it is processed.
+      assert.deepEqual(currentDates, [rustMessage?.createdAt, marathonMessage?.createdAt]);
+    } finally {
+      await engine.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
+
+  it("processes only the scope user's pending messages, comparing facts as the turn flow does", async () => {
+    const { extractor } = scriptedExtractor({
+      "I moved from Go to Rust for my side projects.": [
+        { content: "The user writes side projects in Rust.", category: "profile", kind: "fact" },
+      ],
+      "As I said, I'm vegetarian.": [{ content: "The user is vegetarian.", category: "preference", kind: "fact" }],
+      "I live in Pune.": [{ content: "The user lives in Pune.", category: "profile", kind: "fact" }],
+    });
+    // Rust updates the Go fact; vegetarian repeats the saved one.
+    const comparator: RecallSemanticFactComparator = {
+      async compare(candidate, existingFacts) {
+        const match = (text: string) => existingFacts.find((fact) => fact.content === text);
+        const go = match("The user writes side projects in Go.");
+        if (candidate.content.includes("Rust") && go) return { action: "update", existingMemoryId: go.id };
+        const vegetarian = match("The user is vegetarian.");
+        if (candidate.content === "The user is vegetarian." && vegetarian) {
+          return { action: "same", existingMemoryId: vegetarian.id };
+        }
+        return { action: "new", existingMemoryId: null };
+      },
+    };
+    const engine = await connectRecallEngine({ semanticFactExtractor: extractor, semanticFactComparator: comparator });
+    const tenant = `pending-isolation-test-${randomUUID()}`;
+    try {
+      const alice = await engine.identities.ensureScope({ tenant, userExternalId: "alice", sessionExternalId: "s1" });
+      const bob = await engine.identities.ensureScope({ tenant, userExternalId: "bob", sessionExternalId: "s1" });
+      const aliceUser = { tenantId: alice.tenantId, userId: alice.userId };
+      const bobUser = { tenantId: bob.tenantId, userId: bob.userId };
+      const earlier = await engine.conversations.create(alice);
+      const prepared = await engine.conversations.prepareTurn({
+        scope: alice, conversationId: earlier.id, systemPrompt: "Answer clearly.",
+        userMessage: "I write side projects in Go, and I'm vegetarian.",
+      });
+      const source = { sourceConversationId: earlier.id, sourceMessageId: prepared.userMessage.id };
+      const go = await engine.semanticMemory.saveFact({
+        scope: aliceUser, content: "The user writes side projects in Go.", category: "profile", ...source,
+      });
+      await engine.semanticMemory.saveFact({ scope: aliceUser, content: "The user is vegetarian.", category: "preference", ...source });
+      const aliceConversation = await engine.conversations.create(alice);
+      const bobConversation = await engine.conversations.create(bob);
+      await engine.conversations.appendMessages(alice, aliceConversation.id, [
+        { role: "user", content: "I moved from Go to Rust for my side projects." },
+        { role: "user", content: "As I said, I'm vegetarian." },
+      ]);
+      const bobMessages = await engine.conversations.appendMessages(bob, bobConversation.id, [
+        { role: "user", content: "I live in Pune." },
+      ]);
+
+      const aliceRun = await engine.semanticMemory.processPendingExtractions(aliceUser);
+      const bobRun = await engine.semanticMemory.processPendingExtractions(bobUser);
+
+      assert.deepEqual(aliceRun.processed.map((p) => p.result.saved.map((fact) => fact.content)), [
+        ["The user writes side projects in Rust."],
+        [],
+      ]);
+      assert.deepEqual(aliceRun.processed[0]?.result.supersededMemoryIds, [go.id]);
+      assert.deepEqual(aliceRun.processed[1]?.result.skipped.map((s) => s.reason), ["same_as_existing"]);
+      assert.equal((await engine.semanticMemory.getById(aliceUser, go.id))?.status, "superseded");
+      assert.deepEqual(bobRun.processed.map((p) => p.messageId), bobMessages.appended.map((m) => m.id));
+      const aliceFacts = await engine.semanticMemory.retrieve(aliceUser, "The user lives in Pune.", { limit: 20 });
+      assert.ok(!aliceFacts.some((fact) => fact.content.includes("Pune")), "Bob's fact must not be Alice's");
+    } finally {
+      await engine.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
+
+  it("extracts each pending message once when two runs for the same user overlap", async () => {
+    const { extractor, calls } = scriptedExtractor({});
+    // Two engines stand in for two MCP processes sharing one user's memory.
+    const first = await connectRecallEngine({ semanticFactExtractor: extractor });
+    const second = await connectRecallEngine({ semanticFactExtractor: extractor });
+    const tenant = `pending-overlap-test-${randomUUID()}`;
+    try {
+      const scope = await first.identities.ensureScope({ tenant, userExternalId: "alice", sessionExternalId: "s1" });
+      const userScope = { tenantId: scope.tenantId, userId: scope.userId };
+      const conversation = await first.conversations.create(scope);
+      await first.conversations.appendMessages(scope, conversation.id, [
+        { role: "user", content: "I'm learning Rust." },
+        { role: "user", content: "I live in Pune." },
+        { role: "user", content: "I prefer tea over coffee." },
+      ]);
+
+      const runs = await Promise.all([
+        first.semanticMemory.processPendingExtractions(userScope),
+        second.semanticMemory.processPendingExtractions(userScope),
+      ]);
+
+      assert.deepEqual(calls.map((call) => call.target).sort(), ["I live in Pune.", "I prefer tea over coffee.", "I'm learning Rust."]);
+      assert.equal(runs[0].processed.length + runs[1].processed.length, 3);
+    } finally {
+      await first.close();
+      await second.close();
       await prisma.tenant.deleteMany({ where: { externalId: tenant } });
     }
   });

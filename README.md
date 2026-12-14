@@ -178,7 +178,7 @@ await recall.close();                                // on shutdown
 
 Get the `scope` from your own IDs with `recall.identities.ensureScope({ tenant, userExternalId, sessionExternalId })`. It creates the rows on first use and returns the same scope every time after.
 
-Other operations: `recall.conversations.appendMessages` and `syncTurn` (for clients that run their own model; see the MCP section), `recall.workingMemory.*` (task notes), `recall.semanticMemory.*` (retrieve, getById, listProfile, saveFact, extractAndSave), and `recall.episodicMemory.*` (retrieve, list, saveEvent).
+Other operations: `recall.conversations.appendMessages` and `syncTurn` (for clients that run their own model; see the MCP section), `recall.workingMemory.*` (task notes), `recall.semanticMemory.*` (retrieve, getById, listProfile, saveFact, extractAndSave, processPendingExtractions), and `recall.episodicMemory.*` (retrieve, list, saveEvent).
 
 ### Use it from Claude Code (MCP)
 
@@ -193,10 +193,11 @@ claude mcp add recall --scope user \
 - `RECALL_TENANT` (default `local`) and `RECALL_USER` (default: your OS username) choose whose memory it uses. Use the same values in every client (Claude Code, Cursor, Claude Desktop) to share one memory.
 - The server reads the repo's root `.env` itself, wherever the client launches it from. Variables set in the client config win.
 - Tools (none takes an identity):
-  - `sync_turn({ messages })`: the agent calls it at the start of every user message with up to 20 recent messages, ending with the user's new one. It saves them to one transcript conversation per MCP session (messages already saved are skipped) and returns memories relevant to the new message. It doesn't extract new memories yet.
+  - `sync_turn({ messages })`: the agent calls it at the start of every user message with up to 20 recent messages, ending with the user's new one. It saves them to one transcript conversation per MCP session (messages already saved are skipped) and returns memories relevant to the new message. New facts and events are extracted in the background after it returns (pending extraction), so they show up in later turns and sessions.
   - `recall({ query, limit? })` searches facts and past events.
   - `list_episodes({ limit? })` lists recent events, newest first.
 - Each session starts already knowing you: the server instructions carry your profile and preference facts (newest first, up to 20 facts / about 500 tokens), read once when the client connects. Facts learned mid-session show up in the next session; `recall` finds them sooner. This only affects MCP sessions, not apps that use the engine directly.
+- Pending extraction also runs once at startup, catching up on messages an earlier session saved but didn't extract (e.g. it was closed mid-way). On shutdown the server waits up to 10 s for a running extraction.
 - Logs go to stderr. If PostgreSQL, Redis, or Qdrant is down, the server exits with a message saying how to start them.
 
 To read the Memory Lab demo's memory, use its identity: `-e RECALL_TENANT=recall-engine-next-demo -e RECALL_USER=recall-engine-next-demo-user`.

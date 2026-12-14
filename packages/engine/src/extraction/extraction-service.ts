@@ -56,6 +56,11 @@ export interface AutomaticSemanticMemoryOptions {
   /** Clock used to give the extractor the current date. */
   now?: () => Date;
 }
+export interface ExtractAndSaveOptions {
+  /** The date relative dates resolve against: when the target message was written. Defaults to now. */
+  currentDate?: Date;
+}
+
 const CONFIRMATION_ONLY_PATTERN = /^(?:the\s+)?user\s+(?:agrees?|agreed|confirms?|confirmed|says?\s+yes|said\s+yes)\b/i;
 
 /**
@@ -92,13 +97,14 @@ export class AutomaticSemanticMemoryService {
     scope: SemanticMemoryScope,
     sourceConversationId: string,
     messages: ExtractionMessage[],
+    options: ExtractAndSaveOptions = {},
   ): Promise<AutomaticSemanticMemoryResult> {
     const target = messages.at(-1);
     if (!target || target.role !== "user") {
       throw new Error("The last extraction message must be the newest user message");
     }
     const context = messages.slice(0, -1).slice(-EXTRACTION_CONTEXT_LIMIT);
-    const extracted = await this.extractor.extract({ context, target, currentDate: this.now() });
+    const extracted = await this.extractor.extract({ context, target, currentDate: options.currentDate ?? this.now() });
     const saved: SemanticMemoryRecord[] = [];
     const savedEpisodes: EpisodeRecord[] = [];
     const skipped: SkippedSemanticFact[] = [];

@@ -1,6 +1,6 @@
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { MessageRole, type MessageRole as MessageRoleType } from "../generated/prisma/enums.js";
-import { isUuid } from "../memory-index/memory-scope.js";
+import { isUuid, type MemoryScope } from "../memory-index/memory-scope.js";
 
 export interface ConversationScope {
   tenantId: string;
@@ -27,6 +27,14 @@ export class ConversationNotFoundError extends Error {
     super("The conversation is missing or outside the scope");
     this.name = "ConversationNotFoundError";
   }
+}
+
+export interface PendingExtractionMessage {
+  id: string;
+  conversationId: string;
+  sequenceNo: number;
+  content: string;
+  createdAt: Date;
 }
 
 export interface ListMessagesOptions {
@@ -175,6 +183,7 @@ export class Transcript {
           sequenceNo: conversation.nextSequenceNo + offset + 1,
           role: message.role,
           content: message.content,
+          pendingExtraction: message.role === MessageRole.user,
         })),
       });
       appended.sort((a, b) => a.sequenceNo - b.sequenceNo);
@@ -399,6 +408,86 @@ export class Transcript {
         },
       },
       orderBy: { version: "asc" },
+    });
+  }
+
+  /**
+   * The user's messages pending extraction across all their sessions (pending extraction outlives
+   * the session that saved the message), oldest first. Skips messages another run has claimed.
+   */
+  listPendingExtractions(
+    scope: MemoryScope,
+    options: { excludeIds: string[]; limit: number },
+  ): Promise<PendingExtractionMessage[]> {
+    return this.prisma.conversationMessage.findMany({
+      where: {
+        tenantId: scope.tenantId,
+        pendingExtraction: true,
+        role: MessageRole.user,
+        conversation: { userId: scope.userId },
+        OR: [{ extractionClaimedUntil: null }, { extractionClaimedUntil: { lt: new Date() } }],
+        ...(options.excludeIds.length > 0 ? { id: { notIn: options.excludeIds } } : {}),
+      },
+      orderBy: [{ createdAt: "asc" }, { conversationId: "asc" }, { sequenceNo: "asc" }],
+      take: options.limit,
+      select: { id: true, conversationId: true, sequenceNo: true, content: true, createdAt: true },
+    });
+  }
+
+  /** Claims a pending message for `leaseMs`. False when it is no longer pending or another run holds it. */
+  async claimForExtraction(scope: MemoryScope, messageId: string, leaseMs: number): Promise<boolean> {
+    const now = new Date();
+    const { count } = await this.prisma.conversationMessage.updateMany({
+      where: {
+        tenantId: scope.tenantId,
+        id: messageId,
+        pendingExtraction: true,
+        conversation: { userId: scope.userId },
+        OR: [{ extractionClaimedUntil: null }, { extractionClaimedUntil: { lt: now } }],
+      },
+      data: { extractionClaimedUntil: new Date(now.getTime() + leaseMs) },
+    });
+    return count === 1;
+  }
+
+  /** Gives up a claim without marking the message extracted, so the next run retries it. */
+  async releaseExtractionClaim(scope: MemoryScope, messageId: string): Promise<void> {
+    await this.prisma.conversationMessage.updateMany({
+      where: { tenantId: scope.tenantId, id: messageId, conversation: { userId: scope.userId } },
+      data: { extractionClaimedUntil: null },
+    });
+  }
+
+  /** Up to `limit` user and assistant messages just before `sequenceNo`, oldest first. */
+  async listMessagesBefore(
+    scope: MemoryScope,
+    conversationId: string,
+    sequenceNo: number,
+    limit: number,
+  ): Promise<Array<{ id: string; role: typeof MessageRole.user | typeof MessageRole.assistant; content: string }>> {
+    const messages = await this.prisma.conversationMessage.findMany({
+      where: {
+        tenantId: scope.tenantId,
+        conversationId,
+        conversation: { userId: scope.userId },
+        sequenceNo: { lt: sequenceNo },
+        role: { in: [MessageRole.user, MessageRole.assistant] },
+      },
+      orderBy: { sequenceNo: "desc" },
+      take: limit,
+      select: { id: true, role: true, content: true },
+    });
+    return messages.reverse().map((message) => ({
+      id: message.id,
+      role: message.role === MessageRole.user ? MessageRole.user : MessageRole.assistant,
+      content: message.content,
+    }));
+  }
+
+  async markExtracted(scope: MemoryScope, messageId: string): Promise<void> {
+    await this.prisma.conversationMessage.updateMany({
+      where: { tenantId: scope.tenantId, id: messageId, conversation: { userId: scope.userId } },
+      data: { pendingExtraction: false, extractionClaimedUntil: null },
     });
   }
 

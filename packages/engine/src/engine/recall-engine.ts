@@ -11,6 +11,7 @@ import {
   type SemanticMemoryTurnExtractor,
 } from "../turn/conversation-turn.js";
 import { TurnSync } from "../turn/turn-sync.js";
+import { PendingExtractions } from "../extraction/pending-extractions.js";
 import {
   Transcript,
   type ConversationScope,
@@ -21,8 +22,9 @@ import {
   AutomaticSemanticMemoryService,
   type AutomaticSemanticMemoryResult,
 } from "../extraction/extraction-service.js";
-import { GroqSemanticFactComparator } from "../semantic-memory/fact-comparator.js";
+import { GroqSemanticFactComparator, type SemanticFactComparator } from "../semantic-memory/fact-comparator.js";
 import { GroqSemanticFactExtractor } from "../extraction/extractor.js";
+import type { SemanticFactExtractor } from "../extraction/extraction-service.js";
 import { SemanticMemory, type SemanticMemoryRecord } from "../semantic-memory/semantic-memory.js";
 import { ConversationSummaryService, type SummaryGenerationInput, type SummaryGenerator } from "../transcript/summary-service.js";
 import { GroqSummaryGenerator } from "../transcript/groq-summary-generator.js";
@@ -39,6 +41,7 @@ import type {
   RecallRetrievedEpisode,
   RecallConversationOverview,
   RecallAppendMessagesResult,
+  RecallPendingExtractionResult,
   RecallSyncTurnResult,
   RecallConversationMessage,
   RecallConversationSummary,
@@ -101,7 +104,10 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
       config.semanticDurabilityThreshold,
       episodicMemory,
       config.eventDurabilityThreshold,
+      options.semanticFactExtractor,
+      options.semanticFactComparator,
     );
+    const pendingExtractions = new PendingExtractions(transcript, automaticMemory);
     const summaryService = new ConversationSummaryService(
       transcript,
       new LazySummaryGenerator(),
@@ -136,6 +142,7 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
       workingMemory,
       semanticMemory,
       automaticMemory,
+      pendingExtractions,
       episodicMemory,
       close: () => closeClients(prisma, redis),
     });
@@ -156,6 +163,7 @@ interface EngineDependencies {
   workingMemory: RedisWorkingMemory;
   semanticMemory: SemanticMemory;
   automaticMemory: LazyAutomaticSemanticMemoryService;
+  pendingExtractions: PendingExtractions;
   episodicMemory: EpisodicMemory;
   close: () => Promise<void>;
 }
@@ -270,6 +278,17 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
           await dependencies.automaticMemory.extractAndSave(scope, sourceConversationId, messages),
         );
       },
+      async processPendingExtractions(scope): Promise<RecallPendingExtractionResult> {
+        const result = await dependencies.pendingExtractions.process(scope);
+        return {
+          processed: result.processed.map(({ messageId, conversationId, result: extraction }) => ({
+            messageId,
+            conversationId,
+            result: toPublicAutomaticResult(extraction),
+          })),
+          failed: result.failed,
+        };
+      },
     },
     episodicMemory: {
       async retrieve(scope, queryText, options): Promise<RecallRetrievedEpisode[]> {
@@ -308,24 +327,27 @@ class LazyAutomaticSemanticMemoryService implements SemanticMemoryTurnExtractor 
     private readonly durabilityThreshold: number,
     private readonly episodes: EpisodicMemory,
     private readonly eventDurabilityThreshold: number,
+    private readonly extractor?: SemanticFactExtractor,
+    private readonly comparator?: SemanticFactComparator,
   ) {}
 
   extractAndSave(
     scope: RecallSemanticMemoryScope,
     sourceConversationId: string,
     messages: Parameters<SemanticMemoryTurnExtractor["extractAndSave"]>[2],
+    options?: Parameters<SemanticMemoryTurnExtractor["extractAndSave"]>[3],
   ): Promise<AutomaticSemanticMemoryResult> {
     this.service ??= new AutomaticSemanticMemoryService(
-      new GroqSemanticFactExtractor(),
+      this.extractor ?? new GroqSemanticFactExtractor(),
       this.facts,
-      new GroqSemanticFactComparator(),
+      this.comparator ?? new GroqSemanticFactComparator(),
       {
         durabilityThreshold: this.durabilityThreshold,
         episodes: this.episodes,
         eventDurabilityThreshold: this.eventDurabilityThreshold,
       },
     );
-    return this.service.extractAndSave(scope, sourceConversationId, messages);
+    return this.service.extractAndSave(scope, sourceConversationId, messages, options);
   }
 }
 

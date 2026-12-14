@@ -292,6 +292,49 @@ export interface RecallEngineOptions {
    * Defaults to RECALL_EPISODIC_MEMORY_SCORE_THRESHOLD or 0.6.
    */
   episodicMemoryScoreThreshold?: number;
+  /**
+   * Bring your own model for fact extraction (also used by `completeTurn`). Defaults to the Groq
+   * extractor, configured by GROQ_API_KEY and GROQ_MODEL.
+   */
+  semanticFactExtractor?: RecallSemanticFactExtractor;
+  /** Bring your own model for comparing a new fact with similar saved ones. Defaults to Groq. */
+  semanticFactComparator?: RecallSemanticFactComparator;
+}
+
+export interface RecallExtractionMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+}
+
+/** Turns the target user message into fact candidates; context is reference only. */
+export interface RecallSemanticFactExtractor {
+  extract(input: {
+    context: RecallExtractionMessage[];
+    target: RecallExtractionMessage;
+    /** Used to turn relative dates into absolute ones. */
+    currentDate?: Date;
+  }): Promise<RecallSemanticFactCandidate[]>;
+}
+
+export type RecallSemanticFactComparison =
+  | { action: "same"; existingMemoryId: string }
+  | { action: "new"; existingMemoryId: null }
+  | { action: "update"; existingMemoryId: string }
+  | { action: "uncertain"; existingMemoryId: null };
+
+/** Decides whether a candidate repeats, adds to, or updates one of the similar saved facts. */
+export interface RecallSemanticFactComparator {
+  compare(
+    candidate: { content: string; category: RecallSemanticMemoryCategory },
+    existingFacts: Array<{ id: string; content: string; category: RecallSemanticMemoryCategory }>,
+  ): Promise<RecallSemanticFactComparison>;
+}
+
+export interface RecallPendingExtractionResult {
+  processed: Array<{ messageId: string; conversationId: string; result: RecallAutomaticSemanticMemoryResult }>;
+  /** Messages whose extraction failed; they stay pending and the next run retries them. */
+  failed: Array<{ messageId: string; conversationId: string; error: string }>;
 }
 
 export type RecallSemanticMemoryRetrievalOptions = RecallRetrievalOptions;
@@ -380,6 +423,14 @@ export interface RecallEngine {
       sourceConversationId: string,
       messages: Array<{ id: string; role: "user" | "assistant"; content: string }>,
     ): Promise<RecallAutomaticSemanticMemoryResult>;
+    /**
+     * Extracts the user's pending extractions: user messages saved by `appendMessages`, in any of
+     * the user's sessions, not yet extracted. Same rules as `completeTurn`; relative dates resolve
+     * against when each message was saved. Each message is claimed first, so overlapping runs never
+     * extract it twice. Failed messages stay pending for the next run. With nothing pending it
+     * does nothing.
+     */
+    processPendingExtractions(scope: RecallSemanticMemoryScope): Promise<RecallPendingExtractionResult>;
   };
   episodicMemory: {
     retrieve(

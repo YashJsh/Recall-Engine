@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import { userInfo } from "node:os";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { connectRecallEngine, RecallEngineConnectionError, type RecallEngine } from "@recall/engine";
+import { BackgroundExtraction } from "./background-extraction.js";
 import { createRecallMcpServer } from "./server.js";
+
+/** How long shutdown waits for a running extraction; what doesn't finish is caught up next start. */
+const EXTRACTION_SHUTDOWN_TIMEOUT_MS = 10_000;
 
 function log(message: string): void {
   process.stderr.write(`recall-mcp: ${message}\n`);
@@ -50,7 +54,8 @@ export async function main(repoRoot: string): Promise<void> {
     process.exit(1);
   }
 
-  const server = await createRecallMcpServer(engine, { scope, log });
+  const extraction = new BackgroundExtraction(engine, { tenantId: scope.tenantId, userId: scope.userId }, log);
+  const server = await createRecallMcpServer(engine, { scope, log, extraction });
 
   let shuttingDown = false;
   const shutdown = async (reason: string) => {
@@ -59,8 +64,11 @@ export async function main(repoRoot: string): Promise<void> {
     log(`shutting down (${reason})`);
     // Fallback only: if some handle keeps the event loop alive, don't hang forever. Unref'd, so it
     // never delays a normal exit.
-    setTimeout(() => process.exit(process.exitCode ?? 0), 5_000).unref();
+    setTimeout(() => process.exit(process.exitCode ?? 0), EXTRACTION_SHUTDOWN_TIMEOUT_MS + 5_000).unref();
     await server.close().catch(() => undefined);
+    if (!await extraction.close(EXTRACTION_SHUTDOWN_TIMEOUT_MS)) {
+      log("extraction still running at shutdown; the rest stays pending for the next start");
+    }
     await engine.close().catch((error: unknown) => {
       log(`close failed: ${String(error)}`);
       process.exitCode = 1;

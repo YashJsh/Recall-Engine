@@ -8,6 +8,7 @@ import {
 import {
   EXTRACTION_CONTEXT_LIMIT,
   type AutomaticSemanticMemoryResult,
+  type ExtractAndSaveOptions,
 } from "../extraction/extraction-service.js";
 import type { ExtractionMessage } from "../extraction/extractor.js";
 import type { SemanticMemoryScope } from "../semantic-memory/semantic-memory.js";
@@ -67,6 +68,7 @@ export interface SemanticMemoryTurnExtractor {
     scope: SemanticMemoryScope,
     sourceConversationId: string,
     messages: ExtractionMessage[],
+    options?: ExtractAndSaveOptions,
   ): Promise<AutomaticSemanticMemoryResult>;
 }
 

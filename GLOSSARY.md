@@ -40,6 +40,10 @@ _Avoid_: Request (too broad for this exchange)
 Saving the recent messages of a conversation whose model runs elsewhere (e.g. an MCP agent), then returning memories relevant to the newest user message. Messages already in the conversation (same role and content) are skipped, so a short reply repeated word for word is not saved twice. Unlike a conversation turn, Recall makes no model call.
 _Avoid_: Import, upload
 
+**Pending extraction**:
+A user message saved without a model call (by a sync turn, or `appendMessages` directly) whose facts and events haven't been extracted yet, and the later pass that extracts it: in the background after each sync turn, and on startup for messages an earlier process left behind. It follows the same rules as a conversation turn. A message stops being pending only after its memories are saved, so nothing is lost if the process exits mid-way.
+_Avoid_: Queue, job
+
 **Memory scope**:
 The tenant, user, and, where applicable, session that define whose memory an operation may access.
 _Avoid_: Account (unless the product domain specifically defines an account)

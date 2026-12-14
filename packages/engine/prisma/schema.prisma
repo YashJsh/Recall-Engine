@@ -94,6 +94,11 @@ model ConversationMessage {
   sequenceNo       Int
   role             MessageRole
   content          String           @db.Text
+  /// Saved by appendMessages and not yet run through extraction. Cleared once its memories are saved.
+  pendingExtraction Boolean         @default(false)
+  /// While set and in the future, one process is extracting this message; others leave it alone.
+  /// A process that dies mid-way lets it expire, so the message is picked up again.
+  extractionClaimedUntil DateTime?  @db.Timestamptz(6)
   createdAt        DateTime         @default(now()) @db.Timestamptz(6)
   conversation     Conversation     @relation(fields: [tenantId, conversationId], references: [tenantId, id], onDelete: Cascade)
   semanticMemories SemanticMemory[] @relation("SemanticMemorySourceMessage")
@@ -101,6 +106,7 @@ model ConversationMessage {
 
   @@unique([tenantId, conversationId, sequenceNo])
   @@unique([tenantId, conversationId, id])
+  @@index([tenantId, pendingExtraction])
 }
 
 model ConversationSummary {
