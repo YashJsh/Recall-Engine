@@ -50,7 +50,7 @@ export async function main(repoRoot: string): Promise<void> {
     process.exit(1);
   }
 
-  const server = createRecallMcpServer(engine, { scope, log });
+  const server = await createRecallMcpServer(engine, { scope, log });
 
   let shuttingDown = false;
   const shutdown = async (reason: string) => {

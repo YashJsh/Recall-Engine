@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
-import { SemanticMemoryStatus, type SemanticMemoryCategory } from "../generated/prisma/enums.js";
+import { SemanticMemoryCategory, SemanticMemoryStatus } from "../generated/prisma/enums.js";
 import type { VectorIndex } from "../memory-index/vector-index.js";
 import { assertMemoryScope, findOwnedUserMessage, isUuid, type MemoryScope } from "../memory-index/memory-scope.js";
 import {
@@ -14,6 +14,9 @@ const semanticMemoryInclude = {
   sourceMessage: { include: { conversation: true } },
 } satisfies Prisma.SemanticMemoryInclude;
 const DEFAULT_RETRIEVAL_LIMIT = 5;
+const DEFAULT_PROFILE_LIMIT = 20;
+const MAX_PROFILE_LIMIT = 100;
+const PROFILE_CATEGORIES = [SemanticMemoryCategory.profile, SemanticMemoryCategory.preference];
 
 export type SemanticMemoryScope = MemoryScope;
 
@@ -115,6 +118,26 @@ export class SemanticMemory {
       sourceMessageId: record.sourceMessageId,
       score,
     }));
+  }
+
+  /** The user's active profile and preference facts, most recent first. */
+  listProfile(scope: SemanticMemoryScope, options: { limit?: number } = {}): Promise<SemanticMemoryRecord[]> {
+    assertMemoryScope(scope);
+    const limit = options.limit ?? DEFAULT_PROFILE_LIMIT;
+    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PROFILE_LIMIT) {
+      throw new Error(`limit must be an integer between 1 and ${MAX_PROFILE_LIMIT}`);
+    }
+    return this.prisma.semanticMemory.findMany({
+      where: {
+        tenantId: scope.tenantId,
+        userId: scope.userId,
+        status: SemanticMemoryStatus.active,
+        category: { in: PROFILE_CATEGORIES },
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: limit,
+      include: semanticMemoryInclude,
+    });
   }
 
   /** Active facts similar to `text`, for deciding whether a new fact repeats or updates one. */

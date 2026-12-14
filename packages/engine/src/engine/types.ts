@@ -328,6 +328,11 @@ export interface RecallEngine {
       options?: RecallSemanticMemoryRetrievalOptions,
     ): Promise<RecallRetrievedSemanticMemory[]>;
     getById(scope: RecallSemanticMemoryScope, memoryId: string): Promise<RecallSemanticMemoryFact | null>;
+    /**
+     * The user's active `profile` and `preference` facts, most recent first. `limit` defaults to 20
+     * (max 100). For host-built prompts that should always know who the user is.
+     */
+    listProfile(scope: RecallSemanticMemoryScope, options?: { limit?: number }): Promise<RecallSemanticMemoryFact[]>;
     saveFact(
       input: RecallSemanticMemoryFactInput & { scope: RecallSemanticMemoryScope },
     ): Promise<RecallSemanticMemoryFact>;

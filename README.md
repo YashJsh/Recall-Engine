@@ -178,7 +178,7 @@ await recall.close();                                // on shutdown
 
 Get the `scope` from your own IDs with `recall.identities.ensureScope({ tenant, userExternalId, sessionExternalId })`. It creates the rows on first use and returns the same scope every time after.
 
-Other operations: `recall.workingMemory.*` (task notes), `recall.semanticMemory.*` (retrieve, getById, saveFact, extractAndSave), and `recall.episodicMemory.*` (retrieve, list, saveEvent).
+Other operations: `recall.workingMemory.*` (task notes), `recall.semanticMemory.*` (retrieve, getById, listProfile, saveFact, extractAndSave), and `recall.episodicMemory.*` (retrieve, list, saveEvent).
 
 ### Use it from Claude Code (MCP)
 
@@ -193,6 +193,7 @@ claude mcp add recall --scope user \
 - `RECALL_TENANT` (default `local`) and `RECALL_USER` (default: your OS username) choose whose memory it uses. Use the same values in every client (Claude Code, Cursor, Claude Desktop) to share one memory.
 - The server reads the repo's root `.env` itself, wherever the client launches it from. Variables set in the client config win.
 - Tools: `recall({ query, limit? })` searches facts and past events; `list_episodes({ limit? })` lists recent events, newest first. Neither takes an identity.
+- Each session starts already knowing you: the server instructions carry your profile and preference facts (newest first, up to 20 facts / about 500 tokens), read once when the client connects. Facts learned mid-session show up in the next session; `recall` finds them sooner. This only affects MCP sessions, not apps that use the engine directly.
 - Logs go to stderr. If PostgreSQL, Redis, or Qdrant is down, the server exits with a message saying how to start them.
 
 To read the Memory Lab demo's memory, use its identity: `-e RECALL_TENANT=recall-engine-next-demo -e RECALL_USER=recall-engine-next-demo-user`.

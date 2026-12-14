@@ -8,6 +8,7 @@ import {
   ConversationPromptPreparationError,
   ConversationTurnOrderError,
   RecallEngineConnectionError,
+  type RecallSemanticMemoryCategory,
 } from "../../src/index.js";
 
 const prisma = createPostgresClient();
@@ -290,6 +291,50 @@ describe("Recall Engine public API", () => {
         ...input,
         scope: { ...userScope, userId: randomUUID() },
       }));
+    } finally {
+      await engine.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
+
+  it("lists only the scope's active profile and preference facts, newest first, up to limit", async () => {
+    const engine = await connectRecallEngine();
+    const tenant = `profile-api-test-${randomUUID()}`;
+    try {
+      const scope = await engine.identities.ensureScope({ tenant, userExternalId: "alice", sessionExternalId: "s1" });
+      const otherScope = await engine.identities.ensureScope({ tenant, userExternalId: "bob", sessionExternalId: "s1" });
+      const saveFacts = async (
+        owner: typeof scope,
+        facts: Array<{ content: string; category: RecallSemanticMemoryCategory; supersedesMemoryId?: string }>,
+      ) => {
+        const userScope = { tenantId: owner.tenantId, userId: owner.userId };
+        const conversation = await engine.conversations.create(owner);
+        const prepared = await engine.conversations.prepareTurn({
+          scope: owner, conversationId: conversation.id, systemPrompt: "Answer clearly.", userMessage: "About me.",
+        });
+        const saved = [];
+        for (const fact of facts) {
+          saved.push(await engine.semanticMemory.saveFact({
+            scope: userScope, ...fact, sourceConversationId: conversation.id, sourceMessageId: prepared.userMessage.id,
+          }));
+        }
+        return saved;
+      };
+      const [oldCity] = await saveFacts(scope, [{ content: "The user lives in Paris.", category: "profile" }]);
+      await saveFacts(scope, [
+        { content: "The user prefers short answers.", category: "preference" },
+        { content: "The project uses Postgres.", category: "project_fact" },
+        { content: "The user lives in Berlin.", category: "profile", supersedesMemoryId: oldCity!.id },
+      ]);
+      await saveFacts(otherScope, [{ content: "Bob likes tea.", category: "preference" }]);
+      const userScope = { tenantId: scope.tenantId, userId: scope.userId };
+
+      const profile = await engine.semanticMemory.listProfile(userScope);
+      const limited = await engine.semanticMemory.listProfile(userScope, { limit: 1 });
+
+      assert.deepEqual(profile.map((fact) => fact.content), ["The user lives in Berlin.", "The user prefers short answers."]);
+      assert.deepEqual(profile.map((fact) => fact.category), ["profile", "preference"]);
+      assert.deepEqual(limited.map((fact) => fact.content), ["The user lives in Berlin."]);
     } finally {
       await engine.close();
       await prisma.tenant.deleteMany({ where: { externalId: tenant } });

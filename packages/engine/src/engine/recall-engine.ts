@@ -231,6 +231,9 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
         const fact = await dependencies.semanticMemory.getById(scope, memoryId);
         return fact ? toPublicFact(fact) : null;
       },
+      async listProfile(scope, options): Promise<RecallSemanticMemoryFact[]> {
+        return (await dependencies.semanticMemory.listProfile(scope, options)).map(toPublicFact);
+      },
       async saveFact(
         input: RecallSemanticMemoryFactInput & { scope: RecallSemanticMemoryScope },
       ): Promise<RecallSemanticMemoryFact> {
