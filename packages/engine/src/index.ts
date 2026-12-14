@@ -19,6 +19,7 @@ export type {
   RecallConversationOverview,
   RecallEpisode,
   RecallEpisodeRetrievalOptions,
+  RecallEventEpisodeInput,
   RecallRetrievedEpisode,
   RecallConversationMessage,
   RecallConversationSummary,

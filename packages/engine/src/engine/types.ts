@@ -46,6 +46,15 @@ export interface RecallEpisode {
   createdAt: Date;
 }
 
+export interface RecallEventEpisodeInput {
+  content: string;
+  /** Event date. Null when the event has no clear date. */
+  occurredAt: Date | null;
+  sourceConversationId: string;
+  /** The user message the event came from. Must belong to the scope's user and conversation. */
+  sourceMessageId: string;
+}
+
 export interface RecallRetrievedEpisode {
   episodeId: string;
   content: string;
@@ -336,6 +345,13 @@ export interface RecallEngine {
     ): Promise<RecallRetrievedEpisode[]>;
     /** The user's episodes, most recent first. */
     list(scope: RecallSemanticMemoryScope, options?: { limit?: number }): Promise<RecallEpisode[]>;
+    /**
+     * Saves an event episode cited to a user message. Returns null when the same event from the
+     * same message was already saved.
+     */
+    saveEvent(
+      input: RecallEventEpisodeInput & { scope: RecallSemanticMemoryScope },
+    ): Promise<RecallEpisode | null>;
   };
   close(): Promise<void>;
 }

@@ -176,7 +176,26 @@ const completed = await recall.conversations.completeTurn({
 await recall.close();                                // on shutdown
 ```
 
-Other operations: `recall.workingMemory.*` (task notes), `recall.semanticMemory.*` (retrieve, getById, saveFact, extractAndSave), and `recall.episodicMemory.*` (retrieve, list).
+Get the `scope` from your own IDs with `recall.identities.ensureScope({ tenant, userExternalId, sessionExternalId })`. It creates the rows on first use and returns the same scope every time after.
+
+Other operations: `recall.workingMemory.*` (task notes), `recall.semanticMemory.*` (retrieve, getById, saveFact, extractAndSave), and `recall.episodicMemory.*` (retrieve, list, saveEvent).
+
+### Use it from Claude Code (MCP)
+
+`@recall/mcp-server` lets MCP agents read your memory. It runs from this repo over stdio. After the quick start (infrastructure up, `pnpm build`), register it once:
+
+```sh
+claude mcp add recall --scope user \
+  -e RECALL_USER=your-name \
+  -- node /absolute/path/to/this/repo/apps/mcp-server/dist/index.js
+```
+
+- `RECALL_TENANT` (default `local`) and `RECALL_USER` (default: your OS username) choose whose memory it uses. Use the same values in every client (Claude Code, Cursor, Claude Desktop) to share one memory.
+- The server reads the repo's root `.env` itself, wherever the client launches it from. Variables set in the client config win.
+- Tools: `recall({ query, limit? })` searches facts and past events; `list_episodes({ limit? })` lists recent events, newest first. Neither takes an identity.
+- Logs go to stderr. If PostgreSQL, Redis, or Qdrant is down, the server exits with a message saying how to start them.
+
+To read the Memory Lab demo's memory, use its identity: `-e RECALL_TENANT=recall-engine-next-demo -e RECALL_USER=recall-engine-next-demo-user`.
 
 ### Run the Memory Lab demo
 
@@ -225,7 +244,7 @@ packages/engine/                   @recall/engine, the library
     generated/                     Prisma client (generated)
   tests/                           mirrors src/
 apps/next-demo/                    @recall/next-demo, Memory Lab (Next.js)
-apps/mcp-server/                   @recall/mcp-server, MCP server (placeholder)
+apps/mcp-server/                   @recall/mcp-server, MCP server for agents (stdio)
 compose.yaml, .env                 shared infrastructure and configuration
 docs/flow.md                       codebase guide + step-by-step turn flow
 ```
@@ -236,6 +255,7 @@ docs/flow.md                       codebase guide + step-by-step turn flow
 pnpm test               # working memory (Redis)
 pnpm test:episodic      # everything else (PostgreSQL; LLM and vector calls are faked)
 pnpm test:demo          # demo integration test (run `pnpm build` first)
+pnpm test:mcp           # MCP server: protocol tests (real engine) and stdio startup
 ```
 
 Run the PostgreSQL suite with the demo server stopped: one test counts open database connections.

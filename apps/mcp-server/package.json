@@ -8,13 +8,18 @@
   },
   "scripts": {
     "build": "tsc",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "tsc && tsc -p tsconfig.test.json && node --env-file-if-exists=../../.env --test .test-dist/tests/server.test.js .test-dist/tests/startup.test.js"
   },
   "dependencies": {
-    "@recall/engine": "workspace:*"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@recall/engine": "workspace:*",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
     "typescript": "^5.0.0"
   }
 }

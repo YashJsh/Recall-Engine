@@ -10,6 +10,7 @@
     "test:api": "pnpm --filter @recall/engine test:api",
     "test:episodic": "pnpm --filter @recall/engine test:episodic",
     "test:demo": "pnpm --filter @recall/next-demo test:integration",
+    "test:mcp": "pnpm --filter @recall/engine build && pnpm --filter @recall/mcp-server test",
     "demo": "pnpm --filter @recall/engine demo",
     "demo:semantic-extractor": "pnpm --filter @recall/engine demo:semantic-extractor",
     "db:generate": "pnpm --filter @recall/engine db:generate",

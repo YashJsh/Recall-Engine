@@ -251,4 +251,48 @@ describe("Recall Engine public API", () => {
       await prisma.tenant.delete({ where: { id: tenant.id } });
     }
   });
+
+  it("saves a cited event episode that list and retrieve return", async () => {
+    const engine = await connectRecallEngine();
+    const tenant = `episode-api-test-${randomUUID()}`;
+    try {
+      const scope = await engine.identities.ensureScope({
+        tenant, userExternalId: "alice", sessionExternalId: "s1",
+      });
+      const userScope = { tenantId: scope.tenantId, userId: scope.userId };
+      const conversation = await engine.conversations.create(scope);
+      const prepared = await engine.conversations.prepareTurn({
+        scope,
+        conversationId: conversation.id,
+        systemPrompt: "Answer clearly.",
+        userMessage: "I moved to Berlin last week.",
+      });
+      const input = {
+        scope: userScope,
+        content: "The user moved to Berlin.",
+        occurredAt: new Date("2026-12-07T00:00:00Z"),
+        sourceConversationId: conversation.id,
+        sourceMessageId: prepared.userMessage.id,
+      };
+
+      const saved = await engine.episodicMemory.saveEvent(input);
+      const repeated = await engine.episodicMemory.saveEvent(input);
+
+      assert.equal(saved?.content, "The user moved to Berlin.");
+      assert.equal(saved?.occurredAt?.toISOString(), "2026-12-07T00:00:00.000Z");
+      assert.equal(repeated, null);
+      assert.deepEqual((await engine.episodicMemory.list(userScope)).map((e) => e.id), [saved?.id]);
+      assert.equal(
+        (await engine.episodicMemory.retrieve(userScope, "Where does the user live now?", { scoreThreshold: 0 }))[0]?.episodeId,
+        saved?.id,
+      );
+      await assert.rejects(engine.episodicMemory.saveEvent({
+        ...input,
+        scope: { ...userScope, userId: randomUUID() },
+      }));
+    } finally {
+      await engine.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
 });

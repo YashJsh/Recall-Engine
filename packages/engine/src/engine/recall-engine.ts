@@ -250,6 +250,11 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
       async list(scope, options): Promise<RecallEpisode[]> {
         return (await dependencies.episodicMemory.list(scope, options)).map(toPublicEpisode);
       },
+      async saveEvent(input): Promise<RecallEpisode | null> {
+        const { scope, ...episodeInput } = input;
+        const episode = await dependencies.episodicMemory.saveEvent(scope, episodeInput);
+        return episode ? toPublicEpisode(episode) : null;
+      },
     },
     close() {
       closePromise ??= dependencies.close();

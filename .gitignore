@@ -3,6 +3,7 @@ dist/
 dist-test/
 dist-episodic-test/
 dist-demo/
+.test-dist/
 local_cache/
 packages/engine/src/generated/prisma/
 .env
