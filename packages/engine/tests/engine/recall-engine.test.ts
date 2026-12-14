@@ -340,4 +340,94 @@ describe("Recall Engine public API", () => {
       await prisma.tenant.deleteMany({ where: { externalId: tenant } });
     }
   });
+
+  it("appends messages in order without a model call, skipping ones already in the conversation", async () => {
+    const engine = await connectRecallEngine();
+    const tenant = `append-api-test-${randomUUID()}`;
+    try {
+      const scope = await engine.identities.ensureScope({ tenant, userExternalId: "alice", sessionExternalId: "s1" });
+      const conversation = await engine.conversations.create(scope);
+      const firstTurn = [
+        { role: "user" as const, content: "Can you help me plan a trip to Japan?" },
+        { role: "assistant" as const, content: "Sure. When are you going?" },
+      ];
+      const secondTurn = [...firstTurn, { role: "user" as const, content: "In April, for two weeks." }];
+
+      const first = await engine.conversations.appendMessages(scope, conversation.id, firstTurn);
+      const second = await engine.conversations.appendMessages(scope, conversation.id, secondTurn);
+      const repeated = await engine.conversations.appendMessages(scope, conversation.id, secondTurn);
+
+      assert.deepEqual(first.appended.map((m) => [m.sequenceNo, m.role, m.content]), [
+        [1, "user", "Can you help me plan a trip to Japan?"],
+        [2, "assistant", "Sure. When are you going?"],
+      ]);
+      assert.deepEqual(first.skipped, []);
+      assert.deepEqual(second.appended.map((m) => [m.sequenceNo, m.content]), [[3, "In April, for two weeks."]]);
+      assert.deepEqual(second.skipped.map((m) => m.index), [0, 1]);
+      assert.deepEqual(repeated.appended, []);
+      assert.deepEqual(repeated.skipped.map((m) => [m.index, m.role, m.content]), secondTurn.map((m, i) => [i, m.role, m.content]));
+      const saved = await engine.conversations.listMessages(scope, conversation.id);
+      assert.deepEqual(saved.map((m) => m.id), [...first.appended, ...second.appended].map((m) => m.id));
+    } finally {
+      await engine.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
+
+  it("skips only messages already in the same conversation", async () => {
+    const engine = await connectRecallEngine();
+    const tenant = `append-dedupe-test-${randomUUID()}`;
+    try {
+      const scope = await engine.identities.ensureScope({ tenant, userExternalId: "alice", sessionExternalId: "s1" });
+      const first = await engine.conversations.create(scope);
+      const second = await engine.conversations.create(scope);
+      const messages = [{ role: "user" as const, content: "Thanks, that's all for now." }];
+
+      await engine.conversations.appendMessages(scope, first.id, messages);
+      const inOther = await engine.conversations.appendMessages(scope, second.id, messages);
+
+      assert.deepEqual(inOther.appended.map((m) => [m.conversationId, m.content]), [[second.id, "Thanks, that's all for now."]]);
+      assert.deepEqual(inOther.skipped, []);
+    } finally {
+      await engine.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
+
+  it("syncs a turn and returns memories relevant to the newest user message", async () => {
+    const engine = await connectRecallEngine();
+    const tenant = `sync-turn-test-${randomUUID()}`;
+    try {
+      const scope = await engine.identities.ensureScope({ tenant, userExternalId: "alice", sessionExternalId: "s1" });
+      const userScope = { tenantId: scope.tenantId, userId: scope.userId };
+      const earlier = await engine.conversations.create(scope);
+      const prepared = await engine.conversations.prepareTurn({
+        scope, conversationId: earlier.id, systemPrompt: "Answer clearly.",
+        userMessage: "I'm vegetarian, and I adopted a dog named Modi in March.",
+      });
+      const source = { sourceConversationId: earlier.id, sourceMessageId: prepared.userMessage.id };
+      await engine.semanticMemory.saveFact({ scope: userScope, content: "The user is vegetarian.", category: "preference", ...source });
+      await engine.episodicMemory.saveEvent({
+        scope: userScope, content: "The user adopted a dog named Modi.", occurredAt: new Date("2026-03-10T00:00:00Z"), ...source,
+      });
+      const conversation = await engine.conversations.create(scope);
+
+      const food = await engine.conversations.syncTurn(scope, conversation.id, [
+        { role: "user", content: "Tell me about my dog." },
+        { role: "assistant", content: "Happy to. What would you like to know?" },
+        { role: "user", content: "Suggest a vegetarian dinner recipe for tonight." },
+      ]);
+      const dog = await engine.conversations.syncTurn(scope, conversation.id, [
+        { role: "user", content: "When did I adopt my dog Modi?" },
+      ]);
+
+      assert.equal(food.appended.length, 3);
+      assert.deepEqual(food.skipped, []);
+      assert.deepEqual(food.semanticMemories.map((m) => m.content), ["The user is vegetarian."]);
+      assert.deepEqual(dog.episodes.map((e) => e.content), ["The user adopted a dog named Modi."]);
+    } finally {
+      await engine.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
 });

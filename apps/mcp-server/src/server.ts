@@ -22,10 +22,13 @@ const SERVER_INFO = { name: "recall", version: "0.1.0" };
 
 const TOOL_GUIDANCE = [
   "Recall gives you long-term memory about the user: durable facts (semantic memories) and dated past events (episodes).",
+  "- At the start of every user message, call `sync_turn` with the recent messages (up to 20, oldest first, ending with the user's new message). It saves them and returns memories relevant to that message. Re-sending messages already synced is harmless.",
   "- Call `recall` with a short query when earlier context about the user could help with the current request.",
   "- Call `list_episodes` to see what the user has been up to recently.",
   "Memory belongs to the user who configured this server; you never pass an identity.",
 ].join("\n");
+
+const MAX_SYNC_MESSAGES = 20;
 
 /** Profile cap in the instructions: clients resend them with every request in the session. */
 const PROFILE_FACT_LIMIT = 20;
@@ -83,7 +86,50 @@ export async function createRecallMcpServer(
     }),
   );
 
+  // One conversation per MCP session, created on the first sync_turn. Concurrent first calls share
+  // the same creation; a failed creation is retried on the next call.
+  let conversationId: Promise<string> | undefined;
+  const sessionConversationId = () => {
+    conversationId ??= engine.conversations.create(scope).then(
+      (conversation) => conversation.id,
+      (error: unknown) => {
+        conversationId = undefined;
+        throw error;
+      },
+    );
+    return conversationId;
+  };
+
+  server.registerTool(
+    "sync_turn",
+    {
+      title: "Sync turn",
+      description: "Save the recent messages of this conversation and get memories relevant to the user's newest message. "
+        + "Call at the start of every user message.",
+      inputSchema: {
+        messages: z.array(z.object({
+          role: z.enum(["user", "assistant"]),
+          content: z.string().refine((content) => content.trim() !== "", "content must not be empty"),
+        }))
+          .min(1, "messages must include the user's newest message")
+          .max(MAX_SYNC_MESSAGES, `send at most ${MAX_SYNC_MESSAGES} messages`)
+          .refine((messages) => messages.at(-1)?.role === "user", "the last message must be the user's newest message")
+          .describe(`Recent messages, oldest first, ending with the user's newest message. At most ${MAX_SYNC_MESSAGES}.`),
+      },
+    },
+    ({ messages }) => runTool("sync_turn", log, async () => {
+      const result = await engine.conversations.syncTurn(scope, await sessionConversationId(), messages);
+      return `${formatSyncSummary(result.appended.length, result.skipped.length)}\n\n`
+        + formatRecall(result.semanticMemories, result.episodes);
+    }),
+  );
+
   return server;
+}
+
+function formatSyncSummary(appended: number, skipped: number): string {
+  const saved = `Saved ${appended} new message${appended === 1 ? "" : "s"}`;
+  return skipped > 0 ? `${saved} (${skipped} already saved).` : `${saved}.`;
 }
 
 /**

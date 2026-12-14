@@ -60,7 +60,7 @@ describe("Recall MCP server startup", () => {
       const { tools } = await client.listTools();
       const recalled = await client.callTool({ name: "recall", arguments: { query: "anything at all" } });
 
-      assert.deepEqual(tools.map((tool) => tool.name).sort(), ["list_episodes", "recall"]);
+      assert.deepEqual(tools.map((tool) => tool.name).sort(), ["list_episodes", "recall", "sync_turn"]);
       assert.equal(recalled.isError, undefined);
       assert.match(stderr, /ready for user "stdio-user" in tenant "mcp-stdio-test-/);
     } finally {

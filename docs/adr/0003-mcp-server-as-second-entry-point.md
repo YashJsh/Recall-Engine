@@ -6,7 +6,7 @@ ADR-0001 still holds for the library. Recall Engine stays an in-process library 
 
 ## Consequences
 - Identity is set once by whoever installs the server (environment variables, defaulting to the `local` tenant and the OS username) and resolved through `identities.ensureScope` at startup. Tools never take identity arguments, so a confused or prompt-injected agent can't reach anyone else's memory.
-- Each server process is one MCP session and gets a fresh session external ID.
+- Each server process is one MCP session and gets a fresh session external ID. Its `sync_turn` calls write to one transcript conversation, created on the first call. The agent runs its own model, so the server never calls one to answer; it re-sends recent messages and Recall skips any it already has.
 - stdout belongs to the MCP protocol. All logging goes to stderr, and dependencies must not write to stdout.
 - v1 runs from the repo (`node <repo>/apps/mcp-server/dist/index.js`) and changes its working directory to the repo root, because the engine reads `.env` and caches the embedding model relative to the working directory. It is not published to npm.
 - Each server process opens its own PostgreSQL, Redis, and Qdrant connections. Several agents running at once means several connection sets; fine for local use.

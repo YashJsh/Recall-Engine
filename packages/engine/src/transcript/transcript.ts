@@ -1,5 +1,6 @@
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { MessageRole, type MessageRole as MessageRoleType } from "../generated/prisma/enums.js";
+import { isUuid } from "../memory-index/memory-scope.js";
 
 export interface ConversationScope {
   tenantId: string;
@@ -10,6 +11,22 @@ export interface ConversationScope {
 export interface AppendMessageInput {
   role: MessageRoleType;
   content: string;
+}
+
+/** A user or assistant message sent by a client that runs its own model (e.g. an MCP agent). */
+export interface SyncedMessageInput {
+  role: typeof MessageRole.user | typeof MessageRole.assistant;
+  content: string;
+}
+
+/** An input message that was already in the conversation; `index` is its position in the input. */
+export type SkippedMessage = SyncedMessageInput & { index: number };
+
+export class ConversationNotFoundError extends Error {
+  constructor() {
+    super("The conversation is missing or outside the scope");
+    this.name = "ConversationNotFoundError";
+  }
 }
 
 export interface ListMessagesOptions {
@@ -91,6 +108,77 @@ export class Transcript {
           content: message.content,
         },
       });
+    });
+  }
+
+  /**
+   * Appends user and assistant messages in order, with no model call. A message is skipped when the
+   * conversation already has one with the same role and content (or an earlier input message does),
+   * so clients can safely re-send recent history. Known limit: a short reply repeated word for word
+   * later ("yes", "thanks") is skipped too. The conversation row is locked first, so concurrent
+   * calls can't both append the same message.
+   */
+  async appendMessages(
+    scope: ConversationScope,
+    conversationId: string,
+    messages: SyncedMessageInput[],
+  ) {
+    this.validateScope(scope);
+    for (const message of messages) {
+      if (message.role !== MessageRole.user && message.role !== MessageRole.assistant) {
+        throw new Error("message.role must be user or assistant");
+      }
+      if (!message.content.trim()) throw new Error("message.content must not be empty");
+    }
+    if (!isUuid(conversationId)) throw new ConversationNotFoundError();
+
+    return this.prisma.$transaction(async (transaction) => {
+      const locked = await transaction.$queryRaw<Array<{ nextSequenceNo: number }>>`
+        SELECT "nextSequenceNo" FROM "Conversation"
+        WHERE "tenantId" = ${scope.tenantId}::uuid AND "id" = ${conversationId}::uuid
+          AND "userId" = ${scope.userId}::uuid AND "sessionId" = ${scope.sessionId}::uuid
+        FOR UPDATE
+      `;
+      const conversation = locked[0];
+      if (!conversation) throw new ConversationNotFoundError();
+
+      const existing = await transaction.conversationMessage.findMany({
+        where: {
+          tenantId: scope.tenantId,
+          conversationId,
+          content: { in: [...new Set(messages.map((message) => message.content))] },
+        },
+        select: { role: true, content: true },
+      });
+      const seen = new Set(existing.map((message) => messageKey(message)));
+      const toAppend: SyncedMessageInput[] = [];
+      const skipped: SkippedMessage[] = [];
+      messages.forEach((message, index) => {
+        const key = messageKey(message);
+        if (seen.has(key)) {
+          skipped.push({ index, role: message.role, content: message.content });
+        } else {
+          seen.add(key);
+          toAppend.push({ role: message.role, content: message.content });
+        }
+      });
+      if (toAppend.length === 0) return { appended: [], skipped };
+
+      await transaction.conversation.update({
+        where: { tenantId_id: { tenantId: scope.tenantId, id: conversationId } },
+        data: { nextSequenceNo: { increment: toAppend.length } },
+      });
+      const appended = await transaction.conversationMessage.createManyAndReturn({
+        data: toAppend.map((message, offset) => ({
+          tenantId: scope.tenantId,
+          conversationId,
+          sequenceNo: conversation.nextSequenceNo + offset + 1,
+          role: message.role,
+          content: message.content,
+        })),
+      });
+      appended.sort((a, b) => a.sequenceNo - b.sequenceNo);
+      return { appended, skipped };
     });
   }
 
@@ -319,4 +407,8 @@ export class Transcript {
       if (!value.trim()) throw new Error(`${name} must not be empty`);
     }
   }
+}
+
+function messageKey(message: { role: string; content: string }): string {
+  return `${message.role}\u0000${message.content}`;
 }

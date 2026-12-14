@@ -81,12 +81,12 @@ after(async () => {
 });
 
 describe("Recall MCP server", () => {
-  it("lists exactly recall and list_episodes, with no identity arguments", async () => {
+  it("lists exactly recall, list_episodes, and sync_turn, with no identity arguments", async () => {
     const client = await connectClient(await scopeFor("alice"));
 
     const { tools } = await client.listTools();
 
-    assert.deepEqual(tools.map((tool) => tool.name).sort(), ["list_episodes", "recall"]);
+    assert.deepEqual(tools.map((tool) => tool.name).sort(), ["list_episodes", "recall", "sync_turn"]);
     for (const tool of tools) {
       const properties = Object.keys(tool.inputSchema.properties ?? {});
       for (const identityArgument of ["tenant", "tenantId", "user", "userId", "session", "sessionId"]) {
@@ -100,6 +100,10 @@ describe("Recall MCP server", () => {
     assert.deepEqual(
       Object.keys(tools.find((tool) => tool.name === "list_episodes")!.inputSchema.properties ?? {}),
       ["limit"],
+    );
+    assert.deepEqual(
+      Object.keys(tools.find((tool) => tool.name === "sync_turn")!.inputSchema.properties ?? {}),
+      ["messages"],
     );
   });
 
@@ -245,5 +249,60 @@ describe("Recall MCP server", () => {
 
     assert.match(instructions, /`recall`/);
     assert.doesNotMatch(instructions, /Known about this user/);
+  });
+
+  it("saves the session's messages in one conversation and returns memories for the newest user message", async () => {
+    const scope = await scopeFor("sync-user");
+    await seedMemories(scope, {
+      message: "I am vegetarian.",
+      fact: "The user is vegetarian.",
+    });
+    const client = await connectClient(scope);
+    const conversationsBefore = await engine.conversations.list(scope);
+
+    const first = await client.callTool({ name: "sync_turn", arguments: { messages: [
+      { role: "user", content: "Suggest a vegetarian dinner recipe." },
+    ] } });
+    const second = await client.callTool({ name: "sync_turn", arguments: { messages: [
+      { role: "user", content: "Suggest a vegetarian dinner recipe." },
+      { role: "assistant", content: "Try a chickpea curry." },
+      { role: "user", content: "Something quicker, please." },
+    ] } });
+
+    assert.equal(first.isError, undefined);
+    assert.match(textOf(first), /^Saved 1 new message\./);
+    assert.match(textOf(first), /Semantic memories[^\n]*:\n- \[preference\] The user is vegetarian\./);
+    assert.match(textOf(second), /^Saved 2 new messages \(1 already saved\)\./);
+    const conversations = await engine.conversations.list(scope);
+    assert.equal(conversations.length, conversationsBefore.length + 1);
+    const synced = conversations.find((c) => !conversationsBefore.some((before) => before.id === c.id))!;
+    assert.deepEqual(
+      (await engine.conversations.listMessages(scope, synced.id)).map((m) => [m.role, m.content]),
+      [
+        ["user", "Suggest a vegetarian dinner recipe."],
+        ["assistant", "Try a chickpea curry."],
+        ["user", "Something quicker, please."],
+      ],
+    );
+  });
+
+  it("rejects sync_turn input that breaks the limits with a clear tool error", async () => {
+    const scope = await scopeFor("sync-limits-user");
+    const client = await connectClient(scope);
+    const conversationsBefore = (await engine.conversations.list(scope)).length;
+
+    const tooMany = await client.callTool({ name: "sync_turn", arguments: {
+      messages: Array.from({ length: 21 }, (_, i) => ({ role: "user", content: `Message ${i + 1}` })),
+    } });
+    const endsWithAssistant = await client.callTool({ name: "sync_turn", arguments: { messages: [
+      { role: "user", content: "Hi there." },
+      { role: "assistant", content: "Hello! How can I help?" },
+    ] } });
+
+    assert.equal(tooMany.isError, true);
+    assert.match(textOf(tooMany), /at most 20 messages/);
+    assert.equal(endsWithAssistant.isError, true);
+    assert.match(textOf(endsWithAssistant), /last message must be the user's newest message/);
+    assert.equal((await engine.conversations.list(scope)).length, conversationsBefore, "nothing was saved");
   });
 });

@@ -91,6 +91,25 @@ export interface RecallConversationMessage {
   createdAt: Date;
 }
 
+export interface RecallSyncedMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface RecallAppendMessagesResult {
+  /** Newly saved messages, in input order. */
+  appended: RecallConversationMessage[];
+  /** Input messages already in the conversation; `index` is their position in the input. */
+  skipped: Array<RecallSyncedMessage & { index: number }>;
+}
+
+export interface RecallSyncTurnResult extends RecallAppendMessagesResult {
+  /** Semantic memories relevant to the newest user message. */
+  semanticMemories: RecallRetrievedSemanticMemory[];
+  /** Episodes relevant to the newest user message. */
+  episodes: RecallRetrievedEpisode[];
+}
+
 export interface RecallConversationSummary {
   id: string;
   conversationId: string;
@@ -291,6 +310,26 @@ export interface RecallEngine {
     list(scope: RecallMemoryScope): Promise<RecallConversationOverview[]>;
     prepareTurn(input: PrepareTurnInput): Promise<RecallPreparedTurn>;
     completeTurn(input: CompleteTurnInput): Promise<RecallCompletedTurn>;
+    /**
+     * Saves messages from a client that runs its own model, in order, with no model call. Skips any
+     * message whose role and content already appear in the conversation, so re-sending is harmless.
+     * Known limit: a short reply repeated word for word later ("yes", "thanks") is skipped too.
+     */
+    appendMessages(
+      scope: RecallMemoryScope,
+      conversationId: string,
+      messages: RecallSyncedMessage[],
+    ): Promise<RecallAppendMessagesResult>;
+    /**
+     * Sync turn: `appendMessages`, then the semantic memories and episodes relevant to the newest
+     * user message (same retrieval settings as `prepareTurn`). The last message must be from the
+     * user; otherwise it throws and saves nothing.
+     */
+    syncTurn(
+      scope: RecallMemoryScope,
+      conversationId: string,
+      messages: RecallSyncedMessage[],
+    ): Promise<RecallSyncTurnResult>;
     listMessages(
       scope: RecallMemoryScope,
       conversationId: string,

@@ -10,6 +10,7 @@ import {
   type PreparedConversationTurn,
   type SemanticMemoryTurnExtractor,
 } from "../turn/conversation-turn.js";
+import { TurnSync } from "../turn/turn-sync.js";
 import {
   Transcript,
   type ConversationScope,
@@ -37,6 +38,8 @@ import type {
   RecallEpisode,
   RecallRetrievedEpisode,
   RecallConversationOverview,
+  RecallAppendMessagesResult,
+  RecallSyncTurnResult,
   RecallConversationMessage,
   RecallConversationSummary,
   RecallEngine,
@@ -115,6 +118,13 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
       episodicMemory,
       config.episodeRetrieval,
     );
+    const turnSync = new TurnSync(
+      transcript,
+      semanticMemory,
+      config.semanticRetrieval,
+      episodicMemory,
+      config.episodeRetrieval,
+    );
     const turnService = new ConversationTurnMemoryService(transcript, promptBuilder, automaticMemory);
     const workingMemory = new RedisWorkingMemory(redis, config.workingMemory);
 
@@ -122,6 +132,7 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
       identities: new Identities(prisma),
       transcript,
       turnService,
+      turnSync,
       workingMemory,
       semanticMemory,
       automaticMemory,
@@ -141,6 +152,7 @@ interface EngineDependencies {
   identities: Identities;
   transcript: Transcript;
   turnService: ConversationTurnMemoryService;
+  turnSync: TurnSync;
   workingMemory: RedisWorkingMemory;
   semanticMemory: SemanticMemory;
   automaticMemory: LazyAutomaticSemanticMemoryService;
@@ -188,6 +200,19 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
                 status: "success",
                 result: toPublicAutomaticResult(result.semanticMemory.result),
               },
+        };
+      },
+      async appendMessages(scope, conversationId, messages): Promise<RecallAppendMessagesResult> {
+        const result = await dependencies.transcript.appendMessages(scope, conversationId, messages);
+        return { appended: result.appended.map(toPublicMessage), skipped: result.skipped };
+      },
+      async syncTurn(scope, conversationId, messages): Promise<RecallSyncTurnResult> {
+        const result = await dependencies.turnSync.sync(scope, conversationId, messages);
+        return {
+          appended: result.appended.map(toPublicMessage),
+          skipped: result.skipped,
+          semanticMemories: result.semanticMemories,
+          episodes: result.episodes,
         };
       },
       async listMessages(scope, conversationId, options): Promise<RecallConversationMessage[]> {

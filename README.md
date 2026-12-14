@@ -178,11 +178,11 @@ await recall.close();                                // on shutdown
 
 Get the `scope` from your own IDs with `recall.identities.ensureScope({ tenant, userExternalId, sessionExternalId })`. It creates the rows on first use and returns the same scope every time after.
 
-Other operations: `recall.workingMemory.*` (task notes), `recall.semanticMemory.*` (retrieve, getById, listProfile, saveFact, extractAndSave), and `recall.episodicMemory.*` (retrieve, list, saveEvent).
+Other operations: `recall.conversations.appendMessages` and `syncTurn` (for clients that run their own model; see the MCP section), `recall.workingMemory.*` (task notes), `recall.semanticMemory.*` (retrieve, getById, listProfile, saveFact, extractAndSave), and `recall.episodicMemory.*` (retrieve, list, saveEvent).
 
 ### Use it from Claude Code (MCP)
 
-`@recall/mcp-server` lets MCP agents read your memory. It runs from this repo over stdio. After the quick start (infrastructure up, `pnpm build`), register it once:
+`@recall/mcp-server` gives MCP agents your memory: they sync each turn and search what you've told them. It runs from this repo over stdio. After the quick start (infrastructure up, `pnpm build`), register it once:
 
 ```sh
 claude mcp add recall --scope user \
@@ -192,7 +192,10 @@ claude mcp add recall --scope user \
 
 - `RECALL_TENANT` (default `local`) and `RECALL_USER` (default: your OS username) choose whose memory it uses. Use the same values in every client (Claude Code, Cursor, Claude Desktop) to share one memory.
 - The server reads the repo's root `.env` itself, wherever the client launches it from. Variables set in the client config win.
-- Tools: `recall({ query, limit? })` searches facts and past events; `list_episodes({ limit? })` lists recent events, newest first. Neither takes an identity.
+- Tools (none takes an identity):
+  - `sync_turn({ messages })`: the agent calls it at the start of every user message with up to 20 recent messages, ending with the user's new one. It saves them to one transcript conversation per MCP session (messages already saved are skipped) and returns memories relevant to the new message. It doesn't extract new memories yet.
+  - `recall({ query, limit? })` searches facts and past events.
+  - `list_episodes({ limit? })` lists recent events, newest first.
 - Each session starts already knowing you: the server instructions carry your profile and preference facts (newest first, up to 20 facts / about 500 tokens), read once when the client connects. Facts learned mid-session show up in the next session; `recall` finds them sooner. This only affects MCP sessions, not apps that use the engine directly.
 - Logs go to stderr. If PostgreSQL, Redis, or Qdrant is down, the server exits with a message saying how to start them.
 

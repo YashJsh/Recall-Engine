@@ -8,10 +8,11 @@ export {
   ContextBudgetExceededError,
   ContextHistoryTooLargeError,
 } from "./transcript/compaction.js";
-export { SummaryCheckpointError } from "./transcript/transcript.js";
+export { ConversationNotFoundError, SummaryCheckpointError } from "./transcript/transcript.js";
 export type {
   CompleteTurnInput,
   PrepareTurnInput,
+  RecallAppendMessagesResult,
   RecallAutomaticSemanticMemoryResult,
   RecallCompletedTurn,
   RecallContextCompactionResult,
@@ -44,5 +45,7 @@ export type {
   RecallSemanticMemoryStatus,
   RecallSkippedSemanticFact,
   RecallSkippedSemanticFactReason,
+  RecallSyncedMessage,
+  RecallSyncTurnResult,
   RecallWorkingMemoryItem,
 } from "./engine/types.js";
