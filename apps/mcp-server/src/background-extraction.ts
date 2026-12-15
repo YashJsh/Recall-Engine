@@ -53,8 +53,9 @@ export class BackgroundExtraction {
 
   private async runOnce(): Promise<void> {
     const { processed, failed } = await this.engine.semanticMemory.processPendingExtractions(this.scope);
-    if (processed.length > 0) {
-      this.log(`extracted memories from ${processed.length} message${processed.length === 1 ? "" : "s"}`);
+    const extracted = processed.reduce((count, batch) => count + batch.messageIds.length, 0);
+    if (extracted > 0) {
+      this.log(`extracted memories from ${extracted} message${extracted === 1 ? "" : "s"}`);
     }
     if (failed.length > 0) {
       this.log(`extraction failed for ${failed.length} message${failed.length === 1 ? "" : "s"}, `

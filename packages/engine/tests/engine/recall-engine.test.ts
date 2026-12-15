@@ -50,22 +50,30 @@ type ScriptedCandidate = {
   occurredAt?: Date;
 };
 
-/** Stands in for the model: returns the scripted candidates for each target message, citing it. */
+/**
+ * Stands in for the model: returns the scripted candidates for each target message, citing it.
+ * Each call records its non-target messages (context), its targets, and each target's date.
+ */
 function scriptedExtractor(script: Record<string, ScriptedCandidate[]>) {
-  const calls: Array<{ context: string[]; target: string }> = [];
+  const calls: Array<{ context: string[]; targets: string[] }> = [];
   const currentDates: Array<Date | undefined> = [];
   const extractor: RecallSemanticFactExtractor = {
-    async extract({ context, target, currentDate }) {
-      calls.push({ context: context.map((message) => message.content), target: target.content });
-      currentDates.push(currentDate);
-      return (script[target.content] ?? []).map((candidate) => ({
+    async extract({ messages, targets, currentDate }) {
+      const targetIds = new Set(targets.map((target) => target.id));
+      const targetMessages = messages.filter((message) => targetIds.has(message.id));
+      calls.push({
+        context: messages.filter((message) => !targetIds.has(message.id)).map((message) => message.content),
+        targets: targetMessages.map((message) => message.content),
+      });
+      currentDates.push(...targets.map((target) => target.writtenAt ?? currentDate));
+      return targetMessages.flatMap((target) => (script[target.content] ?? []).map((candidate) => ({
         content: candidate.content,
         category: candidate.category,
         kind: candidate.kind,
         durability: 0.9,
         occurredAt: candidate.occurredAt ?? null,
         sourceMessageId: target.id,
-      }));
+      })));
     },
   };
   return { extractor, calls, currentDates };
@@ -485,19 +493,20 @@ describe("Recall Engine public API", () => {
       const first = await engine.semanticMemory.processPendingExtractions(userScope);
       const second = await engine.semanticMemory.processPendingExtractions(userScope);
 
-      assert.deepEqual(first.processed.map((p) => p.messageId), [rustMessage?.id, marathonMessage?.id]);
+      assert.deepEqual(first.processed.map((p) => p.messageIds), [[rustMessage?.id, marathonMessage?.id]]);
       assert.deepEqual(first.failed, []);
-      assert.deepEqual(calls, [
-        { context: [], target: "I'm learning Rust these days." },
-        { context: ["I'm learning Rust these days.", "Nice. How is it going?"], target: "I ran a half marathon on 2026-12-01." },
-      ]);
+      // One model call for both pending messages; the assistant reply between them is context.
+      assert.deepEqual(calls, [{
+        context: ["Nice. How is it going?"],
+        targets: ["I'm learning Rust these days.", "I ran a half marathon on 2026-12-01."],
+      }]);
       const [fact] = await engine.semanticMemory.retrieve(userScope, "learning Rust");
       assert.equal(fact?.content, "The user is learning Rust.");
       assert.equal(fact?.sourceMessageId, rustMessage?.id);
       const episodes = await engine.episodicMemory.list(userScope);
       assert.deepEqual(episodes.map((e) => [e.content, e.sourceMessageId]), [["The user ran a half marathon.", marathonMessage?.id]]);
       assert.deepEqual(second, { processed: [], failed: [] });
-      assert.equal(calls.length, 2);
+      assert.equal(calls.length, 1);
       // Relative dates resolve against when the message was saved, not when it is processed.
       assert.deepEqual(currentDates, [rustMessage?.createdAt, marathonMessage?.createdAt]);
     } finally {
@@ -559,12 +568,11 @@ describe("Recall Engine public API", () => {
 
       assert.deepEqual(aliceRun.processed.map((p) => p.result.saved.map((fact) => fact.content)), [
         ["The user writes side projects in Rust."],
-        [],
       ]);
       assert.deepEqual(aliceRun.processed[0]?.result.supersededMemoryIds, [go.id]);
-      assert.deepEqual(aliceRun.processed[1]?.result.skipped.map((s) => s.reason), ["same_as_existing"]);
+      assert.deepEqual(aliceRun.processed[0]?.result.skipped.map((s) => s.reason), ["same_as_existing"]);
       assert.equal((await engine.semanticMemory.getById(aliceUser, go.id))?.status, "superseded");
-      assert.deepEqual(bobRun.processed.map((p) => p.messageId), bobMessages.appended.map((m) => m.id));
+      assert.deepEqual(bobRun.processed.map((p) => p.messageIds), [bobMessages.appended.map((m) => m.id)]);
       const aliceFacts = await engine.semanticMemory.retrieve(aliceUser, "The user lives in Pune.", { limit: 20 });
       assert.ok(!aliceFacts.some((fact) => fact.content.includes("Pune")), "Bob's fact must not be Alice's");
     } finally {
@@ -594,11 +602,90 @@ describe("Recall Engine public API", () => {
         second.semanticMemory.processPendingExtractions(userScope),
       ]);
 
-      assert.deepEqual(calls.map((call) => call.target).sort(), ["I live in Pune.", "I prefer tea over coffee.", "I'm learning Rust."]);
-      assert.equal(runs[0].processed.length + runs[1].processed.length, 3);
+      assert.deepEqual(calls.flatMap((call) => call.targets).sort(), ["I live in Pune.", "I prefer tea over coffee.", "I'm learning Rust."]);
+      assert.equal(runs.flatMap((run) => run.processed.flatMap((p) => p.messageIds)).length, 3);
     } finally {
       await first.close();
       await second.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
+
+  it("cites each saved memory to its own message in the batch and skips candidates citing other messages", async () => {
+    let outsideId = "";
+    const extractor: RecallSemanticFactExtractor = {
+      async extract({ messages, targets }) {
+        const byContent = (text: string) => messages.find((m) => m.content === text)?.id ?? "";
+        assert.deepEqual(targets.map((t) => t.id), [byContent("I'm vegetarian."), byContent("I adopted a dog named Modi on 2026-12-02.")]);
+        return [
+          { content: "The user is vegetarian.", category: "preference", kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: byContent("I'm vegetarian.") },
+          {
+            content: "The user adopted a dog named Modi.", category: "profile", kind: "event", durability: 0.8,
+            occurredAt: new Date("2026-12-02T00:00:00Z"), sourceMessageId: byContent("I adopted a dog named Modi on 2026-12-02."),
+          },
+          // Cites a message already extracted by the turn flow: outside this batch.
+          { content: "The user lives in Pune.", category: "profile", kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: outsideId },
+          { content: "The user likes tea.", category: "preference", kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: "made-up-id" },
+        ];
+      },
+    };
+    const engine = await connectRecallEngine({ semanticFactExtractor: extractor });
+    const tenant = `pending-batch-cite-test-${randomUUID()}`;
+    try {
+      const scope = await engine.identities.ensureScope({ tenant, userExternalId: "alice", sessionExternalId: "s1" });
+      const userScope = { tenantId: scope.tenantId, userId: scope.userId };
+      const conversation = await engine.conversations.create(scope);
+      const { appended } = await engine.conversations.appendMessages(scope, conversation.id, [
+        { role: "user", content: "I live in Pune." },
+        { role: "assistant", content: "Noted." },
+      ]);
+      outsideId = appended[0]?.id ?? "";
+      await prisma.conversationMessage.update({ where: { id: outsideId }, data: { pendingExtraction: false } });
+      const batch = await engine.conversations.appendMessages(scope, conversation.id, [
+        { role: "user", content: "I'm vegetarian." },
+        { role: "assistant", content: "Good to know." },
+        { role: "user", content: "I adopted a dog named Modi on 2026-12-02." },
+      ]);
+      const [vegetarianMessage, , dogMessage] = batch.appended;
+
+      const run = await engine.semanticMemory.processPendingExtractions(userScope);
+
+      const result = run.processed[0]?.result;
+      assert.deepEqual(result?.saved.map((f) => [f.content, f.sourceMessageId]), [["The user is vegetarian.", vegetarianMessage?.id]]);
+      assert.deepEqual(result?.savedEpisodes.map((e) => [e.content, e.sourceMessageId]), [["The user adopted a dog named Modi.", dogMessage?.id]]);
+      assert.deepEqual(result?.skipped.map((s) => [s.candidate.content, s.reason]), [
+        ["The user lives in Pune.", "unsupported_source"],
+        ["The user likes tea.", "unsupported_source"],
+      ]);
+    } finally {
+      await engine.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
+
+  it("processes more pending messages than the batch cap across several model calls", async () => {
+    const { extractor, calls } = scriptedExtractor({});
+    const engine = await connectRecallEngine({ semanticFactExtractor: extractor });
+    const tenant = `pending-batch-cap-test-${randomUUID()}`;
+    try {
+      const scope = await engine.identities.ensureScope({ tenant, userExternalId: "alice", sessionExternalId: "s1" });
+      const userScope = { tenantId: scope.tenantId, userId: scope.userId };
+      const conversation = await engine.conversations.create(scope);
+      await engine.conversations.appendMessages(
+        scope,
+        conversation.id,
+        Array.from({ length: 25 }, (_, index) => ({ role: "user" as const, content: `Pending message ${index + 1}` })),
+      );
+
+      const run = await engine.semanticMemory.processPendingExtractions(userScope);
+
+      assert.deepEqual(calls.map((call) => call.targets.length), [20, 5]);
+      // The second batch gets the 4 transcript messages just before it as context.
+      assert.deepEqual(calls[1]?.context, ["Pending message 17", "Pending message 18", "Pending message 19", "Pending message 20"]);
+      assert.deepEqual(run.processed.map((p) => p.messageIds.length), [20, 5]);
+      assert.deepEqual(run.failed, []);
+    } finally {
+      await engine.close();
       await prisma.tenant.deleteMany({ where: { externalId: tenant } });
     }
   });

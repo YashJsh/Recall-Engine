@@ -1,5 +1,5 @@
 import { SemanticMemoryCategory, type SemanticMemoryCategory as SemanticMemoryCategoryType } from "../generated/prisma/enums.js";
-import type { ExtractionInput, ExtractionMessage, SemanticFactCandidate } from "./extractor.js";
+import type { ExtractionInput, ExtractionMessage, ExtractionTarget, SemanticFactCandidate } from "./extractor.js";
 import type { SemanticMemory, SemanticMemoryScope, SemanticMemoryRecord } from "../semantic-memory/semantic-memory.js";
 import type { EpisodicMemory, EpisodeRecord } from "../episodic-memory/episodic-memory.js";
 import { normalizeMemoryText } from "../memory-index/memory-scope.js";
@@ -34,14 +34,14 @@ export type EventEpisodeWriter = Pick<EpisodicMemory, "saveEvent">;
 export interface AutomaticSemanticMemoryResult {
   extracted: SemanticFactCandidate[];
   saved: SemanticMemoryRecord[];
-  /** Event episodes saved from this turn. */
+  /** Event episodes saved from this extraction. */
   savedEpisodes: EpisodeRecord[];
   skipped: SkippedSemanticFact[];
   supersededMemoryIds: string[];
 }
 
 const CATEGORIES = Object.values(SemanticMemoryCategory);
-/** Earlier messages given to the extractor only to resolve references in the newest user message. */
+/** Messages before the first target given to the extractor only to resolve references. */
 export const EXTRACTION_CONTEXT_LIMIT = 4;
 export const DEFAULT_DURABILITY_THRESHOLD = 0.7;
 export const DEFAULT_EVENT_DURABILITY_THRESHOLD = 0.3;
@@ -57,16 +57,22 @@ export interface AutomaticSemanticMemoryOptions {
   now?: () => Date;
 }
 export interface ExtractAndSaveOptions {
-  /** The date relative dates resolve against: when the target message was written. Defaults to now. */
+  /**
+   * User messages in `messages` to extract from, in one model call. Defaults to the last message.
+   * Messages after the last target are ignored.
+   */
+  targets?: ExtractionTarget[];
+  /** The date relative dates resolve against for targets without `writtenAt`. Defaults to now. */
   currentDate?: Date;
 }
 
 const CONFIRMATION_ONLY_PATTERN = /^(?:the\s+)?user\s+(?:agrees?|agreed|confirms?|confirmed|says?\s+yes|said\s+yes)\b/i;
 
 /**
- * Extracts candidates from the newest user message, keeps only durable facts, and saves them.
- * The last supplied message is the extraction target; up to EXTRACTION_CONTEXT_LIMIT earlier
- * messages are reference-only context.
+ * Extracts candidates from the target user messages, keeps only durable facts, and saves them.
+ * By default the last supplied message is the only target. Up to EXTRACTION_CONTEXT_LIMIT messages
+ * before the first target, and any non-target messages between targets, are reference-only context.
+ * A candidate must cite one of the targets.
  */
 export class AutomaticSemanticMemoryService {
   private readonly durabilityThreshold: number;
@@ -99,12 +105,19 @@ export class AutomaticSemanticMemoryService {
     messages: ExtractionMessage[],
     options: ExtractAndSaveOptions = {},
   ): Promise<AutomaticSemanticMemoryResult> {
-    const target = messages.at(-1);
-    if (!target || target.role !== "user") {
-      throw new Error("The last extraction message must be the newest user message");
+    const targets = options.targets ?? defaultTargets(messages);
+    const targetIds = new Set(targets.map(({ id }) => id));
+    const indexes = messages.flatMap((message, index) => targetIds.has(message.id) ? [index] : []);
+    if (targets.length === 0 || indexes.length !== targetIds.size || indexes.some((index) => messages[index]?.role !== "user")) {
+      throw new Error("Every extraction target must be a user message in the supplied messages");
     }
-    const context = messages.slice(0, -1).slice(-EXTRACTION_CONTEXT_LIMIT);
-    const extracted = await this.extractor.extract({ context, target, currentDate: options.currentDate ?? this.now() });
+    const first = indexes[0] as number;
+    const last = indexes.at(-1) as number;
+    const extracted = await this.extractor.extract({
+      messages: [...messages.slice(Math.max(0, first - EXTRACTION_CONTEXT_LIMIT), first), ...messages.slice(first, last + 1)],
+      targets,
+      currentDate: options.currentDate ?? this.now(),
+    });
     const saved: SemanticMemoryRecord[] = [];
     const savedEpisodes: EpisodeRecord[] = [];
     const skipped: SkippedSemanticFact[] = [];
@@ -112,7 +125,7 @@ export class AutomaticSemanticMemoryService {
     const seenFacts = new Set<string>();
 
     for (const candidate of extracted) {
-      if (candidate.sourceMessageId !== target.id) {
+      if (!targetIds.has(candidate.sourceMessageId)) {
         skipped.push({ candidate, reason: "unsupported_source" });
         continue;
       }
@@ -185,6 +198,14 @@ export class AutomaticSemanticMemoryService {
 
     return { extracted, saved, savedEpisodes, skipped, supersededMemoryIds };
   }
+}
+
+function defaultTargets(messages: ExtractionMessage[]): ExtractionTarget[] {
+  const newest = messages.at(-1);
+  if (!newest || newest.role !== "user") {
+    throw new Error("The last extraction message must be the newest user message");
+  }
+  return [{ id: newest.id }];
 }
 
 function validThreshold(value: number, name: string): number {

@@ -464,24 +464,29 @@ export class Transcript {
     conversationId: string,
     sequenceNo: number,
     limit: number,
-  ): Promise<Array<{ id: string; role: typeof MessageRole.user | typeof MessageRole.assistant; content: string }>> {
+  ): Promise<ContextMessage[]> {
     const messages = await this.prisma.conversationMessage.findMany({
-      where: {
-        tenantId: scope.tenantId,
-        conversationId,
-        conversation: { userId: scope.userId },
-        sequenceNo: { lt: sequenceNo },
-        role: { in: [MessageRole.user, MessageRole.assistant] },
-      },
+      where: contextMessagesWhere(scope, conversationId, { lt: sequenceNo }),
       orderBy: { sequenceNo: "desc" },
       take: limit,
       select: { id: true, role: true, content: true },
     });
-    return messages.reverse().map((message) => ({
-      id: message.id,
-      role: message.role === MessageRole.user ? MessageRole.user : MessageRole.assistant,
-      content: message.content,
-    }));
+    return messages.reverse().map(toContextMessage);
+  }
+
+  /** User and assistant messages from `fromSequenceNo` through `throughSequenceNo`, oldest first. */
+  async listMessagesBetween(
+    scope: MemoryScope,
+    conversationId: string,
+    fromSequenceNo: number,
+    throughSequenceNo: number,
+  ): Promise<ContextMessage[]> {
+    const messages = await this.prisma.conversationMessage.findMany({
+      where: contextMessagesWhere(scope, conversationId, { gte: fromSequenceNo, lte: throughSequenceNo }),
+      orderBy: { sequenceNo: "asc" },
+      select: { id: true, role: true, content: true },
+    });
+    return messages.map(toContextMessage);
   }
 
   async markExtracted(scope: MemoryScope, messageId: string): Promise<void> {
@@ -500,4 +505,33 @@ export class Transcript {
 
 function messageKey(message: { role: string; content: string }): string {
   return `${message.role}\u0000${message.content}`;
+}
+
+/** A user or assistant message, as extraction reads it from the transcript. */
+export interface ContextMessage {
+  id: string;
+  role: typeof MessageRole.user | typeof MessageRole.assistant;
+  content: string;
+}
+
+function contextMessagesWhere(
+  scope: MemoryScope,
+  conversationId: string,
+  sequenceNo: { lt?: number; gte?: number; lte?: number },
+) {
+  return {
+    tenantId: scope.tenantId,
+    conversationId,
+    conversation: { userId: scope.userId },
+    sequenceNo,
+    role: { in: [MessageRole.user, MessageRole.assistant] },
+  };
+}
+
+function toContextMessage(message: { id: string; role: MessageRole; content: string }): ContextMessage {
+  return {
+    id: message.id,
+    role: message.role === MessageRole.user ? MessageRole.user : MessageRole.assistant,
+    content: message.content,
+  };
 }

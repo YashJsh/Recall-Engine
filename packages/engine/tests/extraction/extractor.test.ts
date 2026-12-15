@@ -23,13 +23,19 @@ function extractorReturning(content: string, capture?: (params: CreateParams) =>
 const emptyFacts = JSON.stringify({ facts: [] });
 
 const confirmationInput: ExtractionInput = {
-  context: [
+  messages: [
     { id: "user-1", role: "user", content: "Which should I use?" },
     { id: "assistant-1", role: "assistant", content: "Redis may fit your use case." },
+    { id: "user-2", role: "user", content: "Yes, let's use Redis." },
   ],
-  target: { id: "user-2", role: "user", content: "Yes, let's use Redis." },
+  targets: [{ id: "user-2" }],
   currentDate: new Date("2026-11-25T10:00:00Z"),
 };
+
+const single = (id: string, content: string): ExtractionInput => ({
+  messages: [{ id, role: "user", content }],
+  targets: [{ id }],
+});
 
 describe("GroqSemanticFactExtractor", () => {
   it("returns classified candidates that cite the target message", async () => {
@@ -46,19 +52,28 @@ describe("GroqSemanticFactExtractor", () => {
     assert.deepEqual(await extractor.extract(confirmationInput), [{ ...candidate, occurredAt: null }]);
   });
 
-  it("sends context, target and the current date separately", async () => {
+  it("sends the messages in order, marking each target with the date it was written", async () => {
     let request: unknown;
     const extractor = extractorReturning(emptyFacts, (params) => {
       request = JSON.parse(params.messages[1]?.content as string);
     });
 
-    await extractor.extract(confirmationInput);
+    await extractor.extract({
+      messages: [
+        { id: "user-1", role: "user", content: "I ran a race yesterday." },
+        { id: "assistant-1", role: "assistant", content: "Congrats!" },
+        { id: "user-2", role: "user", content: "And I got promoted today." },
+      ],
+      targets: [{ id: "user-1", writtenAt: new Date("2026-11-20T09:00:00Z") }, { id: "user-2" }],
+      currentDate: new Date("2026-11-25T10:00:00Z"),
+    });
 
     assert.deepEqual(request, {
-      currentDate: "2026-11-25",
-      currentWeekday: "Wednesday",
-      context: confirmationInput.context,
-      target: confirmationInput.target,
+      messages: [
+        { id: "user-1", role: "user", content: "I ran a race yesterday.", target: true, date: "2026-11-20", weekday: "Friday" },
+        { id: "assistant-1", role: "assistant", content: "Congrats!" },
+        { id: "user-2", role: "user", content: "And I got promoted today.", target: true, date: "2026-11-25", weekday: "Wednesday" },
+      ],
     });
   });
 
@@ -78,6 +93,7 @@ describe("GroqSemanticFactExtractor", () => {
     assert.match(systemPrompt, /relative dates/i);
     assert.match(systemPrompt, /standalone statement/i);
     assert.match(systemPrompt, /Do not output.*confirmation/i);
+    assert.match(systemPrompt, /cite the specific target message/i);
   });
 
   it("parses an event's occurredAt as a UTC date and asks the model for it", async () => {
@@ -98,7 +114,7 @@ describe("GroqSemanticFactExtractor", () => {
     assert.match(systemPrompt, /coffee.*trivial/i);
   });
 
-  it("rejects a candidate that cites a context message instead of the target", async () => {
+  it("returns a candidate citing a non-target message as-is, for the caller to skip", async () => {
     const extractor = extractorReturning(JSON.stringify({ facts: [{
       content: "The user asked which store to use.",
       category: "project_fact",
@@ -108,32 +124,32 @@ describe("GroqSemanticFactExtractor", () => {
       sourceMessageId: "user-1",
     }] }));
 
-    await assert.rejects(extractor.extract(confirmationInput), /must cite the target user message/);
+    const [candidate] = await extractor.extract(confirmationInput);
+
+    assert.equal(candidate?.sourceMessageId, "user-1");
   });
 
-  it("rejects an assistant message as the target", async () => {
+  it("rejects missing targets, and targets that are not user messages in the input", async () => {
     const extractor = extractorReturning(emptyFacts);
+    const messages = confirmationInput.messages;
 
+    await assert.rejects(extractor.extract({ messages, targets: [] }), /at least one target/);
+    await assert.rejects(extractor.extract({ messages, targets: [{ id: "assistant-1" }] }), /target must be a user message/);
+    await assert.rejects(extractor.extract({ messages, targets: [{ id: "missing" }] }), /target must be a user message/);
     await assert.rejects(
-      extractor.extract({ context: [], target: { id: "assistant-1", role: "assistant", content: "Hi." } }),
-      /target must be a user message/,
+      extractor.extract({ messages, targets: [{ id: "user-2" }, { id: "user-2" }] }),
+      /Duplicate target/,
     );
   });
 
   it("returns no candidates when nothing is worth remembering", async () => {
     const extractor = extractorReturning(emptyFacts);
 
-    assert.deepEqual(await extractor.extract({
-      context: [],
-      target: { id: "user-1", role: "user", content: "Give me a fun fact today." },
-    }), []);
+    assert.deepEqual(await extractor.extract(single("user-1", "Give me a fun fact today.")), []);
   });
 
   it("rejects malformed JSON, unknown categories or kinds, and out-of-range durability", async () => {
-    const input: ExtractionInput = {
-      context: [],
-      target: { id: "user-1", role: "user", content: "I live in Pune." },
-    };
+    const input = single("user-1", "I live in Pune.");
     const base = {
       content: "The user lives in Pune.",
       category: "profile",

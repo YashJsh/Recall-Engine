@@ -132,7 +132,7 @@ describe("ConversationTurnMemoryService", () => {
     const automaticMemory = new AutomaticSemanticMemoryService({
       async extract(input) {
         extractionInputs.push(input);
-        return [{ ...currentFact, sourceMessageId: input.target.id }];
+        return [{ ...currentFact, sourceMessageId: input.targets[0]?.id ?? "" }];
       },
     }, semanticMemoryStore);
     const service = new ConversationTurnMemoryService(
@@ -175,17 +175,14 @@ describe("ConversationTurnMemoryService", () => {
       if (completed.semanticMemory.status !== "success") assert.fail("Expected extraction to succeed");
       assert.equal(completed.semanticMemory.result.saved.length, 1);
       assert.equal(completed.semanticMemory.result.saved[0]?.sourceMessageId, prepared.userMessage.id);
-      assert.deepEqual(
-        { id: extractionInputs[0]?.target.id, role: extractionInputs[0]?.target.role, content: extractionInputs[0]?.target.content },
-        { id: prepared.userMessage.id, role: "user", content: "Which vector database do I prefer?" },
-      );
-      assert.deepEqual(extractionInputs[0]?.context.map(({ id, role, content }) => ({ id, role, content })), [
+      assert.deepEqual(extractionInputs[0]?.targets.map(({ id }) => id), [prepared.userMessage.id]);
+      assert.deepEqual(extractionInputs[0]?.messages.map(({ id, role, content }) => ({ id, role, content })), [
         { id: priorUser.id, role: "user", content: "I prefer Qdrant for semantic memory." },
         { id: priorAssistant.id, role: "assistant", content: "I'll use Qdrant for semantic memory." },
+        { id: prepared.userMessage.id, role: "user", content: "Which vector database do I prefer?" },
       ]);
       assert.equal(
-        [...(extractionInputs[0]?.context ?? []), extractionInputs[0]?.target]
-          .some((message) => message?.content === hostModelResponse),
+        (extractionInputs[0]?.messages ?? []).some((message) => message.content === hostModelResponse),
         false,
         "the generated assistant answer is not evidence for this turn's facts",
       );
@@ -217,8 +214,11 @@ describe("ConversationTurnMemoryService", () => {
       const prepared = await service.prepareTurn(owner.scope, conversation.id, "System.", "I'm vegetarian.");
       await service.completeTurn(owner.scope, prepared, "Noted.");
 
-      assert.equal(inputs[0]?.target.id, prepared.userMessage.id);
-      assert.deepEqual(inputs[0]?.context.map(({ id }) => id), earlier.slice(-4).map(({ id }) => id));
+      assert.deepEqual(inputs[0]?.targets.map(({ id }) => id), [prepared.userMessage.id]);
+      assert.deepEqual(
+        inputs[0]?.messages.map(({ id }) => id),
+        [...earlier.slice(-4).map(({ id }) => id), prepared.userMessage.id],
+      );
     } finally {
       await prisma.tenant.delete({ where: { id: owner.tenantId } });
     }

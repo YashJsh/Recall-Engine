@@ -174,8 +174,11 @@ describe("AutomaticSemanticMemoryService", () => {
     try {
       await service.extractAndSave(owner.scope, owner.conversationId, messages);
 
-      assert.equal(received?.target.id, owner.sourceMessageId);
-      assert.deepEqual(received?.context.map(({ id }) => id), ["message-2", "message-3", "message-4", "message-5"]);
+      assert.deepEqual(received?.targets, [{ id: owner.sourceMessageId }]);
+      assert.deepEqual(
+        received?.messages.map(({ id }) => id),
+        ["message-2", "message-3", "message-4", "message-5", owner.sourceMessageId],
+      );
       assert.equal(received?.currentDate?.toISOString(), "2026-11-25T10:00:00.000Z");
       await assert.rejects(
         service.extractAndSave(owner.scope, owner.conversationId, messages.slice(0, -1).concat({

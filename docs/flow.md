@@ -84,7 +84,8 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
 1. **Save the assistant message** to Postgres (`Transcript.appendAssistantReplyAfter`).
 2. **Extract** (`GroqSemanticFactExtractor`, `src/extraction/extractor.ts`; routing in `AutomaticSemanticMemoryService.extractAndSave`, `src/extraction/extraction-service.ts`):
    - Send the newest user message as the target, plus up to 4 earlier messages as context and today's date, to the Groq LLM.
-   - It returns `{content, category, kind, durability, occurredAt, sourceMessageId}` for each candidate.
+   - Pending extraction (`PendingExtractions`, `src/extraction/pending-extractions.ts`) uses the same path but sends up to 20 pending user messages from one conversation as targets in one call. Each target carries the date it was written. Context comes from the stored transcript: up to 4 messages before the first target, plus the messages between targets.
+   - It returns `{content, category, kind, durability, occurredAt, sourceMessageId}` for each candidate. A candidate whose `sourceMessageId` is not one of the targets is skipped (`unsupported_source`).
    - Routing:
      - `kind = fact` with durability ≥ 0.7 goes on to the steps below (semantic memory).
      - `kind = event` with durability ≥ 0.3 is saved as an **event episode** (`EpisodicMemory.saveEvent`). Events skip the comparator. The same event text from the same user message is skipped (`duplicate_episode`), so retries are safe; mentioned again in another message, it is saved again.

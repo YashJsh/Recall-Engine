@@ -281,8 +281,8 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
       async processPendingExtractions(scope): Promise<RecallPendingExtractionResult> {
         const result = await dependencies.pendingExtractions.process(scope);
         return {
-          processed: result.processed.map(({ messageId, conversationId, result: extraction }) => ({
-            messageId,
+          processed: result.processed.map(({ messageIds, conversationId, result: extraction }) => ({
+            messageIds,
             conversationId,
             result: toPublicAutomaticResult(extraction),
           })),

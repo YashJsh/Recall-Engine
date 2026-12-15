@@ -41,7 +41,7 @@ Saving the recent messages of a conversation whose model runs elsewhere (e.g. an
 _Avoid_: Import, upload
 
 **Pending extraction**:
-A user message saved without a model call (by a sync turn, or `appendMessages` directly) whose facts and events haven't been extracted yet, and the later pass that extracts it: in the background after each sync turn, and on startup for messages an earlier process left behind. It follows the same rules as a conversation turn. A message stops being pending only after its memories are saved, so nothing is lost if the process exits mid-way.
+A user message saved without a model call (by a sync turn, or `appendMessages` directly) whose facts and events haven't been extracted yet, and the later pass that extracts it: in the background after each sync turn, and on startup for messages an earlier process left behind. It follows the same rules as a conversation turn, except that up to 20 pending messages from one conversation are extracted in one model call, and each memory cites its own message. A message stops being pending only after its memories are saved, so nothing is lost if the process exits mid-way.
 _Avoid_: Queue, job
 
 **Memory scope**:

@@ -25,11 +25,13 @@ const extractions: BackgroundExtraction[] = [];
 const extractionScript = new Map<string, Array<{ content: string; category: RecallSemanticMemoryCategory }>>();
 let extractionGate: Promise<void> | undefined;
 const scriptedExtractor: RecallSemanticFactExtractor = {
-  async extract({ target }) {
+  async extract({ messages, targets }) {
     await extractionGate;
-    return (extractionScript.get(target.content) ?? []).map((fact) => ({
-      ...fact, kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: target.id,
-    }));
+    const targetIds = new Set(targets.map((target) => target.id));
+    return messages.filter((message) => targetIds.has(message.id)).flatMap((target) =>
+      (extractionScript.get(target.content) ?? []).map((fact) => ({
+        ...fact, kind: "fact" as const, durability: 0.9, occurredAt: null, sourceMessageId: target.id,
+      })));
   },
 };
 
