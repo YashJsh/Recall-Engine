@@ -18,14 +18,15 @@ export interface ProcessedPendingExtraction {
 }
 
 export interface FailedPendingExtraction {
-  messageId: string;
+  /** The batch's messages; they stay pending. */
+  messageIds: string[];
   conversationId: string;
   error: string;
 }
 
 export interface PendingExtractionResult {
   processed: ProcessedPendingExtraction[];
-  /** Still pending: the next run retries them. */
+  /** One entry per failed batch. Still pending: the next run retries them. */
   failed: FailedPendingExtraction[];
 }
 
@@ -73,10 +74,9 @@ export class PendingExtractions {
           for (const messageId of messageIds) await this.transcript.markExtracted(scope, messageId);
           processed.push({ messageIds, conversationId, result });
         } catch (error) {
-          const reason = error instanceof Error ? error.message : String(error);
+          failed.push({ messageIds, conversationId, error: error instanceof Error ? error.message : String(error) });
           for (const messageId of messageIds) {
             passedOver.push(messageId);
-            failed.push({ messageId, conversationId, error: reason });
             await this.transcript.releaseExtractionClaim(scope, messageId).catch(() => undefined);
           }
         }

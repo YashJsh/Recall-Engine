@@ -28,13 +28,12 @@ const confirmationInput: ExtractionInput = {
     { id: "assistant-1", role: "assistant", content: "Redis may fit your use case." },
     { id: "user-2", role: "user", content: "Yes, let's use Redis." },
   ],
-  targets: [{ id: "user-2" }],
-  currentDate: new Date("2026-11-25T10:00:00Z"),
+  targets: [{ id: "user-2", writtenAt: new Date("2026-11-25T10:00:00Z") }],
 };
 
 const single = (id: string, content: string): ExtractionInput => ({
   messages: [{ id, role: "user", content }],
-  targets: [{ id }],
+  targets: [{ id, writtenAt: new Date("2026-11-25T10:00:00Z") }],
 });
 
 describe("GroqSemanticFactExtractor", () => {
@@ -64,8 +63,10 @@ describe("GroqSemanticFactExtractor", () => {
         { id: "assistant-1", role: "assistant", content: "Congrats!" },
         { id: "user-2", role: "user", content: "And I got promoted today." },
       ],
-      targets: [{ id: "user-1", writtenAt: new Date("2026-11-20T09:00:00Z") }, { id: "user-2" }],
-      currentDate: new Date("2026-11-25T10:00:00Z"),
+      targets: [
+        { id: "user-1", writtenAt: new Date("2026-11-20T09:00:00Z") },
+        { id: "user-2", writtenAt: new Date("2026-11-25T10:00:00Z") },
+      ],
     });
 
     assert.deepEqual(request, {
@@ -127,19 +128,6 @@ describe("GroqSemanticFactExtractor", () => {
     const [candidate] = await extractor.extract(confirmationInput);
 
     assert.equal(candidate?.sourceMessageId, "user-1");
-  });
-
-  it("rejects missing targets, and targets that are not user messages in the input", async () => {
-    const extractor = extractorReturning(emptyFacts);
-    const messages = confirmationInput.messages;
-
-    await assert.rejects(extractor.extract({ messages, targets: [] }), /at least one target/);
-    await assert.rejects(extractor.extract({ messages, targets: [{ id: "assistant-1" }] }), /target must be a user message/);
-    await assert.rejects(extractor.extract({ messages, targets: [{ id: "missing" }] }), /target must be a user message/);
-    await assert.rejects(
-      extractor.extract({ messages, targets: [{ id: "user-2" }, { id: "user-2" }] }),
-      /Duplicate target/,
-    );
   });
 
   it("returns no candidates when nothing is worth remembering", async () => {

@@ -56,16 +56,16 @@ type ScriptedCandidate = {
  */
 function scriptedExtractor(script: Record<string, ScriptedCandidate[]>) {
   const calls: Array<{ context: string[]; targets: string[] }> = [];
-  const currentDates: Array<Date | undefined> = [];
+  const currentDates: Date[] = [];
   const extractor: RecallSemanticFactExtractor = {
-    async extract({ messages, targets, currentDate }) {
+    async extract({ messages, targets }) {
       const targetIds = new Set(targets.map((target) => target.id));
       const targetMessages = messages.filter((message) => targetIds.has(message.id));
       calls.push({
         context: messages.filter((message) => !targetIds.has(message.id)).map((message) => message.content),
         targets: targetMessages.map((message) => message.content),
       });
-      currentDates.push(...targets.map((target) => target.writtenAt ?? currentDate));
+      currentDates.push(...targets.map((target) => target.writtenAt));
       return targetMessages.flatMap((target) => (script[target.content] ?? []).map((candidate) => ({
         content: candidate.content,
         category: candidate.category,
@@ -684,6 +684,41 @@ describe("Recall Engine public API", () => {
       assert.deepEqual(calls[1]?.context, ["Pending message 17", "Pending message 18", "Pending message 19", "Pending message 20"]);
       assert.deepEqual(run.processed.map((p) => p.messageIds.length), [20, 5]);
       assert.deepEqual(run.failed, []);
+    } finally {
+      await engine.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
+
+  it("reports a failed batch once, with all its messages left pending for the next run", async () => {
+    let failing = true;
+    const extractor: RecallSemanticFactExtractor = {
+      async extract() {
+        if (failing) throw new Error("Groq unavailable");
+        return [];
+      },
+    };
+    const engine = await connectRecallEngine({ semanticFactExtractor: extractor });
+    const tenant = `pending-batch-failure-test-${randomUUID()}`;
+    try {
+      const scope = await engine.identities.ensureScope({ tenant, userExternalId: "alice", sessionExternalId: "s1" });
+      const userScope = { tenantId: scope.tenantId, userId: scope.userId };
+      const conversation = await engine.conversations.create(scope);
+      const { appended } = await engine.conversations.appendMessages(scope, conversation.id, [
+        { role: "user", content: "I'm learning Rust." },
+        { role: "user", content: "I live in Pune." },
+      ]);
+      const ids = appended.map((m) => m.id);
+
+      const failedRun = await engine.semanticMemory.processPendingExtractions(userScope);
+      failing = false;
+      const retry = await engine.semanticMemory.processPendingExtractions(userScope);
+
+      assert.deepEqual(failedRun, {
+        processed: [],
+        failed: [{ messageIds: ids, conversationId: conversation.id, error: "Groq unavailable" }],
+      });
+      assert.deepEqual(retry.processed.map((p) => p.messageIds), [ids]);
     } finally {
       await engine.close();
       await prisma.tenant.deleteMany({ where: { externalId: tenant } });

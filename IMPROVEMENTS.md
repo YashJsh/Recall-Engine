@@ -149,7 +149,13 @@ The extractor was built and tuned for one target message per call. With several 
 
 ### Evaluation
 
-Run the same conversations through single-target and multi-target extraction. Compare which facts were found, whether each cites the right source, and the Groq cost. Set or adjust the batch-size cap from those results.
+Run the same conversations through single-target and multi-target extraction. Compare which facts were found, whether each cites the right source, and the Groq cost. Set or adjust the batch-size cap (`EXTRACTION_BATCH_LIMIT`) from those results.
+
+Known gaps left for this evaluation:
+
+- **Citations to the wrong target.** The code checks only that a candidate cites *some* target in the batch, not the right one. A true fact can be saved pointing at the wrong message. Count how often this happens. If it's frequent, add a guard such as asking the model for a short exact quote from the source and checking it's really in the cited message.
+- **No size limit on context.** A batch sends every message between its first and last target. Long assistant replies or big gaps can make the prompt too large. The batch then fails, stays pending, and fails again on every run. If the eval or real use shows this, cut long context messages and close a batch early once a text budget is reached.
+- **Batches smaller than they could be.** Pending messages are read 50 at a time across all conversations and grouped only within that read. Interleaved backlogs (e.g. startup catch-up after several sessions died) give more, smaller batches than needed. Reading one conversation at a time would fill batches to the cap.
 
 ## 12. MCP tools left out of v1
 

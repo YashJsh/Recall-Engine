@@ -53,17 +53,15 @@ export interface AutomaticSemanticMemoryOptions {
   episodes?: EventEpisodeWriter;
   /** Minimum durability (0–1) for an event to become an episode. Defaults to 0.3. */
   eventDurabilityThreshold?: number;
-  /** Clock used to give the extractor the current date. */
+  /** Clock giving the default target's written date. */
   now?: () => Date;
 }
 export interface ExtractAndSaveOptions {
   /**
-   * User messages in `messages` to extract from, in one model call. Defaults to the last message.
-   * Messages after the last target are ignored.
+   * User messages in `messages` to extract from, in one model call. Defaults to the last message,
+   * written now. Messages after the last target are ignored.
    */
   targets?: ExtractionTarget[];
-  /** The date relative dates resolve against for targets without `writtenAt`. Defaults to now. */
-  currentDate?: Date;
 }
 
 const CONFIRMATION_ONLY_PATTERN = /^(?:the\s+)?user\s+(?:agrees?|agreed|confirms?|confirmed|says?\s+yes|said\s+yes)\b/i;
@@ -105,18 +103,19 @@ export class AutomaticSemanticMemoryService {
     messages: ExtractionMessage[],
     options: ExtractAndSaveOptions = {},
   ): Promise<AutomaticSemanticMemoryResult> {
-    const targets = options.targets ?? defaultTargets(messages);
+    const targets = options.targets ?? [{ id: messages.at(-1)?.id ?? "", writtenAt: this.now() }];
     const targetIds = new Set(targets.map(({ id }) => id));
     const indexes = messages.flatMap((message, index) => targetIds.has(message.id) ? [index] : []);
-    if (targets.length === 0 || indexes.length !== targetIds.size || indexes.some((index) => messages[index]?.role !== "user")) {
-      throw new Error("Every extraction target must be a user message in the supplied messages");
-    }
-    const first = indexes[0] as number;
-    const last = indexes.at(-1) as number;
+    const valid = targets.length > 0
+      && targetIds.size === targets.length
+      && indexes.length === targets.length
+      && indexes.every((index) => messages[index]?.role === "user");
+    if (!valid) throw new Error("Every extraction target must be a distinct user message in the supplied messages");
+    const first = indexes[0]!;
+    const last = indexes.at(-1)!;
     const extracted = await this.extractor.extract({
       messages: [...messages.slice(Math.max(0, first - EXTRACTION_CONTEXT_LIMIT), first), ...messages.slice(first, last + 1)],
       targets,
-      currentDate: options.currentDate ?? this.now(),
     });
     const saved: SemanticMemoryRecord[] = [];
     const savedEpisodes: EpisodeRecord[] = [];
@@ -198,14 +197,6 @@ export class AutomaticSemanticMemoryService {
 
     return { extracted, saved, savedEpisodes, skipped, supersededMemoryIds };
   }
-}
-
-function defaultTargets(messages: ExtractionMessage[]): ExtractionTarget[] {
-  const newest = messages.at(-1);
-  if (!newest || newest.role !== "user") {
-    throw new Error("The last extraction message must be the newest user message");
-  }
-  return [{ id: newest.id }];
 }
 
 function validThreshold(value: number, name: string): number {

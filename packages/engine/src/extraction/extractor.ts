@@ -30,17 +30,17 @@ Classify every candidate:
   - 0.0 to 0.1, trivial or routine events: meals, coffee, commuting, traffic, weather, chores, a routine workout or run.
   One-off requests, today-only details, and current-task statements score below 0.3.
 
-In the examples below, "Target" is one target message and "currentDate" is its date.
+In the examples below, "Target" is one target message and "written on" is its date.
 
 Skip entirely (return no candidate) for greetings, questions, reactions to the assistant's answer ("thanks, that's great"), and speculation.
 
 Examples:
 - Target: "Give me a fun fact today." -> kind "request", durability 0.05. Not a fact about the user.
 - Target: "Explain how closures work." -> return nothing (a question/request with no information about the user).
-- Target: "I won first prize in a 15km marathon yesterday." with currentDate 2026-11-25 -> "The user won first prize in a 15km marathon on 2026-11-24.", kind "event", occurredAt "2026-11-24", durability 0.4.
+- Target: "I won first prize in a 15km marathon yesterday." written on 2026-11-25 -> "The user won first prize in a 15km marathon on 2026-11-24.", kind "event", occurredAt "2026-11-24", durability 0.4.
 - Target: "I had coffee this morning." -> kind "event", durability 0.05 (trivial).
-- Target: "I had my biggest payout today. I earned 10k dollars in one month." with currentDate 2026-11-26 -> "The user earned their biggest payout so far, $10,000 in one month, on 2026-11-26.", kind "event", occurredAt "2026-11-26", durability 0.8 (major financial milestone).
-- Target: "I had a bad accident and broke my leg, now I'm bedridden for 2 months." with currentDate 2026-11-26 -> "The user broke their leg in an accident on or before 2026-11-26 and expects to be bedridden for about two months.", kind "event", occurredAt "2026-11-26", durability 0.9 (major injury that affects the coming months).
+- Target: "I had my biggest payout today. I earned 10k dollars in one month." written on 2026-11-26 -> "The user earned their biggest payout so far, $10,000 in one month, on 2026-11-26.", kind "event", occurredAt "2026-11-26", durability 0.8 (major financial milestone).
+- Target: "I had a bad accident and broke my leg, now I'm bedridden for 2 months." written on 2026-11-26 -> "The user broke their leg in an accident on or before 2026-11-26 and expects to be bedridden for about two months.", kind "event", occurredAt "2026-11-26", durability 0.9 (major injury that affects the coming months).
 - Target: "I got promoted to senior engineer last Friday." -> kind "event", durability 0.85 (career milestone).
 - Target: "Remember this URL for my current task: https://example.com/a" -> kind "task", durability 0.1.
 - Target: "I want to eat pizza tonight." -> kind "request" or "task", durability 0.05.
@@ -61,16 +61,17 @@ export interface ExtractionInput {
    * targets are evidence; the rest is reference context for resolving what a target refers to.
    */
   messages: ExtractionMessage[];
-  /** The user messages in `messages` to extract from, in order. Candidates may cite only these. */
+  /**
+   * The user messages in `messages` to extract from, in order. Candidates may cite only these.
+   * The caller (AutomaticSemanticMemoryService) checks that each is a user message in `messages`.
+   */
   targets: ExtractionTarget[];
-  /** Fallback date for targets without `writtenAt`. Defaults to now. */
-  currentDate?: Date;
 }
 
 export interface ExtractionTarget {
   id: string;
   /** When the message was written; its relative dates ("yesterday") resolve against this. */
-  writtenAt?: Date;
+  writtenAt: Date;
 }
 
 export interface ExtractionMessage {
@@ -123,22 +124,13 @@ export class GroqSemanticFactExtractor {
 
   async extract(input: ExtractionInput): Promise<SemanticFactCandidate[]> {
     const { messages, targets } = input;
-    if (targets.length === 0) throw new Error("Extraction requires at least one target");
     const ids = new Set<string>();
     for (const message of messages) {
       if (!message.id.trim() || !message.content.trim()) throw new Error("Messages require non-empty IDs and content");
       if (ids.has(message.id)) throw new Error(`Duplicate message ID: ${message.id}`);
       ids.add(message.id);
     }
-    const fallbackDate = input.currentDate ?? new Date();
-    const targetDates = new Map<string, Date>();
-    for (const target of targets) {
-      if (targetDates.has(target.id)) throw new Error(`Duplicate target: ${target.id}`);
-      if (messages.find((message) => message.id === target.id)?.role !== "user") {
-        throw new Error(`The extraction target must be a user message in the input: ${target.id}`);
-      }
-      targetDates.set(target.id, target.writtenAt ?? fallbackDate);
-    }
+    const targetDates = new Map(targets.map(({ id, writtenAt }) => [id, writtenAt]));
     const requestMessages = messages.map((message) => {
       const { id, role, content } = message;
       const writtenAt = targetDates.get(id);

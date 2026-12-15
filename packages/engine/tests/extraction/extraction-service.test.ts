@@ -155,7 +155,7 @@ describe("AutomaticSemanticMemoryService", () => {
     }
   });
 
-  it("gives the extractor the newest user message as target, at most 4 earlier messages, and the current date", async () => {
+  it("by default gives the extractor the newest user message as target, written now, with at most 4 earlier messages", async () => {
     const owner = await createOwner();
     const messages: ExtractionMessage[] = Array.from({ length: 6 }, (_, index) => ({
       id: `message-${index}`,
@@ -174,21 +174,39 @@ describe("AutomaticSemanticMemoryService", () => {
     try {
       await service.extractAndSave(owner.scope, owner.conversationId, messages);
 
-      assert.deepEqual(received?.targets, [{ id: owner.sourceMessageId }]);
+      assert.deepEqual(received?.targets, [{ id: owner.sourceMessageId, writtenAt: new Date("2026-11-25T10:00:00Z") }]);
       assert.deepEqual(
         received?.messages.map(({ id }) => id),
         ["message-2", "message-3", "message-4", "message-5", owner.sourceMessageId],
       );
-      assert.equal(received?.currentDate?.toISOString(), "2026-11-25T10:00:00.000Z");
       await assert.rejects(
         service.extractAndSave(owner.scope, owner.conversationId, messages.slice(0, -1).concat({
           id: "assistant-last", role: "assistant", content: "Done.",
         })),
-        /newest user message/,
+        /must be a distinct user message/,
       );
     } finally {
       await prisma.tenant.delete({ where: { id: owner.tenantId } });
     }
+  });
+
+  it("rejects missing, duplicate, unknown, or non-user targets before calling the extractor", async () => {
+    let calls = 0;
+    const service = new AutomaticSemanticMemoryService({ extract: async () => { calls += 1; return []; } }, semanticMemory);
+    const messages: ExtractionMessage[] = [
+      { id: "user-1", role: "user", content: "Which should I use?" },
+      { id: "assistant-1", role: "assistant", content: "Redis." },
+    ];
+    const writtenAt = new Date("2026-11-25T10:00:00Z");
+    const scope = { tenantId: "unused", userId: "unused" };
+
+    for (const targets of [[], [{ id: "assistant-1", writtenAt }], [{ id: "missing", writtenAt }], [
+      { id: "user-1", writtenAt }, { id: "user-1", writtenAt },
+    ]]) {
+      await assert.rejects(service.extractAndSave(scope, "conversation", messages, { targets }), /must be a distinct user message/);
+    }
+    await assert.rejects(service.extractAndSave(scope, "conversation", messages), /must be a distinct user message/);
+    assert.equal(calls, 0);
   });
 
   it("rejects a durability threshold outside 0–1", () => {

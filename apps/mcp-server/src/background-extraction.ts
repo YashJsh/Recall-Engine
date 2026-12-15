@@ -53,12 +53,13 @@ export class BackgroundExtraction {
 
   private async runOnce(): Promise<void> {
     const { processed, failed } = await this.engine.semanticMemory.processPendingExtractions(this.scope);
-    const extracted = processed.reduce((count, batch) => count + batch.messageIds.length, 0);
+    const extracted = countMessages(processed);
     if (extracted > 0) {
       this.log(`extracted memories from ${extracted} message${extracted === 1 ? "" : "s"}`);
     }
-    if (failed.length > 0) {
-      this.log(`extraction failed for ${failed.length} message${failed.length === 1 ? "" : "s"}, `
+    const leftPending = countMessages(failed);
+    if (leftPending > 0) {
+      this.log(`extraction failed for ${leftPending} message${leftPending === 1 ? "" : "s"}, `
         + `left pending: ${failed[0]?.error}`);
     }
   }
@@ -73,4 +74,8 @@ export class BackgroundExtraction {
       }
     } while (this.rerun && !this.closed);
   }
+}
+
+function countMessages(batches: Array<{ messageIds: string[] }>): number {
+  return batches.reduce((count, batch) => count + batch.messageIds.length, 0);
 }

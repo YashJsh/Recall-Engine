@@ -309,8 +309,8 @@ export interface RecallExtractionMessage {
 
 export interface RecallExtractionTarget {
   id: string;
-  /** When the message was written; its relative dates resolve against this. */
-  writtenAt?: Date;
+  /** When the message was written; its relative dates ("yesterday") resolve against this. */
+  writtenAt: Date;
 }
 
 /**
@@ -324,8 +324,6 @@ export interface RecallSemanticFactExtractor {
     messages: RecallExtractionMessage[];
     /** The user messages in `messages` to extract from, in order (one or more). */
     targets: RecallExtractionTarget[];
-    /** Fallback for targets without `writtenAt`. */
-    currentDate?: Date;
   }): Promise<RecallSemanticFactCandidate[]>;
 }
 
@@ -344,10 +342,13 @@ export interface RecallSemanticFactComparator {
 }
 
 export interface RecallPendingExtractionResult {
-  /** One entry per batch: up to 20 messages of one conversation, extracted in one model call. */
+  /**
+   * One entry per batch: pending messages of one conversation (at most EXTRACTION_BATCH_LIMIT),
+   * extracted in one model call.
+   */
   processed: Array<{ messageIds: string[]; conversationId: string; result: RecallAutomaticSemanticMemoryResult }>;
-  /** Messages whose extraction failed; they stay pending and the next run retries them. */
-  failed: Array<{ messageId: string; conversationId: string; error: string }>;
+  /** One entry per failed batch; its messages stay pending and the next run retries them. */
+  failed: Array<{ messageIds: string[]; conversationId: string; error: string }>;
 }
 
 export type RecallSemanticMemoryRetrievalOptions = RecallRetrievalOptions;
@@ -439,7 +440,7 @@ export interface RecallEngine {
     /**
      * Extracts the user's pending extractions: user messages saved by `appendMessages`, in any of
      * the user's sessions, not yet extracted. Same rules as `completeTurn`, but a conversation's
-     * pending messages are extracted in batches of up to 20 per model call, each memory citing its
+     * pending messages are extracted in batches (at most EXTRACTION_BATCH_LIMIT per model call), each memory citing its
      * own message. Relative dates resolve against when each message was saved. Each message is
      * claimed first, so overlapping runs never extract it twice. A failed batch stays pending for
      * the next run. With nothing pending it does nothing.
