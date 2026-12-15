@@ -3,6 +3,14 @@ import type { ChatCompletionCreateParamsNonStreaming } from "groq-sdk/resources/
 import { SemanticMemoryCategory, type SemanticMemoryCategory as SemanticMemoryCategoryType } from "../generated/prisma/enums.js";
 
 const DEFAULT_MODEL = "openai/gpt-oss-120b";
+/**
+ * Output budget: the model's hidden reasoning counts against it too, and both grow with the number
+ * of targets (~1.1k tokens for one target, ~2k for ten in our eval). Base + per-target leaves about
+ * 2x headroom; the ceiling bounds a runaway answer.
+ */
+const OUTPUT_TOKENS_BASE = 1000;
+const OUTPUT_TOKENS_PER_TARGET = 300;
+const OUTPUT_TOKENS_MAX = 8192;
 const CATEGORIES = Object.values(SemanticMemoryCategory);
 
 const KINDS = ["fact", "event", "task", "request"] as const;
@@ -96,7 +104,7 @@ interface GroqClient {
   chat: {
     completions: {
       create: (params: ChatCompletionCreateParamsNonStreaming) => Promise<{
-        choices: Array<{ message: { content: string | null } }>;
+        choices: Array<{ message: { content: string | null }; finish_reason?: string | null }>;
       }>;
     };
   };
@@ -148,7 +156,7 @@ export class GroqSemanticFactExtractor {
     const completion = await this.client.chat.completions.create({
       model: this.model,
       temperature: 0.1,
-      max_completion_tokens: 2048,
+      max_completion_tokens: Math.min(OUTPUT_TOKENS_BASE + OUTPUT_TOKENS_PER_TARGET * targets.length, OUTPUT_TOKENS_MAX),
       response_format: {
         type: "json_schema",
         json_schema: {
@@ -185,7 +193,13 @@ export class GroqSemanticFactExtractor {
       ],
     });
 
-    const response = completion.choices[0]?.message?.content;
+    const choice = completion.choices[0];
+    // A cut-off answer can still be valid JSON with only some of the facts. Treating it as complete
+    // would mark every target extracted and lose the rest, so fail and let the caller retry.
+    if (choice?.finish_reason === "length") {
+      throw new Error("Groq extraction was cut off at the output token limit before finishing");
+    }
+    const response = choice?.message?.content;
     if (typeof response !== "string" || !response.trim()) throw new Error("Groq returned an empty extraction response");
     return validateCandidates(response);
   }

@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { GroqSemanticFactExtractor, type ExtractionInput } from "../../src/extraction/extractor.js";
 
-type CreateParams = { messages: Array<{ role: string; content: unknown }> };
+type CreateParams = { messages: Array<{ role: string; content: unknown }>; max_completion_tokens?: number };
 
-function extractorReturning(content: string, capture?: (params: CreateParams) => void) {
+function extractorReturning(
+  content: string,
+  capture?: (params: CreateParams) => void,
+  finishReason: string = "stop",
+) {
   return new GroqSemanticFactExtractor({
     apiKey: "test-key",
     client: {
@@ -12,7 +16,7 @@ function extractorReturning(content: string, capture?: (params: CreateParams) =>
         completions: {
           create: async (params) => {
             capture?.(params as unknown as CreateParams);
-            return { choices: [{ message: { content } }] };
+            return { choices: [{ message: { content }, finish_reason: finishReason }] };
           },
         },
       },
@@ -155,5 +159,31 @@ describe("GroqSemanticFactExtractor", () => {
     await assert.rejects(withFact({ ...base, durability: "high" }).extract(input), /invalid semantic fact candidate/);
     await assert.rejects(withFact({ ...base, occurredAt: "yesterday" }).extract(input), /invalid semantic fact candidate/);
     await assert.rejects(withFact({ ...base, occurredAt: "2026-02-30" }).extract(input), /invalid semantic fact candidate/);
+  });
+
+  it("rejects an answer the model was cut off from finishing, even when its JSON parses", async () => {
+    const partial = JSON.stringify({ facts: [{
+      content: "The user lives in Pune.", category: "profile", kind: "fact", durability: 0.9, occurredAt: "", sourceMessageId: "user-1",
+    }] });
+
+    await assert.rejects(
+      extractorReturning(partial, undefined, "length").extract(single("user-1", "I live in Pune.")),
+      /cut off at the output token limit/,
+    );
+  });
+
+  it("gives the model more output room as the batch grows", async () => {
+    const caps: number[] = [];
+    const extractor = extractorReturning(emptyFacts, (params) => { caps.push(params.max_completion_tokens ?? 0); });
+    const batch = (size: number): ExtractionInput => ({
+      messages: Array.from({ length: size }, (_, i) => ({ id: `user-${i}`, role: "user" as const, content: `Message ${i}` })),
+      targets: Array.from({ length: size }, (_, i) => ({ id: `user-${i}`, writtenAt: new Date("2026-11-25T10:00:00Z") })),
+    });
+
+    await extractor.extract(batch(1));
+    await extractor.extract(batch(10));
+    await extractor.extract(batch(40));
+
+    assert.deepEqual(caps, [1300, 4000, 8192]);
   });
 });
