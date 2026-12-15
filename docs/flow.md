@@ -1,5 +1,7 @@
 # Codebase guide and turn flow
 
+Paths below are relative to `packages/engine/`, the library package of this pnpm workspace.
+
 Start here if you are new to Recall Engine. Read `GLOSSARY.md` first: the folder names below use its terms.
 
 ## Where to start reading
@@ -47,7 +49,7 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
 | add a public option | `src/engine/types.ts` (`RecallEngineOptions`), `src/engine/options.ts` (a top-k + score threshold pair goes through `retrievalSettings`) |
 | change how episodes are deduped | `normalizeMemoryText` in `src/memory-index/memory-scope.ts`, the `Episode` unique key in `prisma/schema.prisma` (new migration) |
 | add a new memory kind | copy the shape of `src/episodic-memory/` and reuse `src/memory-index/` |
-| change the database schema | `prisma/schema.prisma`, then `npm run db:migrate` |
+| change the database schema | `prisma/schema.prisma`, then `pnpm db:migrate` (from the repo root) |
 
 ## Tests
 
@@ -69,7 +71,7 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
 4. **Retrieve episodes** (`EpisodicMemory.retrieve`, `src/episodic-memory/episodic-memory.ts`): the top 3 episodes with similarity ≥ 0.6, from the Qdrant `episodes` collection, then verified in Postgres.
 5. **Build the prompt** (`ConversationPromptBuilder.build`, `src/turn/prompt-builder.ts`): system prompt + retrieved facts + dated episodes + history + the new message.
 
-## Step 2: the host app calls its own LLM (`examples/next-demo/lib/chat-handler.ts`)
+## Step 2: the host app calls its own LLM (`apps/next-demo/lib/chat-handler.ts`, relative to the repo root)
 - The system prompt also includes the **working-memory notes** from Redis.
 - The model may call these tools:
   - `save_temporary_note` writes a note to Redis (30-minute expiry). This is the **only** way anything reaches working memory.
@@ -81,8 +83,9 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
 
 1. **Save the assistant message** to Postgres (`Transcript.appendAssistantReplyAfter`).
 2. **Extract** (`GroqSemanticFactExtractor`, `src/extraction/extractor.ts`; routing in `AutomaticSemanticMemoryService.extractAndSave`, `src/extraction/extraction-service.ts`):
-   - Send the newest user message as the target, plus up to 4 earlier messages as context and today's date, to the Groq LLM.
-   - It returns `{content, category, kind, durability, occurredAt, sourceMessageId}` for each candidate.
+   - Send the newest user message as the target (written now), plus up to 4 earlier messages as context, to the Groq LLM.
+   - Pending extraction (`PendingExtractions`, `src/extraction/pending-extractions.ts`) uses the same path but sends a batch of pending user messages from one conversation (at most `EXTRACTION_BATCH_LIMIT`) as targets in one call. Each target carries the date it was written. Context comes from the stored transcript: up to 4 messages before the first target, plus the messages between targets.
+   - It returns `{content, category, kind, durability, occurredAt, sourceMessageId}` for each candidate. A candidate whose `sourceMessageId` is not one of the targets is skipped (`unsupported_source`).
    - Routing:
      - `kind = fact` with durability ≥ 0.7 goes on to the steps below (semantic memory).
      - `kind = event` with durability ≥ 0.3 is saved as an **event episode** (`EpisodicMemory.saveEvent`). Events skip the comparator. The same event text from the same user message is skipped (`duplicate_episode`), so retries are safe; mentioned again in another message, it is saved again.

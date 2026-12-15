@@ -140,16 +140,18 @@ Requires Node.js, Docker, and a Groq API key.
 
 ```sh
 cp .env.example .env          # set GROQ_API_KEY
-npm install
-npm run db:up && npm run qdrant:up   # PostgreSQL + Qdrant (also run Redis on 127.0.0.1:6379)
-npm run db:generate && npm run db:migrate
-npm run build
+pnpm install
+pnpm db:up && pnpm qdrant:up   # PostgreSQL + Qdrant (also run Redis on 127.0.0.1:6379)
+pnpm db:migrate
+pnpm build                     # builds @recall/engine first, then the apps
 ```
+
+This is a pnpm workspace. One `.env` at the repository root is shared by every package.
 
 ### Use it from your app
 
 ```ts
-import { connectRecallEngine } from "recall-engine";
+import { connectRecallEngine } from "@recall/engine";
 
 const recall = await connectRecallEngine();          // once, at startup
 const scope = { tenantId, userId, sessionId };
@@ -174,14 +176,38 @@ const completed = await recall.conversations.completeTurn({
 await recall.close();                                // on shutdown
 ```
 
-Other operations: `recall.workingMemory.*` (task notes), `recall.semanticMemory.*` (retrieve, getById, saveFact, extractAndSave), and `recall.episodicMemory.*` (retrieve, list).
+Get the `scope` from your own IDs with `recall.identities.ensureScope({ tenant, userExternalId, sessionExternalId })`. It creates the rows on first use and returns the same scope every time after.
+
+Other operations: `recall.conversations.appendMessages` and `saveTurnAndRecall` (save messages and return relevant memories, for clients that run their own model; no extraction, see the MCP section), `recall.workingMemory.*` (task notes), `recall.semanticMemory.*` (retrieve, getById, listProfile, saveFact, extractAndSave, processPendingExtractions), and `recall.episodicMemory.*` (retrieve, list, saveEvent).
+
+### Use it from Claude Code (MCP)
+
+`@recall/mcp-server` gives MCP agents your memory: they sync each turn and search what you've told them. It runs from this repo over stdio. After the quick start (infrastructure up, `pnpm build`), register it once:
+
+```sh
+claude mcp add recall --scope user \
+  -e RECALL_USER=your-name \
+  -- node /absolute/path/to/this/repo/apps/mcp-server/dist/index.js
+```
+
+- `RECALL_TENANT` (default `local`) and `RECALL_USER` (default: your OS username) choose whose memory it uses. Use the same values in every client (Claude Code, Cursor, Claude Desktop) to share one memory.
+- The server reads the repo's root `.env` itself, wherever the client launches it from. Variables set in the client config win.
+- Tools (none takes an identity):
+  - `sync_turn({ messages })`: the agent calls it at the start of every user message with up to 20 recent messages, ending with the user's new one. It saves them to one transcript conversation per MCP session (messages already saved are skipped) and returns memories relevant to the new message. New facts and events are extracted in the background after it returns (pending extraction), so they show up in later turns and sessions.
+  - `recall({ query, limit? })` searches facts and past events.
+  - `list_episodes({ limit? })` lists recent events, newest first.
+- Each session starts already knowing you: the server instructions carry your profile and preference facts (newest first, up to 20 facts / about 500 tokens), read once when the client connects. Facts learned mid-session show up in the next session; `recall` finds them sooner. This only affects MCP sessions, not apps that use the engine directly.
+- Pending extraction also runs once at startup, catching up on messages an earlier session saved but didn't extract (e.g. it was closed mid-way). On shutdown the server waits up to 10 s for a running extraction.
+- Logs go to stderr. If PostgreSQL, Redis, or Qdrant is down, the server exits with a message saying how to start them.
+
+To read the Memory Lab demo's memory, use its identity: `-e RECALL_TENANT=recall-engine-next-demo -e RECALL_USER=recall-engine-next-demo-user`.
 
 ### Run the Memory Lab demo
 
 ```sh
-cd examples/next-demo
-npm install
-set -a && . ../../.env && set +a && npm run dev     # http://127.0.0.1:3000
+pnpm build                  # the demo uses the engine's built output
+cd apps/next-demo
+set -a && . ../../.env && set +a && pnpm dev     # http://127.0.0.1:3000
 ```
 
 Chat on the left. The inspector on the right shows the exact prompt, recalled memories, and what each turn saved or skipped. `/architecture` has an illustrated explainer.
@@ -207,29 +233,34 @@ Set these as environment variables, or pass the matching option to `connectRecal
 ## Project layout
 
 ```
-src/
-  index.ts                         public exports
-  engine/                          connectRecallEngine, public types, option parsing
-  turn/                            prepareTurn / completeTurn lifecycle, prompt building
-  transcript/                      messages, compaction, compaction summaries
-  extraction/                      newest user message → fact/event candidates → routed
-  semantic-memory/                 facts: save, supersede, retrieve, compare
-  episodic-memory/                 episodes: save events, retrieve, list
-  working-memory/                  Redis task notes
-  memory-index/                    vector index, verified retrieval, shared scope/source checks
-  infrastructure/                  PostgreSQL and Redis clients
-  generated/                       Prisma client (generated)
-tests/                             mirrors src/
-examples/next-demo/                Memory Lab (Next.js)
+packages/engine/                   @recall/engine, the library
+  prisma/                          schema and migrations
+  src/
+    index.ts                       public exports
+    engine/                        connectRecallEngine, public types, option parsing
+    turn/                          prepareTurn / completeTurn lifecycle, prompt building
+    transcript/                    messages, compaction, compaction summaries
+    extraction/                    newest user message → fact/event candidates → routed
+    semantic-memory/               facts: save, supersede, retrieve, compare
+    episodic-memory/               episodes: save events, retrieve, list
+    working-memory/                Redis task notes
+    memory-index/                  vector index, verified retrieval, shared scope/source checks
+    infrastructure/                PostgreSQL and Redis clients
+    generated/                     Prisma client (generated)
+  tests/                           mirrors src/
+apps/next-demo/                    @recall/next-demo, Memory Lab (Next.js)
+apps/mcp-server/                   @recall/mcp-server, MCP server for agents (stdio)
+compose.yaml, .env                 shared infrastructure and configuration
 docs/flow.md                       codebase guide + step-by-step turn flow
 ```
 
 ## Testing
 
 ```sh
-npm test                 # working memory (Redis)
-npm run test:episodic    # everything else (PostgreSQL; LLM and vector calls are faked)
-cd examples/next-demo && npm run test:integration
+pnpm test               # working memory (Redis)
+pnpm test:episodic      # everything else (PostgreSQL; LLM and vector calls are faked)
+pnpm test:demo          # demo integration test (run `pnpm build` first)
+pnpm test:mcp           # MCP server: protocol tests (real engine) and stdio startup
 ```
 
 Run the PostgreSQL suite with the demo server stopped: one test counts open database connections.

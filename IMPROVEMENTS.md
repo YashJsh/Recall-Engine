@@ -89,3 +89,81 @@ Consider storing and serving the canonical fact content directly from Qdrant, wh
 ### Evaluation before changing the choice
 
 After the retrieval and recovery flows are implemented, compare both designs for read latency, ownership/status guarantees, supersession behavior, provenance traceability, tenant isolation, backup/restore, and recovery after partial writes. Decide whether the simpler read is worth making the vector database authoritative, and document which system owns fact history if the design changes. Do not remove PostgreSQL's semantic-memory records until this evaluation is complete.
+
+## 7. Automatic memory in Claude Code through hooks
+
+**Status:** Deferred until the MCP server (v1) ships. Decided while designing MCP support.
+
+### Current behavior and risk
+
+MCP servers cannot add context to the prompt on their own. They answer only when the agent calls a tool. In v1, push-like behavior comes from two places: the user's profile placed in the server instructions at startup, and `sync_turn` returning relevant memories. Both still depend on the client honoring instructions and on the agent remembering to call `sync_turn`. An agent that skips the call misses relevant memories, and its messages are never captured.
+
+### Proposed improvement
+
+Ship a Claude Code plugin that uses hooks, so memory works without the agent deciding anything:
+
+- `SessionStart`: inject the user's profile facts.
+- `UserPromptSubmit`: search memory with the user's prompt and inject the results. This matches what `prepareTurn` does for library hosts.
+- Session end (`Stop`/`SessionEnd`): send the new transcript messages to the ingest pipeline.
+
+Hooks must have short timeouts and fail open: if Recall is slow or down, the session continues without memory. Keep the MCP tools for clients without hooks. Supermemory's Claude Code plugin is a reference for this split.
+
+## 8. HTTP API for apps not written in TypeScript
+
+**Status:** Proposed; comes after MCP. Today only TypeScript hosts that import the library can use Recall Engine.
+
+### Proposed improvement
+
+Add `apps/http-server` as another thin adapter over `@recall/engine`, so Python, mobile, or other backends can connect. Mem0, Zep, and Supermemory all offer a REST API as their main integration, with MCP as an extra. Keep the logic for `sync_turn`, `recall`, and the profile in one shared layer used by both the MCP and HTTP adapters, so they cannot drift. Where that shared layer lives (the engine package or a separate package) is still to be decided.
+
+## 9. Remote MCP over Streamable HTTP with authenticated scope
+
+**Status:** Deferred. v1 uses stdio only, with tenant and user fixed by server config (`RECALL_TENANT_ID`, `RECALL_USER_ID`).
+
+### Proposed improvement
+
+Add a Streamable HTTP transport through the transport-agnostic `createRecallMcpServer(engine, scope)` factory. Once one server serves many users, scope must come from authentication (such as an OAuth or API-key token mapped to tenant and user), never from environment variables or tool arguments. Design the auth flow and per-request scope before exposing the server beyond localhost.
+
+Planned identity model:
+
+- **Tenant comes from an API key.** Tenants are provisioned on purpose, and each gets a key. Every request sends `Authorization: Bearer <key>`, and the server resolves the tenant from it. A caller can't claim another tenant without holding that tenant's key.
+- **User comes from the app's trusted backend.** The backend holds the key and passes the user's external ID with each request. Users are created inside the tenant the first time they're seen, the way Mem0 handles `user_id`.
+- **Remote MCP in hosted clients (Claude.ai, ChatGPT)** uses an OAuth login, and the token resolves to the tenant and user.
+- The LLM never supplies an identity, whatever the transport.
+
+## 10. Publish the MCP server to npm
+
+**Status:** Deferred until the tool API settles. In v1, clients run `node <repo>/apps/mcp-server/dist/index.js` against local Docker infrastructure.
+
+### Proposed improvement
+
+Publish `@recall/mcp-server` so clients can launch it with `npx`. This needs stable tool names and schemas, a versioning policy, a documented env and config contract, and clear startup errors when Postgres, Redis, or Qdrant can't be reached.
+
+## 11. Review the quality of batch and multi-target extraction
+
+**Status:** Marked for review. v1 changes the extractor to read several pending user messages in one Groq call, with context loaded from the database.
+
+### Risk to evaluate
+
+The extractor was built and tuned for one target message per call. With several targets, the model may attach a fact to the wrong `sourceMessageId`, miss facts in the middle messages, or merge facts from different messages. Context from the database is only as complete as what the agent ingested, so sparse ingests give thin context.
+
+### Evaluation
+
+Run the same conversations through single-target and multi-target extraction. Compare which facts were found, whether each cites the right source, and the Groq cost. Set or adjust the batch-size cap (`EXTRACTION_BATCH_LIMIT`) from those results.
+
+Known gaps left for this evaluation:
+
+- **Citations to the wrong target.** The code checks only that a candidate cites *some* target in the batch, not the right one. A true fact can be saved pointing at the wrong message. Count how often this happens. If it's frequent, add a guard such as asking the model for a short exact quote from the source and checking it's really in the cited message.
+- **No size limit on context.** A batch sends every message between its first and last target. Long assistant replies or big gaps can make the prompt too large. The batch then fails, stays pending, and fails again on every run. If the eval or real use shows this, cut long context messages and close a batch early once a text budget is reached.
+- **Batches smaller than they could be.** Pending messages are read 50 at a time across all conversations and grouped only within that read. Interleaved backlogs (e.g. startup catch-up after several sessions died) give more, smaller batches than needed. Reading one conversation at a time would fill batches to the cap.
+
+## 12. MCP tools left out of v1
+
+**Status:** Deferred. v1 exposes only `sync_turn`, `recall`, and `list_episodes`.
+
+### Candidates
+
+- Working memory (Redis session items).
+- Conversation browsing, transcript reads, and summary versions.
+- Forget or delete memories. This needs a policy on who may delete, and whether to delete for real or mark as superseded.
+- Transcript dedupe beyond the per-conversation content hash, if agents re-send old messages more often than expected.

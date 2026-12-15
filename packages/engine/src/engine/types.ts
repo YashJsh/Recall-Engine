@@ -1,0 +1,468 @@
+export type RecallMessageRole = "system" | "user" | "assistant" | "tool";
+export type RecallSemanticMemoryCategory = "preference" | "profile" | "project_fact";
+export type RecallSemanticMemoryStatus = "active" | "superseded";
+export type RecallPromptRole = RecallMessageRole;
+
+export interface RecallPromptMessage {
+  role: RecallPromptRole;
+  content: string;
+}
+
+export interface RecallMemoryScope {
+  tenantId: string;
+  userId: string;
+  sessionId: string;
+}
+
+export interface RecallEnsureScopeInput {
+  /** The host application's own ID for the tenant. */
+  tenant: string;
+  /** The host application's own ID for the user, unique within the tenant. */
+  userExternalId: string;
+  /** The host application's own ID for the session, unique within the user. */
+  sessionExternalId: string;
+}
+
+export interface RecallSemanticMemoryScope {
+  tenantId: string;
+  userId: string;
+}
+
+export interface RecallConversation {
+  id: string;
+  title: string | null;
+  startedAt: Date;
+}
+
+/** Episodic memory: a dated record of a specific past event, cited to the user message it came from. */
+export interface RecallEpisode {
+  id: string;
+  content: string;
+  /** Event date. Null when the event has no clear date. */
+  occurredAt: Date | null;
+  sourceConversationId: string;
+  /** The user message the event came from. */
+  sourceMessageId: string;
+  createdAt: Date;
+}
+
+export interface RecallEventEpisodeInput {
+  content: string;
+  /** Event date. Null when the event has no clear date. */
+  occurredAt: Date | null;
+  sourceConversationId: string;
+  /** The user message the event came from. Must belong to the scope's user and conversation. */
+  sourceMessageId: string;
+}
+
+export interface RecallRetrievedEpisode {
+  episodeId: string;
+  content: string;
+  occurredAt: Date | null;
+  sourceConversationId: string;
+  sourceMessageId: string;
+  score: number;
+}
+
+/** Retrieval settings shared by semantic and episodic memory. */
+export interface RecallRetrievalOptions {
+  limit?: number;
+  /** Minimum similarity score (0–1). */
+  scoreThreshold?: number;
+}
+
+export type RecallEpisodeRetrievalOptions = RecallRetrievalOptions;
+
+export interface RecallConversationOverview extends RecallConversation {
+  /** First user message, or null when the conversation has none. */
+  preview: string | null;
+  /** Number of user and assistant messages. */
+  messageCount: number;
+  lastMessageAt: Date | null;
+}
+
+export interface RecallConversationMessage {
+  id: string;
+  tenantId: string;
+  conversationId: string;
+  sequenceNo: number;
+  role: RecallMessageRole;
+  content: string;
+  createdAt: Date;
+}
+
+export interface RecallSyncedMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface RecallAppendMessagesResult {
+  /** Newly saved messages, in input order. */
+  appended: RecallConversationMessage[];
+  /** Input messages already in the conversation; `index` is their position in the input. */
+  skipped: Array<RecallSyncedMessage & { index: number }>;
+}
+
+export interface RecallSaveTurnAndRecallResult extends RecallAppendMessagesResult {
+  /** Semantic memories relevant to the newest user message. */
+  semanticMemories: RecallRetrievedSemanticMemory[];
+  /** Episodes relevant to the newest user message. */
+  episodes: RecallRetrievedEpisode[];
+}
+
+export interface RecallConversationSummary {
+  id: string;
+  conversationId: string;
+  version: number;
+  summaryText: string;
+  throughSequenceNo: number;
+  createdAt: Date;
+}
+
+export interface RecallListMessagesOptions {
+  afterSequenceNo?: number;
+  throughSequenceNo?: number;
+  limit?: number;
+}
+
+export interface RecallWorkingMemoryItem {
+  id: string;
+  content: string;
+  tokenCount: number;
+  priority: number;
+  protected?: boolean;
+}
+
+export interface RecallWorkingMemoryOptions {
+  tokenBudget: number;
+  sessionTtlMs: number;
+  keyPrefix?: string;
+}
+
+export interface RecallContextCompactionResult {
+  messages: RecallPromptMessage[];
+  tokenCount: number;
+  inputTokenBudget: number;
+  compactionPerformed: boolean;
+  targetReached: boolean;
+  summaryBatches: number;
+  summaryVersion?: number;
+  summaryThroughSequenceNo?: number;
+}
+
+export interface RecallPreparedTurn {
+  conversationId: string;
+  userMessage: Pick<RecallConversationMessage, "id" | "sequenceNo" | "role" | "content">;
+  prompt: RecallContextCompactionResult & {
+    semanticMemories: RecallRetrievedSemanticMemory[];
+    episodes: RecallRetrievedEpisode[];
+  };
+}
+
+export type RecallSemanticMemoryOutcome =
+  | { status: "success"; result: RecallAutomaticSemanticMemoryResult }
+  | { status: "failed"; error: string };
+
+export interface RecallCompletedTurn {
+  assistantMessage: RecallConversationMessage;
+  semanticMemory: RecallSemanticMemoryOutcome;
+}
+
+export interface RecallSemanticMemoryFact {
+  id: string;
+  content: string;
+  category: RecallSemanticMemoryCategory;
+  status: RecallSemanticMemoryStatus;
+  sourceConversationId: string;
+  sourceMessageId: string;
+  supersedesMemoryId: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface RecallSemanticMemoryFactInput {
+  content: string;
+  category: RecallSemanticMemoryCategory;
+  sourceConversationId: string;
+  sourceMessageId: string;
+  supersedesMemoryId?: string;
+}
+
+export interface RecallRetrievedSemanticMemory {
+  semanticMemoryId: string;
+  content: string;
+  category: RecallSemanticMemoryCategory;
+  sourceConversationId: string;
+  sourceMessageId: string;
+  score: number;
+}
+
+export type RecallSemanticFactKind = "fact" | "event" | "task" | "request";
+
+export interface RecallSemanticFactCandidate {
+  content: string;
+  category: RecallSemanticMemoryCategory;
+  /** Only "fact" candidates are saved; events and tasks are dropped until their layers exist. */
+  kind: RecallSemanticFactKind;
+  /** 0–1: how likely the statement stays true and useful in later conversations. */
+  durability: number;
+  /** Events only: the date it happened, or null. */
+  occurredAt: Date | null;
+  sourceMessageId: string;
+}
+
+export type RecallSkippedSemanticFactReason =
+  | "unsupported_source"
+  | "confirmation_only"
+  | "invalid_candidate"
+  | "duplicate_in_batch"
+  | "same_as_existing"
+  | "uncertain_comparison"
+  | "not_a_fact"
+  | "low_durability"
+  | "duplicate_episode";
+
+export interface RecallSkippedSemanticFact {
+  candidate: RecallSemanticFactCandidate;
+  reason: RecallSkippedSemanticFactReason;
+}
+
+export interface RecallAutomaticSemanticMemoryResult {
+  extracted: RecallSemanticFactCandidate[];
+  saved: RecallSemanticMemoryFact[];
+  /** Event episodes saved from this turn. */
+  savedEpisodes: RecallEpisode[];
+  skipped: RecallSkippedSemanticFact[];
+  supersededMemoryIds: string[];
+}
+
+export interface PrepareTurnInput {
+  scope: RecallMemoryScope;
+  conversationId: string;
+  systemPrompt: string;
+  userMessage: string;
+  /** Retry prompt preparation using the ID from ConversationPromptPreparationError. */
+  resumeUserMessageId?: string;
+}
+
+export interface CompleteTurnInput {
+  scope: RecallMemoryScope;
+  preparedTurn: RecallPreparedTurn;
+  assistantContent: string;
+}
+
+export interface RecallEngineOptions {
+  /** PostgreSQL connection string. Defaults to DATABASE_URL. */
+  databaseUrl?: string;
+  /** Redis connection string. Defaults to REDIS_URL or the local Redis address. */
+  redisUrl?: string;
+  /** Qdrant address. Defaults to QDRANT_URL or the local Qdrant address. */
+  qdrantUrl?: string;
+  /** Qdrant collection. Defaults to QDRANT_COLLECTION or semantic_memories. */
+  qdrantCollection?: string;
+  /** Input context budget for conversation compaction. Defaults to RECALL_CONTEXT_INPUT_TOKEN_BUDGET or 12000. */
+  contextInputTokenBudget?: number;
+  /** Working-memory token budget. Defaults to RECALL_WORKING_MEMORY_TOKEN_BUDGET or 4000. */
+  workingMemoryTokenBudget?: number;
+  /** Working-memory session TTL. Defaults to RECALL_WORKING_MEMORY_SESSION_TTL_MS or 1800000. */
+  workingMemorySessionTtlMs?: number;
+  /** Max facts recalled into each turn's prompt. Defaults to RECALL_SEMANTIC_MEMORY_TOP_K or 5. */
+  semanticMemoryTopK?: number;
+  /**
+   * Minimum relevance score (cosine similarity, 0–1) for a fact to enter the prompt.
+   * Defaults to RECALL_SEMANTIC_MEMORY_SCORE_THRESHOLD or 0.5.
+   */
+  semanticMemoryScoreThreshold?: number;
+  /**
+   * Minimum durability (0–1) for an extracted fact to be saved.
+   * Defaults to RECALL_SEMANTIC_MEMORY_DURABILITY_THRESHOLD or 0.7.
+   */
+  semanticMemoryDurabilityThreshold?: number;
+  /** Qdrant collection for episodes. Defaults to QDRANT_EPISODE_COLLECTION or episodes. */
+  qdrantEpisodeCollection?: string;
+  /**
+   * Minimum durability (0–1) for an extracted event to be saved as an episode.
+   * Defaults to RECALL_EPISODIC_MEMORY_EVENT_DURABILITY_THRESHOLD or 0.3.
+   */
+  episodicMemoryEventDurabilityThreshold?: number;
+  /** Max episodes recalled into each turn's prompt. Defaults to RECALL_EPISODIC_MEMORY_TOP_K or 3. */
+  episodicMemoryTopK?: number;
+  /**
+   * Minimum relevance score (0–1) for an episode to enter the prompt.
+   * Defaults to RECALL_EPISODIC_MEMORY_SCORE_THRESHOLD or 0.6.
+   */
+  episodicMemoryScoreThreshold?: number;
+  /**
+   * Bring your own model for fact extraction (also used by `completeTurn`). Defaults to the Groq
+   * extractor, configured by GROQ_API_KEY and GROQ_MODEL.
+   */
+  semanticFactExtractor?: RecallSemanticFactExtractor;
+  /** Bring your own model for comparing a new fact with similar saved ones. Defaults to Groq. */
+  semanticFactComparator?: RecallSemanticFactComparator;
+}
+
+export interface RecallExtractionMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface RecallExtractionTarget {
+  id: string;
+  /** When the message was written; its relative dates ("yesterday") resolve against this. */
+  writtenAt: Date;
+}
+
+/**
+ * Turns the target user messages into fact candidates, each citing the target it came from.
+ * Messages that aren't targets are reference context only. Candidates citing anything other than
+ * a target are skipped as `unsupported_source`.
+ */
+export interface RecallSemanticFactExtractor {
+  extract(input: {
+    /** A slice of one conversation, oldest first: the targets plus context around them. */
+    messages: RecallExtractionMessage[];
+    /** The user messages in `messages` to extract from, in order (one or more). */
+    targets: RecallExtractionTarget[];
+  }): Promise<RecallSemanticFactCandidate[]>;
+}
+
+export type RecallSemanticFactComparison =
+  | { action: "same"; existingMemoryId: string }
+  | { action: "new"; existingMemoryId: null }
+  | { action: "update"; existingMemoryId: string }
+  | { action: "uncertain"; existingMemoryId: null };
+
+/** Decides whether a candidate repeats, adds to, or updates one of the similar saved facts. */
+export interface RecallSemanticFactComparator {
+  compare(
+    candidate: { content: string; category: RecallSemanticMemoryCategory },
+    existingFacts: Array<{ id: string; content: string; category: RecallSemanticMemoryCategory }>,
+  ): Promise<RecallSemanticFactComparison>;
+}
+
+export interface RecallPendingExtractionResult {
+  /**
+   * One entry per batch: pending messages of one conversation (at most EXTRACTION_BATCH_LIMIT),
+   * extracted in one model call.
+   */
+  processed: Array<{ messageIds: string[]; conversationId: string; result: RecallAutomaticSemanticMemoryResult }>;
+  /** One entry per failed batch; its messages stay pending and the next run retries them. */
+  failed: Array<{ messageIds: string[]; conversationId: string; error: string }>;
+}
+
+export type RecallSemanticMemoryRetrievalOptions = RecallRetrievalOptions;
+
+export interface RecallEngine {
+  identities: {
+    /**
+     * Finds or creates the tenant, user, and session for these external IDs and returns their
+     * memory scope. The same inputs always return the same scope, including under concurrent calls.
+     */
+    ensureScope(input: RecallEnsureScopeInput): Promise<RecallMemoryScope>;
+  };
+  conversations: {
+    create(scope: RecallMemoryScope, title?: string): Promise<RecallConversation>;
+    /** The scope's conversations, most recent activity first. */
+    list(scope: RecallMemoryScope): Promise<RecallConversationOverview[]>;
+    prepareTurn(input: PrepareTurnInput): Promise<RecallPreparedTurn>;
+    completeTurn(input: CompleteTurnInput): Promise<RecallCompletedTurn>;
+    /**
+     * Saves messages from a client that runs its own model, in order, with no model call. Skips any
+     * message whose role and content already appear in the conversation, so re-sending is harmless.
+     * Known limit: a short reply repeated word for word later ("yes", "thanks") is skipped too.
+     */
+    appendMessages(
+      scope: RecallMemoryScope,
+      conversationId: string,
+      messages: RecallSyncedMessage[],
+    ): Promise<RecallAppendMessagesResult>;
+    /**
+     * Save turn and recall: `appendMessages` (user messages saved as pending extraction), then the
+     * semantic memories and episodes relevant to the newest user message (same retrieval settings
+     * as `prepareTurn`). Makes no model call and does not extract; call `processPendingExtractions`
+     * for that. The last message must be from the user; otherwise it throws and saves nothing.
+     */
+    saveTurnAndRecall(
+      scope: RecallMemoryScope,
+      conversationId: string,
+      messages: RecallSyncedMessage[],
+    ): Promise<RecallSaveTurnAndRecallResult>;
+    listMessages(
+      scope: RecallMemoryScope,
+      conversationId: string,
+      options?: RecallListMessagesOptions,
+    ): Promise<RecallConversationMessage[]>;
+    /** One message by ID, or null when it is missing or outside the scope and conversation. */
+    getMessage(
+      scope: RecallMemoryScope,
+      conversationId: string,
+      messageId: string,
+    ): Promise<RecallConversationMessage | null>;
+    getLatestSummary(
+      scope: RecallMemoryScope,
+      conversationId: string,
+    ): Promise<RecallConversationSummary | null>;
+    listSummaryVersions(
+      scope: RecallMemoryScope,
+      conversationId: string,
+    ): Promise<RecallConversationSummary[]>;
+  };
+  workingMemory: {
+    addItem(scope: RecallMemoryScope, item: RecallWorkingMemoryItem): Promise<{
+      accepted: boolean;
+      evicted: string[];
+      tokenUsage: number;
+    }>;
+    getItems(scope: RecallMemoryScope): Promise<RecallWorkingMemoryItem[]>;
+    getTokenUsage(scope: RecallMemoryScope): Promise<number>;
+    clearSession(scope: RecallMemoryScope): Promise<void>;
+  };
+  semanticMemory: {
+    retrieve(
+      scope: RecallSemanticMemoryScope,
+      queryText: string,
+      options?: RecallSemanticMemoryRetrievalOptions,
+    ): Promise<RecallRetrievedSemanticMemory[]>;
+    getById(scope: RecallSemanticMemoryScope, memoryId: string): Promise<RecallSemanticMemoryFact | null>;
+    /**
+     * The user's active `profile` and `preference` facts, most recent first. `limit` defaults to 20
+     * (max 100). For host-built prompts that should always know who the user is.
+     */
+    listProfile(scope: RecallSemanticMemoryScope, options?: { limit?: number }): Promise<RecallSemanticMemoryFact[]>;
+    saveFact(
+      input: RecallSemanticMemoryFactInput & { scope: RecallSemanticMemoryScope },
+    ): Promise<RecallSemanticMemoryFact>;
+    extractAndSave(
+      scope: RecallSemanticMemoryScope,
+      sourceConversationId: string,
+      messages: Array<{ id: string; role: "user" | "assistant"; content: string }>,
+    ): Promise<RecallAutomaticSemanticMemoryResult>;
+    /**
+     * Extracts the user's pending extractions: user messages saved by `appendMessages`, in any of
+     * the user's sessions, not yet extracted. Same rules as `completeTurn`, but a conversation's
+     * pending messages are extracted in batches (at most EXTRACTION_BATCH_LIMIT per model call), each memory citing its
+     * own message. Relative dates resolve against when each message was saved. Each message is
+     * claimed first, so overlapping runs never extract it twice. A failed batch stays pending for
+     * the next run. With nothing pending it does nothing.
+     */
+    processPendingExtractions(scope: RecallSemanticMemoryScope): Promise<RecallPendingExtractionResult>;
+  };
+  episodicMemory: {
+    retrieve(
+      scope: RecallSemanticMemoryScope,
+      queryText: string,
+      options?: RecallEpisodeRetrievalOptions,
+    ): Promise<RecallRetrievedEpisode[]>;
+    /** The user's episodes, most recent first. */
+    list(scope: RecallSemanticMemoryScope, options?: { limit?: number }): Promise<RecallEpisode[]>;
+    /**
+     * Saves an event episode cited to a user message. Returns null when the same event from the
+     * same message was already saved.
+     */
+    saveEvent(
+      input: RecallEventEpisodeInput & { scope: RecallSemanticMemoryScope },
+    ): Promise<RecallEpisode | null>;
+  };
+  close(): Promise<void>;
+}
