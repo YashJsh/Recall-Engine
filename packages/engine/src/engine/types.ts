@@ -103,7 +103,7 @@ export interface RecallAppendMessagesResult {
   skipped: Array<RecallSyncedMessage & { index: number }>;
 }
 
-export interface RecallSyncTurnResult extends RecallAppendMessagesResult {
+export interface RecallSaveTurnAndRecallResult extends RecallAppendMessagesResult {
   /** Semantic memories relevant to the newest user message. */
   semanticMemories: RecallRetrievedSemanticMemory[];
   /** Episodes relevant to the newest user message. */
@@ -378,15 +378,16 @@ export interface RecallEngine {
       messages: RecallSyncedMessage[],
     ): Promise<RecallAppendMessagesResult>;
     /**
-     * Sync turn: `appendMessages`, then the semantic memories and episodes relevant to the newest
-     * user message (same retrieval settings as `prepareTurn`). The last message must be from the
-     * user; otherwise it throws and saves nothing.
+     * Save turn and recall: `appendMessages` (user messages saved as pending extraction), then the
+     * semantic memories and episodes relevant to the newest user message (same retrieval settings
+     * as `prepareTurn`). Makes no model call and does not extract; call `processPendingExtractions`
+     * for that. The last message must be from the user; otherwise it throws and saves nothing.
      */
-    syncTurn(
+    saveTurnAndRecall(
       scope: RecallMemoryScope,
       conversationId: string,
       messages: RecallSyncedMessage[],
-    ): Promise<RecallSyncTurnResult>;
+    ): Promise<RecallSaveTurnAndRecallResult>;
     listMessages(
       scope: RecallMemoryScope,
       conversationId: string,

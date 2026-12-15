@@ -10,7 +10,7 @@ import {
   type PreparedConversationTurn,
   type SemanticMemoryTurnExtractor,
 } from "../turn/conversation-turn.js";
-import { TurnSync } from "../turn/turn-sync.js";
+import { SaveTurnAndRecall } from "../turn/save-turn-and-recall.js";
 import { PendingExtractions } from "../extraction/pending-extractions.js";
 import {
   Transcript,
@@ -42,7 +42,7 @@ import type {
   RecallConversationOverview,
   RecallAppendMessagesResult,
   RecallPendingExtractionResult,
-  RecallSyncTurnResult,
+  RecallSaveTurnAndRecallResult,
   RecallConversationMessage,
   RecallConversationSummary,
   RecallEngine,
@@ -124,7 +124,7 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
       episodicMemory,
       config.episodeRetrieval,
     );
-    const turnSync = new TurnSync(
+    const saveTurnAndRecall = new SaveTurnAndRecall(
       transcript,
       semanticMemory,
       config.semanticRetrieval,
@@ -138,7 +138,7 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
       identities: new Identities(prisma),
       transcript,
       turnService,
-      turnSync,
+      saveTurnAndRecall,
       workingMemory,
       semanticMemory,
       automaticMemory,
@@ -159,7 +159,7 @@ interface EngineDependencies {
   identities: Identities;
   transcript: Transcript;
   turnService: ConversationTurnMemoryService;
-  turnSync: TurnSync;
+  saveTurnAndRecall: SaveTurnAndRecall;
   workingMemory: RedisWorkingMemory;
   semanticMemory: SemanticMemory;
   automaticMemory: LazyAutomaticSemanticMemoryService;
@@ -214,8 +214,8 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
         const result = await dependencies.transcript.appendMessages(scope, conversationId, messages);
         return { appended: result.appended.map(toPublicMessage), skipped: result.skipped };
       },
-      async syncTurn(scope, conversationId, messages): Promise<RecallSyncTurnResult> {
-        const result = await dependencies.turnSync.sync(scope, conversationId, messages);
+      async saveTurnAndRecall(scope, conversationId, messages): Promise<RecallSaveTurnAndRecallResult> {
+        const result = await dependencies.saveTurnAndRecall.run(scope, conversationId, messages);
         return {
           appended: result.appended.map(toPublicMessage),
           skipped: result.skipped,

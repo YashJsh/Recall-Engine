@@ -5,11 +5,12 @@ import type { ConversationScope, SyncedMessageInput, Transcript } from "../trans
 import type { EpisodeRetriever, SemanticMemoryRetriever } from "./prompt-builder.js";
 
 /**
- * Sync turn: the write path for clients that run their own model (e.g. an MCP agent). Saves the
- * recent messages to the transcript, then returns memories relevant to the newest user message,
- * with the same retrieval settings `prepareTurn` uses. No model call, no extraction.
+ * Save turn and recall: the write path for clients that run their own model (e.g. an MCP agent).
+ * Saves the recent messages to the transcript (user messages as pending extraction), then returns
+ * memories relevant to the newest user message, with the same retrieval settings `prepareTurn`
+ * uses. No model call, no extraction.
  */
-export class TurnSync {
+export class SaveTurnAndRecall {
   constructor(
     private readonly transcript: Transcript,
     private readonly semanticMemoryRetriever: SemanticMemoryRetriever,
@@ -18,7 +19,7 @@ export class TurnSync {
     private readonly episodeRetrievalOptions: EpisodeRetrievalOptions,
   ) {}
 
-  async sync(scope: ConversationScope, conversationId: string, messages: SyncedMessageInput[]) {
+  async run(scope: ConversationScope, conversationId: string, messages: SyncedMessageInput[]) {
     const newestUserMessage = messages.at(-1);
     if (newestUserMessage?.role !== MessageRole.user) {
       throw new Error("the last message must be the user's newest message");

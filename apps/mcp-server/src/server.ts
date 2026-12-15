@@ -127,7 +127,7 @@ export async function createRecallMcpServer(
       },
     },
     ({ messages }) => runTool("sync_turn", log, async () => {
-      const result = await engine.conversations.syncTurn(scope, await sessionConversationId(), messages);
+      const result = await engine.conversations.saveTurnAndRecall(scope, await sessionConversationId(), messages);
       // Not awaited: the agent gets its memories now; extraction saves new ones in the background.
       extraction.start();
       return `${formatSyncSummary(result.appended.length, result.skipped.length)}\n\n`

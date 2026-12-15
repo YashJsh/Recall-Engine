@@ -52,6 +52,6 @@ export type {
   RecallSkippedSemanticFact,
   RecallSkippedSemanticFactReason,
   RecallSyncedMessage,
-  RecallSyncTurnResult,
+  RecallSaveTurnAndRecallResult,
   RecallWorkingMemoryItem,
 } from "./engine/types.js";

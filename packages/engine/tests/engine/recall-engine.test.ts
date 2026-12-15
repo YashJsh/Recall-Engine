@@ -450,12 +450,12 @@ describe("Recall Engine public API", () => {
       });
       const conversation = await engine.conversations.create(scope);
 
-      const food = await engine.conversations.syncTurn(scope, conversation.id, [
+      const food = await engine.conversations.saveTurnAndRecall(scope, conversation.id, [
         { role: "user", content: "Tell me about my dog." },
         { role: "assistant", content: "Happy to. What would you like to know?" },
         { role: "user", content: "Suggest a vegetarian dinner recipe for tonight." },
       ]);
-      const dog = await engine.conversations.syncTurn(scope, conversation.id, [
+      const dog = await engine.conversations.saveTurnAndRecall(scope, conversation.id, [
         { role: "user", content: "When did I adopt my dog Modi?" },
       ]);
 

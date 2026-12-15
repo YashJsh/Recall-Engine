@@ -178,7 +178,7 @@ await recall.close();                                // on shutdown
 
 Get the `scope` from your own IDs with `recall.identities.ensureScope({ tenant, userExternalId, sessionExternalId })`. It creates the rows on first use and returns the same scope every time after.
 
-Other operations: `recall.conversations.appendMessages` and `syncTurn` (for clients that run their own model; see the MCP section), `recall.workingMemory.*` (task notes), `recall.semanticMemory.*` (retrieve, getById, listProfile, saveFact, extractAndSave, processPendingExtractions), and `recall.episodicMemory.*` (retrieve, list, saveEvent).
+Other operations: `recall.conversations.appendMessages` and `saveTurnAndRecall` (save messages and return relevant memories, for clients that run their own model; no extraction, see the MCP section), `recall.workingMemory.*` (task notes), `recall.semanticMemory.*` (retrieve, getById, listProfile, saveFact, extractAndSave, processPendingExtractions), and `recall.episodicMemory.*` (retrieve, list, saveEvent).
 
 ### Use it from Claude Code (MCP)
 
