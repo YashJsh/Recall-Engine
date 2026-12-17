@@ -1,0 +1,22 @@
+{
+  "name": "@recall/evals",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "test": "tsc && node --env-file-if-exists=../../.env --test dist/tests/*.test.js",
+    "dataset:release": "tsc && node dist/src/release-dataset.js",
+    "eval:example": "tsc && node --env-file-if-exists=../../.env dist/src/cli.js example"
+  },
+  "dependencies": {
+    "@recall/engine": "workspace:*",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
+    "typescript": "^5.0.0"
+  }
+}
