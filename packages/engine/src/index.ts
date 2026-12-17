@@ -8,7 +8,7 @@ export {
   ContextBudgetExceededError,
   ContextHistoryTooLargeError,
 } from "./transcript/compaction.js";
-export { ConversationNotFoundError, SummaryCheckpointError } from "./transcript/transcript.js";
+export { ConversationNotFoundError, MessageTimestampError, SummaryCheckpointError } from "./transcript/transcript.js";
 export type {
   CompleteTurnInput,
   PrepareTurnInput,

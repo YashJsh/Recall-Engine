@@ -7,6 +7,7 @@ import {
   connectRecallEngine,
   ConversationPromptPreparationError,
   ConversationTurnOrderError,
+  MessageTimestampError,
   RecallEngineConnectionError,
   type RecallSemanticFactComparator,
   type RecallSemanticFactExtractor,
@@ -426,6 +427,109 @@ describe("Recall Engine public API", () => {
 
       assert.deepEqual(inOther.appended.map((m) => [m.conversationId, m.content]), [[second.id, "Thanks, that's all for now."]]);
       assert.deepEqual(inOther.skipped, []);
+    } finally {
+      await engine.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
+
+  it("dates a replayed message's episode from its historical createdAt", async () => {
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    // Stands in for the model: resolves "yesterday" against the day the target was written.
+    const extractor: RecallSemanticFactExtractor = {
+      async extract({ messages, targets }) {
+        return targets.flatMap(({ id, writtenAt }) => {
+          const content = messages.find((message) => message.id === id)?.content ?? "";
+          if (!content.includes("promoted yesterday")) return [];
+          const day = new Date(writtenAt.toISOString().slice(0, 10));
+          return [{
+            content: "The user got promoted.", category: "profile" as const, kind: "event" as const,
+            durability: 0.9, occurredAt: new Date(day.getTime() - DAY_MS), sourceMessageId: id,
+          }];
+        });
+      },
+    };
+    const engine = await connectRecallEngine({ semanticFactExtractor: extractor });
+    const tenant = `historical-created-at-test-${randomUUID()}`;
+    try {
+      const scope = await engine.identities.ensureScope({ tenant, userExternalId: "alice", sessionExternalId: "s1" });
+      const userScope = { tenantId: scope.tenantId, userId: scope.userId };
+      const conversation = await engine.conversations.create(scope);
+      const writtenAt = new Date("2026-03-10T15:30:00Z");
+
+      const { appended } = await engine.conversations.saveTurnAndRecall(scope, conversation.id, [
+        { role: "user", content: "I got promoted yesterday!", createdAt: writtenAt },
+      ]);
+      const run = await engine.semanticMemory.processPendingExtractions(userScope);
+
+      assert.equal(appended[0]?.createdAt.toISOString(), writtenAt.toISOString());
+      assert.deepEqual(run.failed, []);
+      const episodes = await engine.episodicMemory.list(userScope);
+      assert.deepEqual(
+        episodes.map((e) => [e.content, e.occurredAt?.toISOString()]),
+        [["The user got promoted.", "2026-03-09T00:00:00.000Z"]],
+      );
+    } finally {
+      await engine.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
+
+  it("saves messages without createdAt as now", async () => {
+    const engine = await connectRecallEngine();
+    const tenant = `default-created-at-test-${randomUUID()}`;
+    try {
+      const scope = await engine.identities.ensureScope({ tenant, userExternalId: "alice", sessionExternalId: "s1" });
+      const conversation = await engine.conversations.create(scope);
+      const before = Date.now();
+
+      const { appended } = await engine.conversations.appendMessages(scope, conversation.id, [
+        { role: "user", content: "Hello there." },
+      ]);
+
+      const savedAt = appended[0]!.createdAt.getTime();
+      assert.ok(Math.abs(savedAt - before) < 60_000, `expected about now, got ${appended[0]!.createdAt.toISOString()}`);
+    } finally {
+      await engine.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
+
+  it("rejects out-of-order or future createdAt and saves nothing", async () => {
+    const engine = await connectRecallEngine();
+    const tenant = `invalid-created-at-test-${randomUUID()}`;
+    try {
+      const scope = await engine.identities.ensureScope({ tenant, userExternalId: "alice", sessionExternalId: "s1" });
+      const conversation = await engine.conversations.create(scope);
+      await engine.conversations.appendMessages(scope, conversation.id, [
+        { role: "user", content: "First, on March 10.", createdAt: new Date("2026-03-10T10:00:00Z") },
+      ]);
+
+      // Earlier than the conversation's latest message.
+      await assert.rejects(
+        engine.conversations.appendMessages(scope, conversation.id, [
+          { role: "user", content: "Back on March 9.", createdAt: new Date("2026-03-09T10:00:00Z") },
+        ]),
+        MessageTimestampError,
+      );
+      // Out of order within one call: the valid first message is not saved either.
+      await assert.rejects(
+        engine.conversations.saveTurnAndRecall(scope, conversation.id, [
+          { role: "user", content: "On March 12.", createdAt: new Date("2026-03-12T10:00:00Z") },
+          { role: "user", content: "On March 11.", createdAt: new Date("2026-03-11T10:00:00Z") },
+        ]),
+        MessageTimestampError,
+      );
+      // In the future.
+      await assert.rejects(
+        engine.conversations.appendMessages(scope, conversation.id, [
+          { role: "user", content: "From tomorrow.", createdAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
+        ]),
+        /createdAt is in the future/,
+      );
+
+      const saved = await engine.conversations.listMessages(scope, conversation.id);
+      assert.deepEqual(saved.map((m) => m.content), ["First, on March 10."]);
     } finally {
       await engine.close();
       await prisma.tenant.deleteMany({ where: { externalId: tenant } });

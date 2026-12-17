@@ -94,6 +94,12 @@ export interface RecallConversationMessage {
 export interface RecallSyncedMessage {
   role: "user" | "assistant";
   content: string;
+  /**
+   * When the message was written; defaults to now. Set it to replay a past conversation, so
+   * relative dates ("yesterday") resolve against the day it was written. Must not be in the future
+   * or earlier than the conversation's latest message (`MessageTimestampError`).
+   */
+  createdAt?: Date;
 }
 
 export interface RecallAppendMessagesResult {
@@ -371,6 +377,8 @@ export interface RecallEngine {
      * Saves messages from a client that runs its own model, in order, with no model call. Skips any
      * message whose role and content already appear in the conversation, so re-sending is harmless.
      * Known limit: a short reply repeated word for word later ("yes", "thanks") is skipped too.
+     * Throws `MessageTimestampError` and saves nothing when a saved message's `createdAt` is in the
+     * future or earlier than the message before it.
      */
     appendMessages(
       scope: RecallMemoryScope,

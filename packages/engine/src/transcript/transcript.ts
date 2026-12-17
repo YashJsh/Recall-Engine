@@ -17,6 +17,8 @@ export interface AppendMessageInput {
 export interface SyncedMessageInput {
   role: typeof MessageRole.user | typeof MessageRole.assistant;
   content: string;
+  /** When the message was written. Defaults to now; set it to replay a past conversation. */
+  createdAt?: Date;
 }
 
 /** An input message that was already in the conversation; `index` is its position in the input. */
@@ -59,6 +61,14 @@ export interface SaveSummaryInput {
   throughSequenceNo: number;
 }
 
+/** A message's `createdAt` is invalid, in the future, or earlier than a message before it. */
+export class MessageTimestampError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "MessageTimestampError";
+  }
+}
+
 export class SummaryCheckpointError extends Error {
   constructor() {
     super("The conversation summary checkpoint is stale or beyond the available messages");
@@ -74,6 +84,8 @@ export class ConversationTurnOrderError extends Error {
 }
 
 const DEFAULT_PAGE_SIZE = 50;
+/** How far in the future a `createdAt` may be, to tolerate clock skew between client and server. */
+const CREATED_AT_FUTURE_TOLERANCE_MS = 60_000;
 const MAX_PAGE_SIZE = 200;
 
 /** Durable conversation and exact-message history, scoped to one tenant/user/session. */
@@ -125,6 +137,10 @@ export class Transcript {
    * so clients can safely re-send recent history. Known limit: a short reply repeated word for word
    * later ("yes", "thanks") is skipped too. The conversation row is locked first, so concurrent
    * calls can't both append the same message.
+   *
+   * A message's optional `createdAt` is saved as its time (default now). Appended messages' times
+   * must not go back: not before the conversation's latest message, nor before an earlier appended
+   * message in the call, and none may be in the future. Otherwise it throws and saves nothing.
    */
   async appendMessages(
     scope: ConversationScope,
@@ -138,6 +154,16 @@ export class Transcript {
       }
       if (!message.content.trim()) throw new Error("message.content must not be empty");
     }
+    const now = new Date();
+    messages.forEach(({ createdAt }, index) => {
+      if (createdAt === undefined) return;
+      if (!(createdAt instanceof Date) || Number.isNaN(createdAt.getTime())) {
+        throw new MessageTimestampError(`messages[${index}].createdAt must be a valid Date`);
+      }
+      if (createdAt.getTime() > now.getTime() + CREATED_AT_FUTURE_TOLERANCE_MS) {
+        throw new MessageTimestampError(`messages[${index}].createdAt is in the future`);
+      }
+    });
     if (!isUuid(conversationId)) throw new ConversationNotFoundError();
 
     return this.prisma.$transaction(async (transaction) => {
@@ -159,7 +185,7 @@ export class Transcript {
         select: { role: true, content: true },
       });
       const seen = new Set(existing.map((message) => messageKey(message)));
-      const toAppend: SyncedMessageInput[] = [];
+      const toAppend: Array<SyncedMessageInput & { index: number }> = [];
       const skipped: SkippedMessage[] = [];
       messages.forEach((message, index) => {
         const key = messageKey(message);
@@ -167,10 +193,28 @@ export class Transcript {
           skipped.push({ index, role: message.role, content: message.content });
         } else {
           seen.add(key);
-          toAppend.push({ role: message.role, content: message.content });
+          toAppend.push({ index, role: message.role, content: message.content, createdAt: message.createdAt });
         }
       });
       if (toAppend.length === 0) return { appended: [], skipped };
+
+      if (toAppend.some(({ createdAt }) => createdAt !== undefined)) {
+        const latest = await transaction.conversationMessage.aggregate({
+          where: { tenantId: scope.tenantId, conversationId },
+          _max: { createdAt: true },
+        });
+        let previous = latest._max.createdAt;
+        for (const { index, createdAt } of toAppend) {
+          // A message without createdAt is saved as now, which is never earlier than a past message.
+          const at = createdAt ?? now;
+          if (previous && at < previous) {
+            throw new MessageTimestampError(
+              `messages[${index}].createdAt (${at.toISOString()}) is earlier than the message before it (${previous.toISOString()})`,
+            );
+          }
+          previous = at;
+        }
+      }
 
       await transaction.conversation.update({
         where: { tenantId_id: { tenantId: scope.tenantId, id: conversationId } },
@@ -183,6 +227,7 @@ export class Transcript {
           sequenceNo: conversation.nextSequenceNo + offset + 1,
           role: message.role,
           content: message.content,
+          ...(message.createdAt ? { createdAt: message.createdAt } : {}),
           pendingExtraction: message.role === MessageRole.user,
         })),
       });
