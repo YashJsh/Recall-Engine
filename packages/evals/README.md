@@ -18,7 +18,10 @@ table and the change from the previous result, and writes `results/<date>-<eval>
 - `src/isolation/` every run gets a fresh `eval-<runId>` tenant and the `eval_facts` / `eval_episodes`
   collections, deleted afterwards. Any other tenant or collection is refused.
 - `src/metrics/` precision/recall/F1, Recall@k, MRR, p50/p95: pure functions.
-- `src/evals/` one file per eval, registered in `src/evals/index.ts`.
+- `src/evals/` one file per eval, registered in `src/evals/index.ts`:
+  - `retrieval`: seeds `datasets/retrieval/v1/memories.json` directly, then scores Recall@3/5, MRR and
+    reached-prompt (real top-k and threshold, via `saveTurnAndRecall`) for facts and episodes. One run
+    by default (deterministic). `--sweep` prints a top-k × threshold grid and recommended settings.
 - `datasets/<eval>/v<N>/{dev,heldout}/*.json` hand-written cases (JSON arrays with a unique `id`).
 - `results/` committed result files.
 

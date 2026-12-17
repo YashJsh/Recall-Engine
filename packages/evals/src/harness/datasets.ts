@@ -19,6 +19,8 @@ export interface DatasetCase {
 export interface LoadedDataset<Case extends DatasetCase = DatasetCase> {
   name: string;
   version: string;
+  /** The version folder, for evals that keep shared files (e.g. seed memories) beside the splits. */
+  dir: string;
   /** sha256 of every file in the version folder. */
   hash: string;
   /** True when the version is recorded in hashes.json (and so frozen). */
@@ -72,7 +74,7 @@ export async function loadDataset<Case extends DatasetCase = DatasetCase>(
       cases.push({ ...testCase, split: currentSplit });
     }
   }
-  return { name, version: resolvedVersion, hash, released: recorded !== undefined, cases };
+  return { name, version: resolvedVersion, dir: versionDir, hash, released: recorded !== undefined, cases };
 }
 
 /** Records a version's hash in hashes.json, freezing it. Refuses to re-release a version. */

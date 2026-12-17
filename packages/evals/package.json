@@ -8,7 +8,8 @@
     "check": "tsc --noEmit",
     "test": "tsc && node --env-file-if-exists=../../.env --test dist/tests/*.test.js",
     "dataset:release": "tsc && node dist/src/release-dataset.js",
-    "eval:example": "tsc && node --env-file-if-exists=../../.env dist/src/cli.js example"
+    "eval:example": "tsc && node --env-file-if-exists=../../.env dist/src/cli.js example",
+    "eval:retrieval": "tsc && node --env-file-if-exists=../../.env dist/src/cli.js retrieval"
   },
   "dependencies": {
     "@recall/engine": "workspace:*",

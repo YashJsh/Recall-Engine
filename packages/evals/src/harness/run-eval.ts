@@ -22,6 +22,9 @@ export interface EvalRunContext<Case extends DatasetCase> {
   /** A fresh `eval-<runId>` tenant, empty at the start of the run. */
   scope: RecallMemoryScope;
   cases: Array<Case & { split: Split }>;
+  dataset: { name: string; version: string; dir: string };
+  /** Values of the eval's own CLI flags. */
+  flags: EvalFlagValues;
   /** Present when the eval sets `usesJudge`. */
   judge: Judge | null;
   runIndex: number;
@@ -32,6 +35,16 @@ export interface EvalRunOutput {
   /** Metric values for this run; null where undefined (see metrics conventions). */
   metrics: Record<string, number | null>;
   cases: CaseResult[];
+  /** Eval-specific data saved with the run (e.g. a settings sweep). */
+  extras?: unknown;
+}
+
+export type EvalFlagValues = Record<string, string | boolean | undefined>;
+
+/** A CLI flag an eval accepts on top of --runs and --split. */
+export interface EvalFlag {
+  type: "boolean" | "string";
+  description: string;
 }
 
 /** One eval. Later phases add one of these per file under `src/evals/`. */
@@ -41,7 +54,12 @@ export interface EvalDefinition<Case extends DatasetCase = DatasetCase> {
   dataset: string;
   usesJudge?: boolean;
   engineOptions?: EvalEngineOptions;
+  /** Runs when --runs isn't given. 3 by default; 1 for deterministic evals. */
+  defaultRuns?: number;
+  flags?: Record<string, EvalFlag>;
   run(context: EvalRunContext<Case>): Promise<EvalRunOutput>;
+  /** Extra text the CLI prints after the summary table (e.g. misses, a sweep table). */
+  report?(result: EvalResultFile, flags: EvalFlagValues): string;
 }
 
 export interface RunEvalOptions {
@@ -49,6 +67,7 @@ export interface RunEvalOptions {
   split?: SplitSelection;
   datasetsDir?: string;
   resultsDir?: string;
+  flags?: EvalFlagValues;
   /** Overrides the judge built from EVAL_JUDGE_* (tests pass a fake). */
   judge?: Judge;
   log?: (line: string) => void;
@@ -68,7 +87,7 @@ export async function runEval<Case extends DatasetCase>(
   definition: EvalDefinition<Case>,
   options: RunEvalOptions = {},
 ): Promise<RunEvalOutcome> {
-  const runs = options.runs ?? 3;
+  const runs = options.runs ?? definition.defaultRuns ?? 3;
   if (!Number.isInteger(runs) || runs < 1) throw new Error("runs must be a positive integer");
   const split = options.split ?? "dev";
   const resultsDir = options.resultsDir ?? RESULTS_DIR;
@@ -93,11 +112,16 @@ export async function runEval<Case extends DatasetCase>(
         engine: isolated.engine,
         scope: isolated.scope,
         cases: dataset.cases,
+        dataset: { name: dataset.name, version: dataset.version, dir: dataset.dir },
+        flags: options.flags ?? {},
         judge,
         runIndex,
         runId,
       });
-      runResults.push({ runIndex, runId, tenant, metrics: output.metrics, cases: output.cases });
+      runResults.push({
+        runIndex, runId, tenant, metrics: output.metrics, cases: output.cases,
+        ...(output.extras === undefined ? {} : { extras: output.extras }),
+      });
     } finally {
       await isolated.cleanup();
     }
