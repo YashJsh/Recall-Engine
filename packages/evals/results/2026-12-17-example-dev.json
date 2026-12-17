@@ -1,0 +1,100 @@
+{
+  "eval": "example",
+  "id": "20261217t164647z-7b0803",
+  "createdAt": "2026-12-17T16:46:47.969Z",
+  "gitSha": "fe66bcf6b6b81dc4e8490fe5e3f2b3e6dada6490",
+  "gitDirty": true,
+  "split": "dev",
+  "dataset": {
+    "name": "example",
+    "version": "v1",
+    "hash": "d694bd45934d94a00fc015905e2c4403ba28867f90db712896c6cffa8e1afd70",
+    "released": true
+  },
+  "models": {
+    "judge": null,
+    "extractor": "openai/gpt-oss-120b"
+  },
+  "engineConfig": {
+    "options": {
+      "semanticMemoryTopK": 3,
+      "semanticMemoryScoreThreshold": 0
+    },
+    "env": {}
+  },
+  "metrics": {
+    "mrr": {
+      "mean": 1,
+      "spread": 0,
+      "min": 1,
+      "max": 1,
+      "perRun": [
+        1
+      ]
+    },
+    "recall@3": {
+      "mean": 1,
+      "spread": 0,
+      "min": 1,
+      "max": 1,
+      "perRun": [
+        1
+      ]
+    }
+  },
+  "runs": [
+    {
+      "runIndex": 0,
+      "runId": "20261217t164647z-7b0803-1",
+      "tenant": "eval-20261217t164647z-7b0803-1",
+      "metrics": {
+        "recall@3": 1,
+        "mrr": 1
+      },
+      "cases": [
+        {
+          "id": "dog-name",
+          "split": "dev",
+          "input": {
+            "query": "What is my dog called?"
+          },
+          "expected": "The user's dog is named Biscuit.",
+          "actual": [
+            "The user's dog is named Biscuit.",
+            "The user is allergic to shellfish.",
+            "The user grew up in Lisbon."
+          ],
+          "pass": true
+        },
+        {
+          "id": "allergy",
+          "split": "dev",
+          "input": {
+            "query": "Do I have any food allergies?"
+          },
+          "expected": "The user is allergic to shellfish.",
+          "actual": [
+            "The user is allergic to shellfish.",
+            "The user's dog is named Biscuit.",
+            "The user grew up in Lisbon."
+          ],
+          "pass": true
+        },
+        {
+          "id": "hometown",
+          "split": "dev",
+          "input": {
+            "query": "Where did I grow up?"
+          },
+          "expected": "The user grew up in Lisbon.",
+          "actual": [
+            "The user grew up in Lisbon.",
+            "The user is allergic to shellfish.",
+            "The user's dog is named Biscuit."
+          ],
+          "pass": true
+        }
+      ]
+    }
+  ]
+}

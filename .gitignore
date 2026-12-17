@@ -17,3 +17,4 @@ packages/engine/src/generated/prisma/
 AGENTS.md
 docs/agents/
 docs/api-plan.md
+.judge-cache/

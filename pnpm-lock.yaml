@@ -310,6 +310,25 @@ importers:
         specifier: ^5.0.0
         version: 5.9.3
 
+  packages/evals:
+    dependencies:
+      '@recall/engine':
+        specifier: workspace:*
+        version: link:../engine
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.8
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
+      typescript:
+        specifier: ^5.0.0
+        version: 5.9.3
+
 packages:
 
   '@alloc/quick-lru@5.3.0':

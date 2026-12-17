@@ -1,0 +1,5 @@
+[
+  { "id": "dog-name", "fact": "The user's dog is named Biscuit.", "query": "What is my dog called?" },
+  { "id": "allergy", "fact": "The user is allergic to shellfish.", "query": "Do I have any food allergies?" },
+  { "id": "hometown", "fact": "The user grew up in Lisbon.", "query": "Where did I grow up?" }
+]
