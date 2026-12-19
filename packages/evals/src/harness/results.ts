@@ -20,6 +20,8 @@ export interface RunResult {
   /** Null where the metric is undefined for this run (e.g. no case had relevant items). */
   metrics: Record<string, number | null>;
   cases: CaseResult[];
+  /** Eval-specific data beyond metrics (e.g. a settings sweep). */
+  extras?: unknown;
 }
 
 export interface EvalResultFile {

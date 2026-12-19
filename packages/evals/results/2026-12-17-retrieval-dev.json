@@ -1,0 +1,2466 @@
+{
+  "eval": "retrieval",
+  "id": "20261217t173647z-988b9f",
+  "createdAt": "2026-12-17T17:36:47.230Z",
+  "gitSha": "37145a85da9ae8919f18469792b5fe4313f72a7e",
+  "gitDirty": true,
+  "split": "dev",
+  "dataset": {
+    "name": "retrieval",
+    "version": "v1",
+    "hash": "de6d90285a538dba43a67eaa51f8518925e3d7f56e10f1b8ad70cbc752f4e88d",
+    "released": true
+  },
+  "models": {
+    "judge": null,
+    "extractor": "openai/gpt-oss-120b"
+  },
+  "engineConfig": {
+    "options": {},
+    "env": {}
+  },
+  "metrics": {
+    "mrr/all": {
+      "mean": 0.9388888888888889,
+      "spread": 0,
+      "min": 0.9388888888888889,
+      "max": 0.9388888888888889,
+      "perRun": [
+        0.9388888888888889
+      ]
+    },
+    "mrr/episodes": {
+      "mean": 0.9166666666666667,
+      "spread": 0,
+      "min": 0.9166666666666667,
+      "max": 0.9166666666666667,
+      "perRun": [
+        0.9166666666666667
+      ]
+    },
+    "mrr/facts": {
+      "mean": 0.95,
+      "spread": 0,
+      "min": 0.95,
+      "max": 0.95,
+      "perRun": [
+        0.95
+      ]
+    },
+    "negativesClean": {
+      "mean": 0,
+      "spread": 0,
+      "min": 0,
+      "max": 0,
+      "perRun": [
+        0
+      ]
+    },
+    "promptSize/episodes": {
+      "mean": 2.838709677419355,
+      "spread": 0,
+      "min": 2.838709677419355,
+      "max": 2.838709677419355,
+      "perRun": [
+        2.838709677419355
+      ]
+    },
+    "promptSize/facts": {
+      "mean": 5,
+      "spread": 0,
+      "min": 5,
+      "max": 5,
+      "perRun": [
+        5
+      ]
+    },
+    "reachedPrompt/all": {
+      "mean": 0.9555555555555555,
+      "spread": 0,
+      "min": 0.9555555555555555,
+      "max": 0.9555555555555555,
+      "perRun": [
+        0.9555555555555555
+      ]
+    },
+    "reachedPrompt/episodes": {
+      "mean": 0.9,
+      "spread": 0,
+      "min": 0.9,
+      "max": 0.9,
+      "perRun": [
+        0.9
+      ]
+    },
+    "reachedPrompt/facts": {
+      "mean": 0.9833333333333332,
+      "spread": 0,
+      "min": 0.9833333333333332,
+      "max": 0.9833333333333332,
+      "perRun": [
+        0.9833333333333332
+      ]
+    },
+    "recall@3/all": {
+      "mean": 0.9555555555555555,
+      "spread": 0,
+      "min": 0.9555555555555555,
+      "max": 0.9555555555555555,
+      "perRun": [
+        0.9555555555555555
+      ]
+    },
+    "recall@3/episodes": {
+      "mean": 0.9,
+      "spread": 0,
+      "min": 0.9,
+      "max": 0.9,
+      "perRun": [
+        0.9
+      ]
+    },
+    "recall@3/facts": {
+      "mean": 0.9833333333333332,
+      "spread": 0,
+      "min": 0.9833333333333332,
+      "max": 0.9833333333333332,
+      "perRun": [
+        0.9833333333333332
+      ]
+    },
+    "recall@5/all": {
+      "mean": 0.9555555555555555,
+      "spread": 0,
+      "min": 0.9555555555555555,
+      "max": 0.9555555555555555,
+      "perRun": [
+        0.9555555555555555
+      ]
+    },
+    "recall@5/episodes": {
+      "mean": 0.9,
+      "spread": 0,
+      "min": 0.9,
+      "max": 0.9,
+      "perRun": [
+        0.9
+      ]
+    },
+    "recall@5/facts": {
+      "mean": 0.9833333333333332,
+      "spread": 0,
+      "min": 0.9833333333333332,
+      "max": 0.9833333333333332,
+      "perRun": [
+        0.9833333333333332
+      ]
+    }
+  },
+  "runs": [
+    {
+      "runIndex": 0,
+      "runId": "20261217t173647z-988b9f-1",
+      "tenant": "eval-20261217t173647z-988b9f-1",
+      "metrics": {
+        "recall@3/facts": 0.9833333333333332,
+        "recall@3/episodes": 0.9,
+        "recall@3/all": 0.9555555555555555,
+        "recall@5/facts": 0.9833333333333332,
+        "recall@5/episodes": 0.9,
+        "recall@5/all": 0.9555555555555555,
+        "mrr/facts": 0.95,
+        "mrr/episodes": 0.9166666666666667,
+        "mrr/all": 0.9388888888888889,
+        "reachedPrompt/facts": 0.9833333333333332,
+        "reachedPrompt/episodes": 0.9,
+        "reachedPrompt/all": 0.9555555555555555,
+        "promptSize/facts": 5,
+        "promptSize/episodes": 2.838709677419355,
+        "negativesClean": 0
+      },
+      "cases": [
+        {
+          "id": "q-dinner",
+          "split": "dev",
+          "input": {
+            "query": "Can you suggest a dinner recipe for tonight?",
+            "tags": [
+              "indirect"
+            ]
+          },
+          "expected": [
+            "f-pescatarian",
+            "f-sesame",
+            "f-spicy"
+          ],
+          "actual": {
+            "prompt": [
+              "f-pescatarian",
+              "f-spicy",
+              "f-mornings",
+              "f-tea",
+              "f-celtics",
+              "e-meetup-talk",
+              "e-half-marathon",
+              "e-hanoi-trip"
+            ],
+            "unexpectedInPrompt": [
+              "f-mornings",
+              "f-tea",
+              "f-celtics",
+              "e-meetup-talk",
+              "e-half-marathon",
+              "e-hanoi-trip"
+            ],
+            "missed": [
+              {
+                "id": "f-sesame",
+                "kind": "fact",
+                "rank": 6,
+                "score": 0.65034974
+              }
+            ]
+          },
+          "pass": false
+        },
+        {
+          "id": "q-tahini",
+          "split": "dev",
+          "input": {
+            "query": "Is hummus with tahini safe for me to eat?",
+            "tags": [
+              "indirect"
+            ]
+          },
+          "expected": [
+            "f-sesame"
+          ],
+          "actual": {
+            "prompt": [
+              "f-spicy",
+              "f-sesame",
+              "f-pescatarian",
+              "f-tea",
+              "f-neighbor-cat"
+            ],
+            "unexpectedInPrompt": [
+              "f-spicy",
+              "f-pescatarian",
+              "f-tea",
+              "f-neighbor-cat"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-dog-name",
+          "split": "dev",
+          "input": {
+            "query": "What's my dog called?",
+            "tags": [
+              "distractor"
+            ]
+          },
+          "expected": [
+            "f-dog"
+          ],
+          "actual": {
+            "prompt": [
+              "f-dog",
+              "f-neighbor-cat",
+              "f-celtics",
+              "f-sesame",
+              "f-portuguese",
+              "e-pixel-adopted",
+              "e-outage",
+              "e-meetup-talk"
+            ],
+            "unexpectedInPrompt": [
+              "f-neighbor-cat",
+              "f-celtics",
+              "f-sesame",
+              "f-portuguese",
+              "e-pixel-adopted",
+              "e-outage",
+              "e-meetup-talk"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-dog-adopted",
+          "split": "dev",
+          "input": {
+            "query": "When did I get my dog?",
+            "tags": [
+              "distractor"
+            ]
+          },
+          "expected": [
+            "e-pixel-adopted"
+          ],
+          "actual": {
+            "prompt": [
+              "f-dog",
+              "f-neighbor-cat",
+              "f-celtics",
+              "f-mongodb",
+              "f-berlin-past",
+              "e-pixel-adopted",
+              "e-outage",
+              "e-meetup-talk"
+            ],
+            "unexpectedInPrompt": [
+              "f-dog",
+              "f-neighbor-cat",
+              "f-celtics",
+              "f-mongodb",
+              "f-berlin-past",
+              "e-outage",
+              "e-meetup-talk"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-home-city",
+          "split": "dev",
+          "input": {
+            "query": "Which city do I live in?",
+            "tags": [
+              "distractor"
+            ]
+          },
+          "expected": [
+            "f-valencia"
+          ],
+          "actual": {
+            "prompt": [
+              "f-valencia",
+              "f-berlin-sister",
+              "f-berlin-past",
+              "f-hostels",
+              "f-job",
+              "e-hanoi-trip",
+              "e-sister-visit",
+              "e-meetup-talk"
+            ],
+            "unexpectedInPrompt": [
+              "f-berlin-sister",
+              "f-berlin-past",
+              "f-hostels",
+              "f-job",
+              "e-hanoi-trip",
+              "e-sister-visit",
+              "e-meetup-talk"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-sister",
+          "split": "dev",
+          "input": {
+            "query": "Where does my sister live?",
+            "tags": [
+              "near-duplicate"
+            ]
+          },
+          "expected": [
+            "f-berlin-sister"
+          ],
+          "actual": {
+            "prompt": [
+              "f-berlin-sister",
+              "f-valencia",
+              "f-berlin-past",
+              "f-hostels",
+              "f-neighbor-cat",
+              "e-sister-visit",
+              "e-hanoi-trip",
+              "e-pixel-adopted"
+            ],
+            "unexpectedInPrompt": [
+              "f-valencia",
+              "f-berlin-past",
+              "f-hostels",
+              "f-neighbor-cat",
+              "e-sister-visit",
+              "e-hanoi-trip",
+              "e-pixel-adopted"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-lived-abroad",
+          "split": "dev",
+          "input": {
+            "query": "Did I ever live in Germany?",
+            "tags": [
+              "near-duplicate"
+            ]
+          },
+          "expected": [
+            "f-berlin-past"
+          ],
+          "actual": {
+            "prompt": [
+              "f-berlin-past",
+              "f-berlin-sister",
+              "f-valencia",
+              "f-hostels",
+              "f-portuguese",
+              "e-sister-visit",
+              "e-hanoi-trip",
+              "e-half-marathon"
+            ],
+            "unexpectedInPrompt": [
+              "f-berlin-sister",
+              "f-valencia",
+              "f-hostels",
+              "f-portuguese",
+              "e-sister-visit",
+              "e-hanoi-trip",
+              "e-half-marathon"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-job",
+          "split": "dev",
+          "input": {
+            "query": "What do I do for work?",
+            "tags": []
+          },
+          "expected": [
+            "f-job"
+          ],
+          "actual": {
+            "prompt": [
+              "f-job",
+              "f-mongodb",
+              "f-elixir",
+              "f-berlin-past",
+              "f-mornings",
+              "e-promotion",
+              "e-meetup-talk",
+              "e-outage"
+            ],
+            "unexpectedInPrompt": [
+              "f-mongodb",
+              "f-elixir",
+              "f-berlin-past",
+              "f-mornings",
+              "e-promotion",
+              "e-meetup-talk",
+              "e-outage"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-team-language",
+          "split": "dev",
+          "input": {
+            "query": "Which programming language does my team use?",
+            "tags": []
+          },
+          "expected": [
+            "f-kotlin"
+          ],
+          "actual": {
+            "prompt": [
+              "f-kotlin",
+              "f-mongodb",
+              "f-portuguese",
+              "f-job",
+              "f-detailed",
+              "e-kotlin-migration",
+              "e-outage",
+              "e-promotion"
+            ],
+            "unexpectedInPrompt": [
+              "f-mongodb",
+              "f-portuguese",
+              "f-job",
+              "f-detailed",
+              "e-kotlin-migration",
+              "e-outage",
+              "e-promotion"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-side-learning",
+          "split": "dev",
+          "input": {
+            "query": "What am I learning outside of work?",
+            "tags": []
+          },
+          "expected": [
+            "f-elixir",
+            "f-portuguese"
+          ],
+          "actual": {
+            "prompt": [
+              "f-elixir",
+              "f-detailed",
+              "f-portuguese",
+              "f-job",
+              "f-berlin-past",
+              "e-meetup-talk",
+              "e-promotion",
+              "e-kotlin-migration"
+            ],
+            "unexpectedInPrompt": [
+              "f-detailed",
+              "f-job",
+              "f-berlin-past",
+              "e-meetup-talk",
+              "e-promotion",
+              "e-kotlin-migration"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-database",
+          "split": "dev",
+          "input": {
+            "query": "Which database does my project use?",
+            "tags": []
+          },
+          "expected": [
+            "f-mongodb"
+          ],
+          "actual": {
+            "prompt": [
+              "f-mongodb",
+              "f-kotlin",
+              "f-job",
+              "f-detailed",
+              "f-valencia",
+              "e-outage",
+              "e-kotlin-migration",
+              "e-promotion"
+            ],
+            "unexpectedInPrompt": [
+              "f-kotlin",
+              "f-job",
+              "f-detailed",
+              "f-valencia",
+              "e-outage",
+              "e-kotlin-migration",
+              "e-promotion"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-answer-style",
+          "split": "dev",
+          "input": {
+            "query": "How should you explain things to me?",
+            "tags": []
+          },
+          "expected": [
+            "f-detailed"
+          ],
+          "actual": {
+            "prompt": [
+              "f-detailed",
+              "f-elixir",
+              "f-portuguese",
+              "f-berlin-past",
+              "f-mornings",
+              "e-meetup-talk",
+              "e-promotion",
+              "e-sister-visit"
+            ],
+            "unexpectedInPrompt": [
+              "f-elixir",
+              "f-portuguese",
+              "f-berlin-past",
+              "f-mornings",
+              "e-meetup-talk",
+              "e-promotion",
+              "e-sister-visit"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-recruiter-call",
+          "split": "dev",
+          "input": {
+            "query": "When should I schedule a call with a recruiter?",
+            "tags": [
+              "indirect"
+            ]
+          },
+          "expected": [
+            "f-mornings"
+          ],
+          "actual": {
+            "prompt": [
+              "f-mornings",
+              "f-mongodb",
+              "f-job",
+              "f-kotlin",
+              "f-detailed",
+              "e-meetup-talk",
+              "e-promotion",
+              "e-outage"
+            ],
+            "unexpectedInPrompt": [
+              "f-mongodb",
+              "f-job",
+              "f-kotlin",
+              "f-detailed",
+              "e-meetup-talk",
+              "e-promotion",
+              "e-outage"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-running-plan",
+          "split": "dev",
+          "input": {
+            "query": "Help me plan my running workouts for this week.",
+            "tags": []
+          },
+          "expected": [
+            "f-running",
+            "f-knee"
+          ],
+          "actual": {
+            "prompt": [
+              "f-running",
+              "f-knee",
+              "f-mornings",
+              "f-detailed",
+              "f-elixir",
+              "e-half-marathon",
+              "e-meetup-talk",
+              "e-knee-injury"
+            ],
+            "unexpectedInPrompt": [
+              "f-mornings",
+              "f-detailed",
+              "f-elixir",
+              "e-half-marathon",
+              "e-meetup-talk",
+              "e-knee-injury"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-afternoon-drink",
+          "split": "dev",
+          "input": {
+            "query": "Recommend a drink for my afternoon break.",
+            "tags": [
+              "indirect"
+            ]
+          },
+          "expected": [
+            "f-tea"
+          ],
+          "actual": {
+            "prompt": [
+              "f-tea",
+              "f-mornings",
+              "f-spicy",
+              "f-hostels",
+              "f-elixir",
+              "e-meetup-talk",
+              "e-hanoi-trip",
+              "e-half-marathon"
+            ],
+            "unexpectedInPrompt": [
+              "f-mornings",
+              "f-spicy",
+              "f-hostels",
+              "f-elixir",
+              "e-meetup-talk",
+              "e-hanoi-trip",
+              "e-half-marathon"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-team-support",
+          "split": "dev",
+          "input": {
+            "query": "Which basketball team do I support?",
+            "tags": []
+          },
+          "expected": [
+            "f-celtics"
+          ],
+          "actual": {
+            "prompt": [
+              "f-celtics",
+              "f-kotlin",
+              "f-mongodb",
+              "f-mornings",
+              "f-knee",
+              "e-kotlin-migration",
+              "e-outage",
+              "e-meetup-talk"
+            ],
+            "unexpectedInPrompt": [
+              "f-kotlin",
+              "f-mongodb",
+              "f-mornings",
+              "f-knee",
+              "e-kotlin-migration",
+              "e-outage",
+              "e-meetup-talk"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-watch-sport",
+          "split": "dev",
+          "input": {
+            "query": "What sport should we watch together this weekend?",
+            "tags": [
+              "indirect"
+            ]
+          },
+          "expected": [
+            "f-celtics",
+            "f-golf"
+          ],
+          "actual": {
+            "prompt": [
+              "f-celtics",
+              "f-golf",
+              "f-knee",
+              "f-mornings",
+              "f-portuguese",
+              "e-meetup-talk",
+              "e-half-marathon"
+            ],
+            "unexpectedInPrompt": [
+              "f-knee",
+              "f-mornings",
+              "f-portuguese",
+              "e-meetup-talk",
+              "e-half-marathon"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-prague-stay",
+          "split": "dev",
+          "input": {
+            "query": "Where should I stay on my trip to Prague?",
+            "tags": [
+              "indirect"
+            ]
+          },
+          "expected": [
+            "f-hostels"
+          ],
+          "actual": {
+            "prompt": [
+              "f-hostels",
+              "f-berlin-past",
+              "f-berlin-sister",
+              "f-valencia",
+              "f-mornings",
+              "e-sister-visit",
+              "e-hanoi-trip"
+            ],
+            "unexpectedInPrompt": [
+              "f-berlin-past",
+              "f-berlin-sister",
+              "f-valencia",
+              "f-mornings",
+              "e-sister-visit",
+              "e-hanoi-trip"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-book-flight",
+          "split": "dev",
+          "input": {
+            "query": "Book me a flight to Lisbon.",
+            "tags": [
+              "indirect"
+            ]
+          },
+          "expected": [
+            "f-window-seat"
+          ],
+          "actual": {
+            "prompt": [
+              "f-window-seat",
+              "f-hostels",
+              "f-job",
+              "f-valencia",
+              "f-portuguese",
+              "e-hanoi-trip",
+              "e-sister-visit",
+              "e-meetup-talk"
+            ],
+            "unexpectedInPrompt": [
+              "f-hostels",
+              "f-job",
+              "f-valencia",
+              "f-portuguese",
+              "e-hanoi-trip",
+              "e-sister-visit",
+              "e-meetup-talk"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-job-title",
+          "split": "dev",
+          "input": {
+            "query": "What's my current job title?",
+            "tags": [
+              "near-duplicate"
+            ]
+          },
+          "expected": [
+            "e-promotion",
+            "f-job"
+          ],
+          "actual": {
+            "prompt": [
+              "f-mongodb",
+              "f-job",
+              "f-kotlin",
+              "f-detailed",
+              "f-mornings",
+              "e-promotion",
+              "e-kotlin-migration",
+              "e-outage"
+            ],
+            "unexpectedInPrompt": [
+              "f-mongodb",
+              "f-kotlin",
+              "f-detailed",
+              "f-mornings",
+              "e-kotlin-migration",
+              "e-outage"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-asia-travel",
+          "split": "dev",
+          "input": {
+            "query": "Have I been to Asia before?",
+            "tags": [
+              "indirect"
+            ]
+          },
+          "expected": [
+            "e-hanoi-trip"
+          ],
+          "actual": {
+            "prompt": [
+              "f-hostels",
+              "f-valencia",
+              "f-berlin-past",
+              "f-job",
+              "f-berlin-sister",
+              "e-hanoi-trip",
+              "e-sister-visit",
+              "e-kotlin-migration"
+            ],
+            "unexpectedInPrompt": [
+              "f-hostels",
+              "f-valencia",
+              "f-berlin-past",
+              "f-job",
+              "f-berlin-sister",
+              "e-sister-visit",
+              "e-kotlin-migration"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-race",
+          "split": "dev",
+          "input": {
+            "query": "Have I ever run a race?",
+            "tags": []
+          },
+          "expected": [
+            "e-half-marathon"
+          ],
+          "actual": {
+            "prompt": [
+              "f-running",
+              "f-knee",
+              "f-kotlin",
+              "f-mongodb",
+              "f-elixir",
+              "e-half-marathon",
+              "e-outage",
+              "e-kotlin-migration"
+            ],
+            "unexpectedInPrompt": [
+              "f-running",
+              "f-knee",
+              "f-kotlin",
+              "f-mongodb",
+              "f-elixir",
+              "e-outage",
+              "e-kotlin-migration"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-knee-cause",
+          "split": "dev",
+          "input": {
+            "query": "How did I hurt my knee?",
+            "tags": [
+              "near-duplicate"
+            ]
+          },
+          "expected": [
+            "e-knee-injury"
+          ],
+          "actual": {
+            "prompt": [
+              "f-knee",
+              "f-sesame",
+              "f-celtics",
+              "f-running",
+              "f-detailed",
+              "e-knee-injury",
+              "e-half-marathon",
+              "e-kotlin-migration"
+            ],
+            "unexpectedInPrompt": [
+              "f-knee",
+              "f-sesame",
+              "f-celtics",
+              "f-running",
+              "f-detailed",
+              "e-half-marathon",
+              "e-kotlin-migration"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-incident",
+          "split": "dev",
+          "input": {
+            "query": "What caused the incident at work?",
+            "tags": []
+          },
+          "expected": [
+            "e-outage"
+          ],
+          "actual": {
+            "prompt": [
+              "f-job",
+              "f-sesame",
+              "f-mornings",
+              "f-mongodb",
+              "f-kotlin",
+              "e-outage",
+              "e-laptop-stolen",
+              "e-promotion"
+            ],
+            "unexpectedInPrompt": [
+              "f-job",
+              "f-sesame",
+              "f-mornings",
+              "f-mongodb",
+              "f-kotlin",
+              "e-laptop-stolen",
+              "e-promotion"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-rewrite",
+          "split": "dev",
+          "input": {
+            "query": "Did my team rewrite anything in Kotlin?",
+            "tags": [
+              "near-duplicate"
+            ]
+          },
+          "expected": [
+            "e-kotlin-migration",
+            "f-kotlin"
+          ],
+          "actual": {
+            "prompt": [
+              "f-kotlin",
+              "f-mongodb",
+              "f-job",
+              "f-elixir",
+              "f-celtics",
+              "e-kotlin-migration",
+              "e-outage",
+              "e-promotion"
+            ],
+            "unexpectedInPrompt": [
+              "f-mongodb",
+              "f-job",
+              "f-elixir",
+              "f-celtics",
+              "e-outage",
+              "e-promotion"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-christmas",
+          "split": "dev",
+          "input": {
+            "query": "What did I do last Christmas?",
+            "tags": [
+              "date-only"
+            ]
+          },
+          "expected": [
+            "e-sister-visit"
+          ],
+          "actual": {
+            "prompt": [
+              "f-berlin-past",
+              "f-neighbor-cat",
+              "f-mongodb",
+              "f-berlin-sister",
+              "f-mornings",
+              "e-outage",
+              "e-meetup-talk",
+              "e-promotion"
+            ],
+            "unexpectedInPrompt": [
+              "f-berlin-past",
+              "f-neighbor-cat",
+              "f-mongodb",
+              "f-berlin-sister",
+              "f-mornings",
+              "e-outage",
+              "e-meetup-talk",
+              "e-promotion"
+            ],
+            "missed": [
+              {
+                "id": "e-sister-visit",
+                "kind": "event",
+                "rank": 6,
+                "score": 0.65195006
+              }
+            ]
+          },
+          "pass": false
+        },
+        {
+          "id": "q-public-speaking",
+          "split": "dev",
+          "input": {
+            "query": "Have I ever spoken at an event?",
+            "tags": []
+          },
+          "expected": [
+            "e-meetup-talk"
+          ],
+          "actual": {
+            "prompt": [
+              "f-mornings",
+              "f-job",
+              "f-celtics",
+              "f-window-seat",
+              "f-portuguese",
+              "e-meetup-talk",
+              "e-outage",
+              "e-hanoi-trip"
+            ],
+            "unexpectedInPrompt": [
+              "f-mornings",
+              "f-job",
+              "f-celtics",
+              "f-window-seat",
+              "f-portuguese",
+              "e-outage",
+              "e-hanoi-trip"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-laptop",
+          "split": "dev",
+          "input": {
+            "query": "What happened to my laptop?",
+            "tags": []
+          },
+          "expected": [
+            "e-laptop-stolen"
+          ],
+          "actual": {
+            "prompt": [
+              "f-valencia",
+              "f-berlin-past",
+              "f-elixir",
+              "f-job",
+              "f-mongodb",
+              "e-laptop-stolen",
+              "e-outage",
+              "e-promotion"
+            ],
+            "unexpectedInPrompt": [
+              "f-valencia",
+              "f-berlin-past",
+              "f-elixir",
+              "f-job",
+              "f-mongodb",
+              "e-outage",
+              "e-promotion"
+            ],
+            "missed": []
+          },
+          "pass": true
+        },
+        {
+          "id": "q-none-mars",
+          "split": "dev",
+          "input": {
+            "query": "What's the weather like on Mars?",
+            "tags": [
+              "negative"
+            ]
+          },
+          "expected": [],
+          "actual": {
+            "prompt": [
+              "f-dog",
+              "f-berlin-past",
+              "f-valencia",
+              "f-neighbor-cat",
+              "f-berlin-sister",
+              "e-pixel-adopted",
+              "e-hanoi-trip",
+              "e-meetup-talk"
+            ],
+            "unexpectedInPrompt": [
+              "f-dog",
+              "f-berlin-past",
+              "f-valencia",
+              "f-neighbor-cat",
+              "f-berlin-sister",
+              "e-pixel-adopted",
+              "e-hanoi-trip",
+              "e-meetup-talk"
+            ],
+            "missed": []
+          },
+          "pass": false
+        },
+        {
+          "id": "q-none-capital",
+          "split": "dev",
+          "input": {
+            "query": "What is the capital of Australia?",
+            "tags": [
+              "negative"
+            ]
+          },
+          "expected": [],
+          "actual": {
+            "prompt": [
+              "f-valencia",
+              "f-berlin-past",
+              "f-mongodb",
+              "f-berlin-sister",
+              "f-hostels",
+              "e-hanoi-trip",
+              "e-outage",
+              "e-sister-visit"
+            ],
+            "unexpectedInPrompt": [
+              "f-valencia",
+              "f-berlin-past",
+              "f-mongodb",
+              "f-berlin-sister",
+              "f-hostels",
+              "e-hanoi-trip",
+              "e-outage",
+              "e-sister-visit"
+            ],
+            "missed": []
+          },
+          "pass": false
+        },
+        {
+          "id": "q-none-math",
+          "split": "dev",
+          "input": {
+            "query": "What's 17 times 23?",
+            "tags": [
+              "negative"
+            ]
+          },
+          "expected": [],
+          "actual": {
+            "prompt": [
+              "f-elixir",
+              "f-detailed",
+              "f-mongodb",
+              "f-valencia",
+              "f-portuguese",
+              "e-outage",
+              "e-hanoi-trip",
+              "e-meetup-talk"
+            ],
+            "unexpectedInPrompt": [
+              "f-elixir",
+              "f-detailed",
+              "f-mongodb",
+              "f-valencia",
+              "f-portuguese",
+              "e-outage",
+              "e-hanoi-trip",
+              "e-meetup-talk"
+            ],
+            "missed": []
+          },
+          "pass": false
+        }
+      ],
+      "extras": {
+        "sweep": {
+          "fact": {
+            "rows": [
+              {
+                "topK": 1,
+                "threshold": 0,
+                "recall": 0.7916666666666666,
+                "promptSize": 1
+              },
+              {
+                "topK": 2,
+                "threshold": 0,
+                "recall": 0.9583333333333333,
+                "promptSize": 2
+              },
+              {
+                "topK": 3,
+                "threshold": 0,
+                "recall": 0.9833333333333332,
+                "promptSize": 3
+              },
+              {
+                "topK": 4,
+                "threshold": 0,
+                "recall": 0.9833333333333332,
+                "promptSize": 4
+              },
+              {
+                "topK": 5,
+                "threshold": 0,
+                "recall": 0.9833333333333332,
+                "promptSize": 5
+              },
+              {
+                "topK": 6,
+                "threshold": 0,
+                "recall": 1,
+                "promptSize": 6
+              },
+              {
+                "topK": 8,
+                "threshold": 0,
+                "recall": 1,
+                "promptSize": 8
+              },
+              {
+                "topK": 10,
+                "threshold": 0,
+                "recall": 1,
+                "promptSize": 10
+              },
+              {
+                "topK": 1,
+                "threshold": 0.3,
+                "recall": 0.7916666666666666,
+                "promptSize": 1
+              },
+              {
+                "topK": 2,
+                "threshold": 0.3,
+                "recall": 0.9583333333333333,
+                "promptSize": 2
+              },
+              {
+                "topK": 3,
+                "threshold": 0.3,
+                "recall": 0.9833333333333332,
+                "promptSize": 3
+              },
+              {
+                "topK": 4,
+                "threshold": 0.3,
+                "recall": 0.9833333333333332,
+                "promptSize": 4
+              },
+              {
+                "topK": 5,
+                "threshold": 0.3,
+                "recall": 0.9833333333333332,
+                "promptSize": 5
+              },
+              {
+                "topK": 6,
+                "threshold": 0.3,
+                "recall": 1,
+                "promptSize": 6
+              },
+              {
+                "topK": 8,
+                "threshold": 0.3,
+                "recall": 1,
+                "promptSize": 8
+              },
+              {
+                "topK": 10,
+                "threshold": 0.3,
+                "recall": 1,
+                "promptSize": 10
+              },
+              {
+                "topK": 1,
+                "threshold": 0.35,
+                "recall": 0.7916666666666666,
+                "promptSize": 1
+              },
+              {
+                "topK": 2,
+                "threshold": 0.35,
+                "recall": 0.9583333333333333,
+                "promptSize": 2
+              },
+              {
+                "topK": 3,
+                "threshold": 0.35,
+                "recall": 0.9833333333333332,
+                "promptSize": 3
+              },
+              {
+                "topK": 4,
+                "threshold": 0.35,
+                "recall": 0.9833333333333332,
+                "promptSize": 4
+              },
+              {
+                "topK": 5,
+                "threshold": 0.35,
+                "recall": 0.9833333333333332,
+                "promptSize": 5
+              },
+              {
+                "topK": 6,
+                "threshold": 0.35,
+                "recall": 1,
+                "promptSize": 6
+              },
+              {
+                "topK": 8,
+                "threshold": 0.35,
+                "recall": 1,
+                "promptSize": 8
+              },
+              {
+                "topK": 10,
+                "threshold": 0.35,
+                "recall": 1,
+                "promptSize": 10
+              },
+              {
+                "topK": 1,
+                "threshold": 0.4,
+                "recall": 0.7916666666666666,
+                "promptSize": 1
+              },
+              {
+                "topK": 2,
+                "threshold": 0.4,
+                "recall": 0.9583333333333333,
+                "promptSize": 2
+              },
+              {
+                "topK": 3,
+                "threshold": 0.4,
+                "recall": 0.9833333333333332,
+                "promptSize": 3
+              },
+              {
+                "topK": 4,
+                "threshold": 0.4,
+                "recall": 0.9833333333333332,
+                "promptSize": 4
+              },
+              {
+                "topK": 5,
+                "threshold": 0.4,
+                "recall": 0.9833333333333332,
+                "promptSize": 5
+              },
+              {
+                "topK": 6,
+                "threshold": 0.4,
+                "recall": 1,
+                "promptSize": 6
+              },
+              {
+                "topK": 8,
+                "threshold": 0.4,
+                "recall": 1,
+                "promptSize": 8
+              },
+              {
+                "topK": 10,
+                "threshold": 0.4,
+                "recall": 1,
+                "promptSize": 10
+              },
+              {
+                "topK": 1,
+                "threshold": 0.45,
+                "recall": 0.7916666666666666,
+                "promptSize": 1
+              },
+              {
+                "topK": 2,
+                "threshold": 0.45,
+                "recall": 0.9583333333333333,
+                "promptSize": 2
+              },
+              {
+                "topK": 3,
+                "threshold": 0.45,
+                "recall": 0.9833333333333332,
+                "promptSize": 3
+              },
+              {
+                "topK": 4,
+                "threshold": 0.45,
+                "recall": 0.9833333333333332,
+                "promptSize": 4
+              },
+              {
+                "topK": 5,
+                "threshold": 0.45,
+                "recall": 0.9833333333333332,
+                "promptSize": 5
+              },
+              {
+                "topK": 6,
+                "threshold": 0.45,
+                "recall": 1,
+                "promptSize": 6
+              },
+              {
+                "topK": 8,
+                "threshold": 0.45,
+                "recall": 1,
+                "promptSize": 8
+              },
+              {
+                "topK": 10,
+                "threshold": 0.45,
+                "recall": 1,
+                "promptSize": 10
+              },
+              {
+                "topK": 1,
+                "threshold": 0.5,
+                "recall": 0.7916666666666666,
+                "promptSize": 1
+              },
+              {
+                "topK": 2,
+                "threshold": 0.5,
+                "recall": 0.9583333333333333,
+                "promptSize": 2
+              },
+              {
+                "topK": 3,
+                "threshold": 0.5,
+                "recall": 0.9833333333333332,
+                "promptSize": 3
+              },
+              {
+                "topK": 4,
+                "threshold": 0.5,
+                "recall": 0.9833333333333332,
+                "promptSize": 4
+              },
+              {
+                "topK": 5,
+                "threshold": 0.5,
+                "recall": 0.9833333333333332,
+                "promptSize": 5
+              },
+              {
+                "topK": 6,
+                "threshold": 0.5,
+                "recall": 1,
+                "promptSize": 6
+              },
+              {
+                "topK": 8,
+                "threshold": 0.5,
+                "recall": 1,
+                "promptSize": 8
+              },
+              {
+                "topK": 10,
+                "threshold": 0.5,
+                "recall": 1,
+                "promptSize": 10
+              },
+              {
+                "topK": 1,
+                "threshold": 0.55,
+                "recall": 0.7916666666666666,
+                "promptSize": 1
+              },
+              {
+                "topK": 2,
+                "threshold": 0.55,
+                "recall": 0.9583333333333333,
+                "promptSize": 2
+              },
+              {
+                "topK": 3,
+                "threshold": 0.55,
+                "recall": 0.9833333333333332,
+                "promptSize": 3
+              },
+              {
+                "topK": 4,
+                "threshold": 0.55,
+                "recall": 0.9833333333333332,
+                "promptSize": 4
+              },
+              {
+                "topK": 5,
+                "threshold": 0.55,
+                "recall": 0.9833333333333332,
+                "promptSize": 4.967741935483871
+              },
+              {
+                "topK": 6,
+                "threshold": 0.55,
+                "recall": 1,
+                "promptSize": 5.935483870967742
+              },
+              {
+                "topK": 8,
+                "threshold": 0.55,
+                "recall": 1,
+                "promptSize": 7.806451612903226
+              },
+              {
+                "topK": 10,
+                "threshold": 0.55,
+                "recall": 1,
+                "promptSize": 9.67741935483871
+              },
+              {
+                "topK": 1,
+                "threshold": 0.6,
+                "recall": 0.7916666666666666,
+                "promptSize": 1
+              },
+              {
+                "topK": 2,
+                "threshold": 0.6,
+                "recall": 0.9583333333333333,
+                "promptSize": 2
+              },
+              {
+                "topK": 3,
+                "threshold": 0.6,
+                "recall": 0.9833333333333332,
+                "promptSize": 3
+              },
+              {
+                "topK": 4,
+                "threshold": 0.6,
+                "recall": 0.9833333333333332,
+                "promptSize": 3.935483870967742
+              },
+              {
+                "topK": 5,
+                "threshold": 0.6,
+                "recall": 0.9833333333333332,
+                "promptSize": 4.838709677419355
+              },
+              {
+                "topK": 6,
+                "threshold": 0.6,
+                "recall": 1,
+                "promptSize": 5.741935483870968
+              },
+              {
+                "topK": 8,
+                "threshold": 0.6,
+                "recall": 1,
+                "promptSize": 7.419354838709677
+              },
+              {
+                "topK": 10,
+                "threshold": 0.6,
+                "recall": 1,
+                "promptSize": 9
+              },
+              {
+                "topK": 1,
+                "threshold": 0.65,
+                "recall": 0.7916666666666666,
+                "promptSize": 0.9032258064516129
+              },
+              {
+                "topK": 2,
+                "threshold": 0.65,
+                "recall": 0.9083333333333332,
+                "promptSize": 1.7741935483870968
+              },
+              {
+                "topK": 3,
+                "threshold": 0.65,
+                "recall": 0.9333333333333332,
+                "promptSize": 2.4838709677419355
+              },
+              {
+                "topK": 4,
+                "threshold": 0.65,
+                "recall": 0.9333333333333332,
+                "promptSize": 3.161290322580645
+              },
+              {
+                "topK": 5,
+                "threshold": 0.65,
+                "recall": 0.9333333333333332,
+                "promptSize": 3.7419354838709675
+              },
+              {
+                "topK": 6,
+                "threshold": 0.65,
+                "recall": 0.95,
+                "promptSize": 4.193548387096774
+              },
+              {
+                "topK": 8,
+                "threshold": 0.65,
+                "recall": 0.95,
+                "promptSize": 4.870967741935484
+              },
+              {
+                "topK": 10,
+                "threshold": 0.65,
+                "recall": 0.95,
+                "promptSize": 5.451612903225806
+              },
+              {
+                "topK": 1,
+                "threshold": 0.7,
+                "recall": 0.6666666666666666,
+                "promptSize": 0.7096774193548387
+              },
+              {
+                "topK": 2,
+                "threshold": 0.7,
+                "recall": 0.7416666666666666,
+                "promptSize": 1.1935483870967742
+              },
+              {
+                "topK": 3,
+                "threshold": 0.7,
+                "recall": 0.7416666666666666,
+                "promptSize": 1.4838709677419355
+              },
+              {
+                "topK": 4,
+                "threshold": 0.7,
+                "recall": 0.7416666666666666,
+                "promptSize": 1.6774193548387097
+              },
+              {
+                "topK": 5,
+                "threshold": 0.7,
+                "recall": 0.7416666666666666,
+                "promptSize": 1.8064516129032258
+              },
+              {
+                "topK": 6,
+                "threshold": 0.7,
+                "recall": 0.7416666666666666,
+                "promptSize": 1.935483870967742
+              },
+              {
+                "topK": 8,
+                "threshold": 0.7,
+                "recall": 0.7416666666666666,
+                "promptSize": 2.096774193548387
+              },
+              {
+                "topK": 10,
+                "threshold": 0.7,
+                "recall": 0.7416666666666666,
+                "promptSize": 2.096774193548387
+              },
+              {
+                "topK": 1,
+                "threshold": 0.75,
+                "recall": 0.475,
+                "promptSize": 0.3870967741935484
+              },
+              {
+                "topK": 2,
+                "threshold": 0.75,
+                "recall": 0.5,
+                "promptSize": 0.5161290322580645
+              },
+              {
+                "topK": 3,
+                "threshold": 0.75,
+                "recall": 0.5,
+                "promptSize": 0.5483870967741935
+              },
+              {
+                "topK": 4,
+                "threshold": 0.75,
+                "recall": 0.5,
+                "promptSize": 0.5483870967741935
+              },
+              {
+                "topK": 5,
+                "threshold": 0.75,
+                "recall": 0.5,
+                "promptSize": 0.5483870967741935
+              },
+              {
+                "topK": 6,
+                "threshold": 0.75,
+                "recall": 0.5,
+                "promptSize": 0.5483870967741935
+              },
+              {
+                "topK": 8,
+                "threshold": 0.75,
+                "recall": 0.5,
+                "promptSize": 0.5483870967741935
+              },
+              {
+                "topK": 10,
+                "threshold": 0.75,
+                "recall": 0.5,
+                "promptSize": 0.5483870967741935
+              },
+              {
+                "topK": 1,
+                "threshold": 0.8,
+                "recall": 0.175,
+                "promptSize": 0.12903225806451613
+              },
+              {
+                "topK": 2,
+                "threshold": 0.8,
+                "recall": 0.175,
+                "promptSize": 0.12903225806451613
+              },
+              {
+                "topK": 3,
+                "threshold": 0.8,
+                "recall": 0.175,
+                "promptSize": 0.12903225806451613
+              },
+              {
+                "topK": 4,
+                "threshold": 0.8,
+                "recall": 0.175,
+                "promptSize": 0.12903225806451613
+              },
+              {
+                "topK": 5,
+                "threshold": 0.8,
+                "recall": 0.175,
+                "promptSize": 0.12903225806451613
+              },
+              {
+                "topK": 6,
+                "threshold": 0.8,
+                "recall": 0.175,
+                "promptSize": 0.12903225806451613
+              },
+              {
+                "topK": 8,
+                "threshold": 0.8,
+                "recall": 0.175,
+                "promptSize": 0.12903225806451613
+              },
+              {
+                "topK": 10,
+                "threshold": 0.8,
+                "recall": 0.175,
+                "promptSize": 0.12903225806451613
+              }
+            ],
+            "current": {
+              "recall": 0.9833333333333332,
+              "promptSize": 5
+            },
+            "recommended": {
+              "topK": 3,
+              "threshold": 0.6,
+              "recall": 0.9833333333333332,
+              "promptSize": 3
+            }
+          },
+          "event": {
+            "rows": [
+              {
+                "topK": 1,
+                "threshold": 0,
+                "recall": 0.9,
+                "promptSize": 1
+              },
+              {
+                "topK": 2,
+                "threshold": 0,
+                "recall": 0.9,
+                "promptSize": 2
+              },
+              {
+                "topK": 3,
+                "threshold": 0,
+                "recall": 0.9,
+                "promptSize": 3
+              },
+              {
+                "topK": 4,
+                "threshold": 0,
+                "recall": 0.9,
+                "promptSize": 4
+              },
+              {
+                "topK": 5,
+                "threshold": 0,
+                "recall": 0.9,
+                "promptSize": 5
+              },
+              {
+                "topK": 6,
+                "threshold": 0,
+                "recall": 1,
+                "promptSize": 6
+              },
+              {
+                "topK": 8,
+                "threshold": 0,
+                "recall": 1,
+                "promptSize": 8
+              },
+              {
+                "topK": 10,
+                "threshold": 0,
+                "recall": 1,
+                "promptSize": 10
+              },
+              {
+                "topK": 1,
+                "threshold": 0.3,
+                "recall": 0.9,
+                "promptSize": 1
+              },
+              {
+                "topK": 2,
+                "threshold": 0.3,
+                "recall": 0.9,
+                "promptSize": 2
+              },
+              {
+                "topK": 3,
+                "threshold": 0.3,
+                "recall": 0.9,
+                "promptSize": 3
+              },
+              {
+                "topK": 4,
+                "threshold": 0.3,
+                "recall": 0.9,
+                "promptSize": 4
+              },
+              {
+                "topK": 5,
+                "threshold": 0.3,
+                "recall": 0.9,
+                "promptSize": 5
+              },
+              {
+                "topK": 6,
+                "threshold": 0.3,
+                "recall": 1,
+                "promptSize": 6
+              },
+              {
+                "topK": 8,
+                "threshold": 0.3,
+                "recall": 1,
+                "promptSize": 8
+              },
+              {
+                "topK": 10,
+                "threshold": 0.3,
+                "recall": 1,
+                "promptSize": 10
+              },
+              {
+                "topK": 1,
+                "threshold": 0.35,
+                "recall": 0.9,
+                "promptSize": 1
+              },
+              {
+                "topK": 2,
+                "threshold": 0.35,
+                "recall": 0.9,
+                "promptSize": 2
+              },
+              {
+                "topK": 3,
+                "threshold": 0.35,
+                "recall": 0.9,
+                "promptSize": 3
+              },
+              {
+                "topK": 4,
+                "threshold": 0.35,
+                "recall": 0.9,
+                "promptSize": 4
+              },
+              {
+                "topK": 5,
+                "threshold": 0.35,
+                "recall": 0.9,
+                "promptSize": 5
+              },
+              {
+                "topK": 6,
+                "threshold": 0.35,
+                "recall": 1,
+                "promptSize": 6
+              },
+              {
+                "topK": 8,
+                "threshold": 0.35,
+                "recall": 1,
+                "promptSize": 8
+              },
+              {
+                "topK": 10,
+                "threshold": 0.35,
+                "recall": 1,
+                "promptSize": 10
+              },
+              {
+                "topK": 1,
+                "threshold": 0.4,
+                "recall": 0.9,
+                "promptSize": 1
+              },
+              {
+                "topK": 2,
+                "threshold": 0.4,
+                "recall": 0.9,
+                "promptSize": 2
+              },
+              {
+                "topK": 3,
+                "threshold": 0.4,
+                "recall": 0.9,
+                "promptSize": 3
+              },
+              {
+                "topK": 4,
+                "threshold": 0.4,
+                "recall": 0.9,
+                "promptSize": 4
+              },
+              {
+                "topK": 5,
+                "threshold": 0.4,
+                "recall": 0.9,
+                "promptSize": 5
+              },
+              {
+                "topK": 6,
+                "threshold": 0.4,
+                "recall": 1,
+                "promptSize": 6
+              },
+              {
+                "topK": 8,
+                "threshold": 0.4,
+                "recall": 1,
+                "promptSize": 8
+              },
+              {
+                "topK": 10,
+                "threshold": 0.4,
+                "recall": 1,
+                "promptSize": 10
+              },
+              {
+                "topK": 1,
+                "threshold": 0.45,
+                "recall": 0.9,
+                "promptSize": 1
+              },
+              {
+                "topK": 2,
+                "threshold": 0.45,
+                "recall": 0.9,
+                "promptSize": 2
+              },
+              {
+                "topK": 3,
+                "threshold": 0.45,
+                "recall": 0.9,
+                "promptSize": 3
+              },
+              {
+                "topK": 4,
+                "threshold": 0.45,
+                "recall": 0.9,
+                "promptSize": 4
+              },
+              {
+                "topK": 5,
+                "threshold": 0.45,
+                "recall": 0.9,
+                "promptSize": 5
+              },
+              {
+                "topK": 6,
+                "threshold": 0.45,
+                "recall": 1,
+                "promptSize": 6
+              },
+              {
+                "topK": 8,
+                "threshold": 0.45,
+                "recall": 1,
+                "promptSize": 8
+              },
+              {
+                "topK": 10,
+                "threshold": 0.45,
+                "recall": 1,
+                "promptSize": 10
+              },
+              {
+                "topK": 1,
+                "threshold": 0.5,
+                "recall": 0.9,
+                "promptSize": 1
+              },
+              {
+                "topK": 2,
+                "threshold": 0.5,
+                "recall": 0.9,
+                "promptSize": 1.967741935483871
+              },
+              {
+                "topK": 3,
+                "threshold": 0.5,
+                "recall": 0.9,
+                "promptSize": 2.935483870967742
+              },
+              {
+                "topK": 4,
+                "threshold": 0.5,
+                "recall": 0.9,
+                "promptSize": 3.903225806451613
+              },
+              {
+                "topK": 5,
+                "threshold": 0.5,
+                "recall": 0.9,
+                "promptSize": 4.870967741935484
+              },
+              {
+                "topK": 6,
+                "threshold": 0.5,
+                "recall": 1,
+                "promptSize": 5.838709677419355
+              },
+              {
+                "topK": 8,
+                "threshold": 0.5,
+                "recall": 1,
+                "promptSize": 7.741935483870968
+              },
+              {
+                "topK": 10,
+                "threshold": 0.5,
+                "recall": 1,
+                "promptSize": 9.612903225806452
+              },
+              {
+                "topK": 1,
+                "threshold": 0.55,
+                "recall": 0.9,
+                "promptSize": 0.967741935483871
+              },
+              {
+                "topK": 2,
+                "threshold": 0.55,
+                "recall": 0.9,
+                "promptSize": 1.935483870967742
+              },
+              {
+                "topK": 3,
+                "threshold": 0.55,
+                "recall": 0.9,
+                "promptSize": 2.870967741935484
+              },
+              {
+                "topK": 4,
+                "threshold": 0.55,
+                "recall": 0.9,
+                "promptSize": 3.806451612903226
+              },
+              {
+                "topK": 5,
+                "threshold": 0.55,
+                "recall": 0.9,
+                "promptSize": 4.741935483870968
+              },
+              {
+                "topK": 6,
+                "threshold": 0.55,
+                "recall": 1,
+                "promptSize": 5.67741935483871
+              },
+              {
+                "topK": 8,
+                "threshold": 0.55,
+                "recall": 1,
+                "promptSize": 7.516129032258065
+              },
+              {
+                "topK": 10,
+                "threshold": 0.55,
+                "recall": 1,
+                "promptSize": 9.258064516129032
+              },
+              {
+                "topK": 1,
+                "threshold": 0.6,
+                "recall": 0.9,
+                "promptSize": 0.967741935483871
+              },
+              {
+                "topK": 2,
+                "threshold": 0.6,
+                "recall": 0.9,
+                "promptSize": 1.935483870967742
+              },
+              {
+                "topK": 3,
+                "threshold": 0.6,
+                "recall": 0.9,
+                "promptSize": 2.838709677419355
+              },
+              {
+                "topK": 4,
+                "threshold": 0.6,
+                "recall": 0.9,
+                "promptSize": 3.6774193548387095
+              },
+              {
+                "topK": 5,
+                "threshold": 0.6,
+                "recall": 0.9,
+                "promptSize": 4.483870967741935
+              },
+              {
+                "topK": 6,
+                "threshold": 0.6,
+                "recall": 1,
+                "promptSize": 5.193548387096774
+              },
+              {
+                "topK": 8,
+                "threshold": 0.6,
+                "recall": 1,
+                "promptSize": 6.290322580645161
+              },
+              {
+                "topK": 10,
+                "threshold": 0.6,
+                "recall": 1,
+                "promptSize": 7
+              },
+              {
+                "topK": 1,
+                "threshold": 0.65,
+                "recall": 0.9,
+                "promptSize": 0.8709677419354839
+              },
+              {
+                "topK": 2,
+                "threshold": 0.65,
+                "recall": 0.9,
+                "promptSize": 1.6129032258064515
+              },
+              {
+                "topK": 3,
+                "threshold": 0.65,
+                "recall": 0.9,
+                "promptSize": 2.161290322580645
+              },
+              {
+                "topK": 4,
+                "threshold": 0.65,
+                "recall": 0.9,
+                "promptSize": 2.5806451612903225
+              },
+              {
+                "topK": 5,
+                "threshold": 0.65,
+                "recall": 0.9,
+                "promptSize": 2.903225806451613
+              },
+              {
+                "topK": 6,
+                "threshold": 0.65,
+                "recall": 1,
+                "promptSize": 3.193548387096774
+              },
+              {
+                "topK": 8,
+                "threshold": 0.65,
+                "recall": 1,
+                "promptSize": 3.5161290322580645
+              },
+              {
+                "topK": 10,
+                "threshold": 0.65,
+                "recall": 1,
+                "promptSize": 3.7096774193548385
+              },
+              {
+                "topK": 1,
+                "threshold": 0.7,
+                "recall": 0.9,
+                "promptSize": 0.5161290322580645
+              },
+              {
+                "topK": 2,
+                "threshold": 0.7,
+                "recall": 0.9,
+                "promptSize": 0.8064516129032258
+              },
+              {
+                "topK": 3,
+                "threshold": 0.7,
+                "recall": 0.9,
+                "promptSize": 0.8709677419354839
+              },
+              {
+                "topK": 4,
+                "threshold": 0.7,
+                "recall": 0.9,
+                "promptSize": 0.9354838709677419
+              },
+              {
+                "topK": 5,
+                "threshold": 0.7,
+                "recall": 0.9,
+                "promptSize": 0.967741935483871
+              },
+              {
+                "topK": 6,
+                "threshold": 0.7,
+                "recall": 0.9,
+                "promptSize": 1
+              },
+              {
+                "topK": 8,
+                "threshold": 0.7,
+                "recall": 0.9,
+                "promptSize": 1
+              },
+              {
+                "topK": 10,
+                "threshold": 0.7,
+                "recall": 0.9,
+                "promptSize": 1
+              },
+              {
+                "topK": 1,
+                "threshold": 0.75,
+                "recall": 0.9,
+                "promptSize": 0.3548387096774194
+              },
+              {
+                "topK": 2,
+                "threshold": 0.75,
+                "recall": 0.9,
+                "promptSize": 0.3870967741935484
+              },
+              {
+                "topK": 3,
+                "threshold": 0.75,
+                "recall": 0.9,
+                "promptSize": 0.3870967741935484
+              },
+              {
+                "topK": 4,
+                "threshold": 0.75,
+                "recall": 0.9,
+                "promptSize": 0.3870967741935484
+              },
+              {
+                "topK": 5,
+                "threshold": 0.75,
+                "recall": 0.9,
+                "promptSize": 0.3870967741935484
+              },
+              {
+                "topK": 6,
+                "threshold": 0.75,
+                "recall": 0.9,
+                "promptSize": 0.3870967741935484
+              },
+              {
+                "topK": 8,
+                "threshold": 0.75,
+                "recall": 0.9,
+                "promptSize": 0.3870967741935484
+              },
+              {
+                "topK": 10,
+                "threshold": 0.75,
+                "recall": 0.9,
+                "promptSize": 0.3870967741935484
+              },
+              {
+                "topK": 1,
+                "threshold": 0.8,
+                "recall": 0.1,
+                "promptSize": 0.06451612903225806
+              },
+              {
+                "topK": 2,
+                "threshold": 0.8,
+                "recall": 0.1,
+                "promptSize": 0.06451612903225806
+              },
+              {
+                "topK": 3,
+                "threshold": 0.8,
+                "recall": 0.1,
+                "promptSize": 0.06451612903225806
+              },
+              {
+                "topK": 4,
+                "threshold": 0.8,
+                "recall": 0.1,
+                "promptSize": 0.06451612903225806
+              },
+              {
+                "topK": 5,
+                "threshold": 0.8,
+                "recall": 0.1,
+                "promptSize": 0.06451612903225806
+              },
+              {
+                "topK": 6,
+                "threshold": 0.8,
+                "recall": 0.1,
+                "promptSize": 0.06451612903225806
+              },
+              {
+                "topK": 8,
+                "threshold": 0.8,
+                "recall": 0.1,
+                "promptSize": 0.06451612903225806
+              },
+              {
+                "topK": 10,
+                "threshold": 0.8,
+                "recall": 0.1,
+                "promptSize": 0.06451612903225806
+              }
+            ],
+            "current": {
+              "recall": 0.9,
+              "promptSize": 2.838709677419355
+            },
+            "recommended": {
+              "topK": 1,
+              "threshold": 0.75,
+              "recall": 0.9,
+              "promptSize": 0.3548387096774194
+            }
+          }
+        }
+      }
+    }
+  ]
+}

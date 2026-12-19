@@ -1,30 +1,52 @@
-import { parseArgs } from "node:util";
+import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import { formatSummary } from "./harness/results.js";
 import { runEval } from "./harness/run-eval.js";
 import type { SplitSelection } from "./harness/datasets.js";
 import { EVALS } from "./evals/index.js";
 
-const USAGE = "usage: pnpm eval:<name> [--runs 3] [--split dev|heldout|all]";
-
 async function main(): Promise<void> {
-  const { values, positionals } = parseArgs({
-    allowPositionals: true,
-    options: {
-      runs: { type: "string", default: "3" },
-      split: { type: "string", default: "dev" },
-    },
-  });
-  const name = positionals[0];
+  const name = process.argv[2];
   const definition = name ? EVALS[name] : undefined;
-  if (!definition) throw new Error(`Unknown eval "${name ?? ""}". Known: ${Object.keys(EVALS).join(", ")}\n${USAGE}`);
-  const runs = Number(values.runs);
-  if (!Number.isInteger(runs) || runs < 1) throw new Error(`--runs must be a positive integer\n${USAGE}`);
-  const split = values.split as SplitSelection;
-  if (!["dev", "heldout", "all"].includes(split)) throw new Error(`--split must be dev, heldout or all\n${USAGE}`);
+  if (!definition) throw new Error(`Unknown eval "${name ?? ""}". Known: ${Object.keys(EVALS).join(", ")}`);
 
-  const outcome = await runEval(definition, { runs, split, log: (line) => console.error(line) });
+  const evalFlags = definition.flags ?? {};
+  const usage = [
+    `usage: pnpm eval:${definition.name} [--runs ${definition.defaultRuns ?? 3}] [--split dev|heldout|all]`,
+    ...Object.entries(evalFlags).map(([flag, { type, description }]) => `  --${flag}${type === "string" ? " <value>" : ""}  ${description}`),
+  ].join("\n");
+  const options: ParseArgsOptionsConfig = {
+    runs: { type: "string" },
+    split: { type: "string", default: "dev" },
+    help: { type: "boolean" },
+  };
+  for (const [flag, { type }] of Object.entries(evalFlags)) options[flag] = { type };
+  let values: Record<string, string | boolean | undefined>;
+  try {
+    ({ values } = parseArgs({ args: process.argv.slice(3), options }) as { values: Record<string, string | boolean | undefined> });
+  } catch (error) {
+    throw new Error(`${error instanceof Error ? error.message : String(error)}\n${usage}`);
+  }
+  if (values.help) {
+    console.log(usage);
+    return;
+  }
+
+  const runs = values.runs === undefined ? undefined : Number(values.runs);
+  if (runs !== undefined && (!Number.isInteger(runs) || runs < 1)) throw new Error(`--runs must be a positive integer\n${usage}`);
+  const split = values.split as SplitSelection;
+  if (!["dev", "heldout", "all"].includes(split)) throw new Error(`--split must be dev, heldout or all\n${usage}`);
+  const flags = Object.fromEntries(Object.keys(evalFlags).map((flag) => [flag, values[flag]]));
+
+  const outcome = await runEval(definition, {
+    ...(runs === undefined ? {} : { runs }),
+    split,
+    flags,
+    log: (line) => console.error(line),
+  });
   console.log(formatSummary(outcome.result, outcome.comparison));
-  console.log(`results: ${outcome.path}`);
+  const report = definition.report?.(outcome.result, flags);
+  if (report) console.log(`\n${report}`);
+  console.log(`\nresults: ${outcome.path}`);
 }
 
 main().catch((error: unknown) => {

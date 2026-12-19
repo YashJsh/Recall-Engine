@@ -1,0 +1,12 @@
+[
+  { "id": "h-thai-lunch", "query": "What should I order for lunch at a Thai restaurant?", "expected": ["f-pescatarian", "f-sesame", "f-spicy"], "tags": ["indirect"] },
+  { "id": "h-pet-sitter", "query": "Write a note for my pet sitter.", "expected": ["f-dog"], "tags": ["indirect", "distractor"] },
+  { "id": "h-family-europe", "query": "Do I have family in Europe?", "expected": ["f-berlin-sister"], "tags": ["near-duplicate"] },
+  { "id": "h-trail-run", "query": "Should I try a steep downhill trail run?", "expected": ["f-knee", "e-knee-injury"] },
+  { "id": "h-new-service", "query": "Which language should I pick for a new feature in our mobile app?", "expected": ["f-kotlin"], "tags": ["indirect"] },
+  { "id": "h-vietnam-again", "query": "Plan another trip to Vietnam for me.", "expected": ["e-hanoi-trip", "f-hostels"], "tags": ["indirect"] },
+  { "id": "h-db-problems", "query": "Have we had problems with our database before?", "expected": ["e-outage", "f-mongodb"] },
+  { "id": "h-theft", "query": "Was anything of mine stolen recently?", "expected": ["e-laptop-stolen"] },
+  { "id": "h-none-painter", "query": "Who painted the Mona Lisa?", "expected": [], "tags": ["negative"] },
+  { "id": "h-none-sky", "query": "Why is the sky blue?", "expected": [], "tags": ["negative"] }
+]

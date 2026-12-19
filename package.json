@@ -20,6 +20,7 @@
     "qdrant:up": "docker compose up -d qdrant",
     "qdrant:down": "docker compose stop qdrant",
     "test:evals": "pnpm --filter @recall/engine build && pnpm --filter @recall/evals test",
-    "eval:example": "pnpm --filter @recall/engine build && pnpm --filter @recall/evals eval:example"
+    "eval:example": "pnpm --filter @recall/engine build && pnpm --filter @recall/evals eval:example",
+    "eval:retrieval": "pnpm --filter @recall/engine build && pnpm --filter @recall/evals eval:retrieval"
   }
 }
