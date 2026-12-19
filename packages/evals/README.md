@@ -22,6 +22,12 @@ table and the change from the previous result, and writes `results/<date>-<eval>
   - `retrieval`: seeds `datasets/retrieval/v1/memories.json` directly, then scores Recall@3/5, MRR and
     reached-prompt (real top-k and threshold, via `saveTurnAndRecall`) for facts and episodes. One run
     by default (deterministic). `--sweep` prints a top-k × threshold grid and recommended settings.
+  - `extraction`: replays each labeled message through the real pipeline (`appendMessages` at midday
+    UTC on the case's `writtenAt`, then `processPendingExtractions`), one user per case, and scores
+    what was saved from the target message: precision, recall, F1 (exact text match, else the judge),
+    kind/category/date accuracy over matched pairs, and skip accuracy. Labels marked `optional` are
+    neither a miss when absent nor junk when present. 3 runs by default; `--verdicts` prints every
+    judge verdict for hand-checking. Needs `GROQ_API_KEY` (extractor and judge).
 - `datasets/<eval>/v<N>/{dev,heldout}/*.json` hand-written cases (JSON arrays with a unique `id`).
 - `results/` committed result files.
 

@@ -21,6 +21,8 @@ export interface EvalRunContext<Case extends DatasetCase> {
   engine: RecallEngine;
   /** A fresh `eval-<runId>` tenant, empty at the start of the run. */
   scope: RecallMemoryScope;
+  /** That tenant's external ID, for evals that need more users in it (`identities.ensureScope`). */
+  tenant: string;
   cases: Array<Case & { split: Split }>;
   dataset: { name: string; version: string; dir: string };
   /** Values of the eval's own CLI flags. */
@@ -29,6 +31,8 @@ export interface EvalRunContext<Case extends DatasetCase> {
   judge: Judge | null;
   runIndex: number;
   runId: string;
+  /** Progress lines for long evals (printed by the CLI). */
+  log: (line: string) => void;
 }
 
 export interface EvalRunOutput {
@@ -111,12 +115,14 @@ export async function runEval<Case extends DatasetCase>(
       const output = await definition.run({
         engine: isolated.engine,
         scope: isolated.scope,
+        tenant: isolated.tenant,
         cases: dataset.cases,
         dataset: { name: dataset.name, version: dataset.version, dir: dataset.dir },
         flags: options.flags ?? {},
         judge,
         runIndex,
         runId,
+        log,
       });
       runResults.push({
         runIndex, runId, tenant, metrics: output.metrics, cases: output.cases,
