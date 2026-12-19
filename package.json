@@ -21,6 +21,7 @@
     "qdrant:down": "docker compose stop qdrant",
     "test:evals": "pnpm --filter @recall/engine build && pnpm --filter @recall/evals test",
     "eval:example": "pnpm --filter @recall/engine build && pnpm --filter @recall/evals eval:example",
-    "eval:retrieval": "pnpm --filter @recall/engine build && pnpm --filter @recall/evals eval:retrieval"
+    "eval:retrieval": "pnpm --filter @recall/engine build && pnpm --filter @recall/evals eval:retrieval",
+    "eval:extraction": "pnpm --filter @recall/engine build && pnpm --filter @recall/evals eval:extraction"
   }
 }
