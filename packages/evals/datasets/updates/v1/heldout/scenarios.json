@@ -1,0 +1,70 @@
+[
+  {
+    "id": "move-toronto-amsterdam",
+    "description": "A relocation mentioned mid-conversation replaces the old city.",
+    "sessions": [
+      { "date": "2026-05-04", "messages": [{ "role": "user", "content": "I'm based in Toronto, so time zones are always a pain for my team calls." }] },
+      { "date": "2026-09-08", "messages": [
+        { "role": "user", "content": "Can you help me plan a weekend trip?" },
+        { "role": "assistant", "content": "Sure! Where are you starting from?" },
+        { "role": "user", "content": "From Amsterdam — we relocated here over the summer." }
+      ] }
+    ],
+    "checks": [
+      { "type": "facts", "status": "active", "pattern": "^(?!.*amsterdam).*\\btoronto\\b", "count": 0 },
+      { "type": "facts", "status": "active", "pattern": "amsterdam", "atLeast": 1 },
+      { "type": "topFact", "query": "Which city am I based in?", "pattern": "amsterdam" }
+    ]
+  },
+  {
+    "id": "repeat-project-stack",
+    "description": "A project fact repeated across conversations is saved once.",
+    "sessions": [
+      { "date": "2026-10-05", "messages": [{ "role": "user", "content": "Our backend is written in Go." }] },
+      { "date": "2026-10-19", "messages": [{ "role": "user", "content": "Since our backend is in Go, what's a good way to structure the HTTP handlers?" }] }
+    ],
+    "checks": [
+      { "type": "facts", "status": "active", "pattern": "\\b(go|golang)\\b", "count": 1 }
+    ]
+  },
+  {
+    "id": "correction-birthday",
+    "description": "A corrected date replaces the wrong one.",
+    "sessions": [
+      { "date": "2026-02-10", "messages": [
+        { "role": "user", "content": "My birthday is on March 3rd." },
+        { "role": "assistant", "content": "Noted, March 3rd!" },
+        { "role": "user", "content": "Oops, typo — I meant March 13th." }
+      ] }
+    ],
+    "checks": [
+      { "type": "facts", "status": "active", "pattern": "(march 3(rd)?\\b|\\b3(rd)? (of )?march|-03-03\\b)", "count": 0 },
+      { "type": "facts", "status": "active", "pattern": "(march 13(th)?\\b|\\b13(th)? (of )?march|-03-13\\b)", "count": 1 }
+    ]
+  },
+  {
+    "id": "no-false-update-hypothetical",
+    "description": "A hypothetical move must not change where the user lives.",
+    "sessions": [
+      { "date": "2026-07-01", "messages": [{ "role": "user", "content": "I live in Lisbon." }] },
+      { "date": "2026-07-20", "messages": [{ "role": "user", "content": "If I ever moved abroad again, it would probably be to Tokyo." }] }
+    ],
+    "checks": [
+      { "type": "facts", "status": "active", "pattern": "\\blisbon\\b", "count": 1 },
+      { "type": "facts", "status": "active", "pattern": "\\b(lives?|living|based|moved|resides?) (in|to) tokyo\\b", "count": 0 },
+      { "type": "topFact", "query": "Where do I live?", "pattern": "\\blisbon\\b" }
+    ]
+  },
+  {
+    "id": "repeated-event-driving-license",
+    "description": "The same event mentioned on consecutive days is one episode.",
+    "knownFailure": "#24: episodes are not deduplicated across messages",
+    "sessions": [
+      { "date": "2026-10-11", "messages": [{ "role": "user", "content": "I passed my driving test today!" }] },
+      { "date": "2026-10-12", "messages": [{ "role": "user", "content": "Since passing my driving test yesterday I've been driving everywhere." }] }
+    ],
+    "checks": [
+      { "type": "episodes", "pattern": "driving (test|licen[cs]e)", "count": 1 }
+    ]
+  }
+]

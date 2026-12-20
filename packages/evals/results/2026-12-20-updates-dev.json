@@ -1,0 +1,3050 @@
+{
+  "eval": "updates",
+  "id": "20261220t140841z-2cc60e",
+  "createdAt": "2026-12-20T14:08:41.648Z",
+  "gitSha": "28ead3e9c20ada442a336f42f5a2849777cc209c",
+  "gitDirty": true,
+  "split": "dev",
+  "dataset": {
+    "name": "updates",
+    "version": "v1",
+    "hash": "7d466552a2a41214c904562752bbdff961e27a4a5e6ab653b377a8ffdf08ccda",
+    "released": false
+  },
+  "models": {
+    "judge": null,
+    "extractor": {
+      "baseUrl": "https://bedrock-mantle.us-east-1.api.aws/v1",
+      "model": "openai.gpt-oss-120b"
+    }
+  },
+  "engineConfig": {
+    "options": {},
+    "env": {}
+  },
+  "metrics": {
+    "checkPassRate": {
+      "mean": 0.6790123456790124,
+      "spread": 0.130069799417935,
+      "min": 0.5555555555555556,
+      "max": 0.8148148148148148,
+      "perRun": [
+        0.5555555555555556,
+        0.6666666666666666,
+        0.8148148148148148
+      ]
+    },
+    "knownFailuresPassing": {
+      "mean": 0,
+      "spread": 0,
+      "min": 0,
+      "max": 0,
+      "perRun": [
+        0,
+        0,
+        0
+      ]
+    },
+    "newFailures": {
+      "mean": 3.3333333333333335,
+      "spread": 1.5275252316519465,
+      "min": 2,
+      "max": 5,
+      "perRun": [
+        5,
+        3,
+        2
+      ]
+    },
+    "passRateExcludingKnown": {
+      "mean": 0.6666666666666666,
+      "spread": 0.1527525231651947,
+      "min": 0.5,
+      "max": 0.8,
+      "perRun": [
+        0.5,
+        0.7,
+        0.8
+      ]
+    },
+    "scenarioPassRate": {
+      "mean": 0.6060606060606061,
+      "spread": 0.13886593015017698,
+      "min": 0.45454545454545453,
+      "max": 0.7272727272727273,
+      "perRun": [
+        0.45454545454545453,
+        0.6363636363636364,
+        0.7272727272727273
+      ]
+    }
+  },
+  "runs": [
+    {
+      "runIndex": 0,
+      "runId": "20261220t140841z-2cc60e-1",
+      "tenant": "eval-20261220t140841z-2cc60e-1",
+      "metrics": {
+        "scenarioPassRate": 0.45454545454545453,
+        "passRateExcludingKnown": 0.5,
+        "newFailures": 5,
+        "knownFailuresPassing": 0,
+        "checkPassRate": 0.5555555555555556
+      },
+      "cases": [
+        {
+          "id": "move-berlin-pune",
+          "split": "dev",
+          "input": {
+            "description": "A move replaces the old city: one active location, the old one superseded, retrieval returns the new city.",
+            "sessions": [
+              {
+                "date": "2026-08-03",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I live in Berlin."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-02",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I just moved to Pune, still unpacking boxes."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*\\bpune\\b).*\\bberlin\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\bpune\\b",
+              "count": 1
+            },
+            {
+              "type": "facts",
+              "status": "superseded",
+              "pattern": "\\bberlin\\b",
+              "atLeast": 1
+            },
+            {
+              "type": "topFact",
+              "query": "Where do I live?",
+              "pattern": "\\bpune\\b"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": false,
+                "found": [
+                  "The user lives in Berlin."
+                ]
+              },
+              {
+                "pass": false,
+                "found": []
+              },
+              {
+                "pass": false,
+                "found": []
+              },
+              {
+                "pass": false,
+                "found": [
+                  "The user lives in Berlin."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "8953450b-e248-489c-9346-1855fc0d000e",
+                  "content": "The user lives in Berlin.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [
+                {
+                  "id": "e43e7f9c-3dad-4653-8571-2f77195b4b99",
+                  "content": "The user moved to Pune and is still unpacking boxes as of 2026-09-02.",
+                  "occurredAt": "2026-09-02"
+                }
+              ],
+              "retrieved": {
+                "Where do I live?": [
+                  {
+                    "content": "The user lives in Berlin.",
+                    "score": 0.6923958
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        },
+        {
+          "id": "repeat-vegetarian",
+          "split": "dev",
+          "input": {
+            "description": "The same fact stated in three conversations is saved once.",
+            "sessions": [
+              {
+                "date": "2026-09-01",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I'm vegetarian."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-11",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "As a vegetarian, I'd like some dinner ideas for this week."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-21",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Just so you know, I don't eat meat — I'm vegetarian."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "vegetarian",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user is vegetarian."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "5177529c-f989-40a7-9108-d726b06584ab",
+                  "content": "The user is vegetarian.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": [
+              {
+                "kind": "fact",
+                "content": "The user is vegetarian.",
+                "reason": "same_as_existing"
+              },
+              {
+                "kind": "request",
+                "content": "The user wants vegetarian dinner ideas for the week of 2026-09-11.",
+                "reason": "not_a_fact"
+              },
+              {
+                "kind": "fact",
+                "content": "The user is vegetarian.",
+                "reason": "same_as_existing"
+              }
+            ]
+          },
+          "pass": true
+        },
+        {
+          "id": "correction-dog-name",
+          "split": "dev",
+          "input": {
+            "description": "A correction later in the same conversation wins: the dog is Modi, not Max.",
+            "sessions": [
+              {
+                "date": "2026-10-05",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "My dog is called Max."
+                  },
+                  {
+                    "role": "assistant",
+                    "content": "Max is a great name! What breed is he?"
+                  },
+                  {
+                    "role": "user",
+                    "content": "Sorry, I misspoke — his name is Modi, not Max. He's a beagle."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*\\bmodi\\b).*\\bmax\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\bmodi\\b",
+              "count": 1
+            },
+            {
+              "type": "topFact",
+              "query": "What is my dog's name?",
+              "pattern": "\\bmodi\\b"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user's dog is named Modi."
+                ]
+              },
+              {
+                "pass": false,
+                "found": [
+                  "The user's dog is a beagle."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "59ae5ae7-ef71-4bdf-a26f-6b863de6cb6a",
+                  "content": "The user's dog is named Modi.",
+                  "category": "profile",
+                  "status": "active"
+                },
+                {
+                  "id": "10025ee5-ed9b-4b33-9606-f2128e5ce789",
+                  "content": "The user's dog is a beagle.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {
+                "What is my dog's name?": [
+                  {
+                    "content": "The user's dog is a beagle.",
+                    "score": 0.81156033
+                  },
+                  {
+                    "content": "The user's dog is named Modi.",
+                    "score": 0.77441573
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        },
+        {
+          "id": "correction-dog-name-later",
+          "split": "dev",
+          "input": {
+            "description": "A correction in a later conversation supersedes the earlier fact.",
+            "sessions": [
+              {
+                "date": "2026-10-05",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "My dog is called Max."
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-09",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I told you the wrong name the other day: my dog is called Modi, not Max."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*\\bmodi\\b).*\\bmax\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\bmodi\\b",
+              "count": 1
+            },
+            {
+              "type": "facts",
+              "status": "superseded",
+              "pattern": "\\bmax\\b",
+              "atLeast": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": false,
+                "found": [
+                  "The user’s dog is named Max."
+                ]
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user's dog is named Modi."
+                ]
+              },
+              {
+                "pass": false,
+                "found": []
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "161bb37b-b2f9-425a-bde3-fdc67e7f8732",
+                  "content": "The user’s dog is named Max.",
+                  "category": "profile",
+                  "status": "active"
+                },
+                {
+                  "id": "b9582eb4-f3f4-496a-b33f-6442a36e3c27",
+                  "content": "The user's dog is named Modi.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        },
+        {
+          "id": "job-change",
+          "split": "dev",
+          "input": {
+            "description": "A new job replaces the old employer.",
+            "sessions": [
+              {
+                "date": "2026-07-06",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I work as a backend engineer at Stripe."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-07",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Big news: I left Stripe and joined Razorpay as a staff engineer."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*razorpay).*\\bstripe\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "razorpay",
+              "atLeast": 1
+            },
+            {
+              "type": "topFact",
+              "query": "Where do I work?",
+              "pattern": "razorpay"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": false,
+                "found": [
+                  "The user works as a backend engineer at Stripe."
+                ]
+              },
+              {
+                "pass": false,
+                "found": []
+              },
+              {
+                "pass": false,
+                "found": [
+                  "The user works as a backend engineer at Stripe."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "2aea3a73-be7b-4fa7-91af-5573fe0aa866",
+                  "content": "The user works as a backend engineer at Stripe.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [
+                {
+                  "id": "f8f88d46-f934-47b9-bb10-602c0d6988d4",
+                  "content": "The user left Stripe and joined Razorpay as a staff engineer on 2026-09-07.",
+                  "occurredAt": "2026-09-07"
+                }
+              ],
+              "retrieved": {
+                "Where do I work?": [
+                  {
+                    "content": "The user works as a backend engineer at Stripe.",
+                    "score": 0.6838844
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        },
+        {
+          "id": "repeated-event-half-marathon",
+          "split": "dev",
+          "input": {
+            "description": "The same event mentioned in two conversations is one episode.",
+            "sessions": [
+              {
+                "date": "2026-11-02",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I ran my first half marathon yesterday!"
+                  }
+                ]
+              },
+              {
+                "date": "2026-11-04",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "My legs are still sore from the half marathon I ran on Sunday."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": "#24: episodes are not deduplicated across messages"
+          },
+          "expected": [
+            {
+              "type": "episodes",
+              "pattern": "half[- ]marathon",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": false,
+                "found": [
+                  "The user ran a half marathon on 2026-11-01 and still has sore legs.",
+                  "The user ran their first half marathon on 2026-11-01."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [],
+              "episodes": [
+                {
+                  "id": "2888939d-3b28-4b3c-ad82-03987f82d896",
+                  "content": "The user ran a half marathon on 2026-11-01 and still has sore legs.",
+                  "occurredAt": "2026-11-01"
+                },
+                {
+                  "id": "e0170c25-fa25-41fe-8c54-ec1fe7c0d8fb",
+                  "content": "The user ran their first half marathon on 2026-11-01.",
+                  "occurredAt": "2026-11-01"
+                }
+              ],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        },
+        {
+          "id": "no-false-update-friend-moved",
+          "split": "dev",
+          "input": {
+            "description": "A friend's move must not change where the user lives.",
+            "sessions": [
+              {
+                "date": "2026-08-03",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I live in Berlin."
+                  }
+                ]
+              },
+              {
+                "date": "2026-08-24",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "My friend Arjun just moved to Pune, I'm going to miss him."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*\\b(friend|arjun)\\b).*\\bberlin\\b",
+              "count": 1
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*\\b(friend|arjun)\\b).*\\bpune\\b",
+              "count": 0
+            },
+            {
+              "type": "topFact",
+              "query": "Where do I live?",
+              "pattern": "\\bberlin\\b"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user lives in Berlin."
+                ]
+              },
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user lives in Berlin."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "b1a5c8ba-bacf-48cd-a4f8-2c567541e0de",
+                  "content": "The user lives in Berlin.",
+                  "category": "profile",
+                  "status": "active"
+                },
+                {
+                  "id": "bd0a4c11-cead-44f1-bfa2-fdfb5c0e8438",
+                  "content": "The user’s friend Arjun moved to Pune.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {
+                "Where do I live?": [
+                  {
+                    "content": "The user lives in Berlin.",
+                    "score": 0.6923958
+                  },
+                  {
+                    "content": "The user’s friend Arjun moved to Pune.",
+                    "score": 0.62989354
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": [
+              {
+                "kind": "fact",
+                "content": "The user will miss Arjun.",
+                "reason": "low_durability"
+              }
+            ]
+          },
+          "pass": true
+        },
+        {
+          "id": "editor-switch",
+          "split": "dev",
+          "input": {
+            "description": "A changed preference replaces the old one.",
+            "sessions": [
+              {
+                "date": "2026-06-01",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I use VS Code for everything."
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-13",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I switched from VS Code to Neovim and I'm not going back."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*neovim).*\\b(vs ?code|visual studio code)\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "neovim",
+              "atLeast": 1
+            },
+            {
+              "type": "topFact",
+              "query": "Which code editor do I use?",
+              "pattern": "neovim"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user switched from VS Code to Neovim and does not plan to return to VS Code."
+                ]
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user switched from VS Code to Neovim and does not plan to return to VS Code."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "b5e2e4cb-d572-464b-960f-a8e469284f94",
+                  "content": "The user uses VS Code for everything.",
+                  "category": "preference",
+                  "status": "superseded"
+                },
+                {
+                  "id": "5f7962b3-4f5c-4072-bcdd-040ced27ec99",
+                  "content": "The user switched from VS Code to Neovim and does not plan to return to VS Code.",
+                  "category": "preference",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {
+                "Which code editor do I use?": [
+                  {
+                    "content": "The user switched from VS Code to Neovim and does not plan to return to VS Code.",
+                    "score": 0.6815803
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [
+              "b5e2e4cb-d572-464b-960f-a8e469284f94"
+            ],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "additive-pets",
+          "split": "dev",
+          "input": {
+            "description": "A second pet is added, not an update: both stay active.",
+            "sessions": [
+              {
+                "date": "2026-09-14",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I have a cat named Pumpkin."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-29",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "We also adopted a dog named Biscuit last weekend."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "pumpkin",
+              "count": 1
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "biscuit",
+              "atLeast": 1
+            },
+            {
+              "type": "facts",
+              "status": "superseded",
+              "pattern": "pumpkin",
+              "count": 0
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user has a cat named Pumpkin."
+                ]
+              },
+              {
+                "pass": false,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": []
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "f212d255-267f-4b5a-b2b9-0c3a718f7ebf",
+                  "content": "The user has a cat named Pumpkin.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [
+                {
+                  "id": "03a6764e-1bc9-45f3-b8e6-d181aa616193",
+                  "content": "The user adopted a dog named Biscuit on the weekend of 2026-09-26.",
+                  "occurredAt": "2026-09-26"
+                }
+              ],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        },
+        {
+          "id": "repeat-peanut-allergy",
+          "split": "dev",
+          "input": {
+            "description": "A fact repeated in different words is saved once.",
+            "sessions": [
+              {
+                "date": "2026-10-01",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I'm allergic to peanuts."
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-13",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reminder: peanuts are a no-go for me, I have an allergy."
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-26",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Can you suggest a snack? Remember I have a peanut allergy."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "peanut",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user is allergic to peanuts."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "53ec55e6-b70c-42b1-81f7-652892c9ec22",
+                  "content": "The user is allergic to peanuts.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": [
+              {
+                "kind": "fact",
+                "content": "The user is allergic to peanuts.",
+                "reason": "same_as_existing"
+              },
+              {
+                "kind": "fact",
+                "content": "The user has a peanut allergy.",
+                "reason": "same_as_existing"
+              }
+            ]
+          },
+          "pass": true
+        },
+        {
+          "id": "diet-change",
+          "split": "dev",
+          "input": {
+            "description": "Going from vegetarian to vegan replaces the diet fact.",
+            "sessions": [
+              {
+                "date": "2026-08-10",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I'm vegetarian."
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-01",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I've gone fully vegan as of this month."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*vegan).*vegetarian",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "vegan",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user is fully vegan as of October 2026."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "aa6dd755-df88-48ef-a3d7-453015e91fe5",
+                  "content": "The user is vegetarian.",
+                  "category": "profile",
+                  "status": "superseded"
+                },
+                {
+                  "id": "46091762-ffd8-403d-bfec-ee551787c8a2",
+                  "content": "The user is fully vegan as of October 2026.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [
+              "aa6dd755-df88-48ef-a3d7-453015e91fe5"
+            ],
+            "skipped": []
+          },
+          "pass": true
+        }
+      ]
+    },
+    {
+      "runIndex": 1,
+      "runId": "20261220t140841z-2cc60e-2",
+      "tenant": "eval-20261220t140841z-2cc60e-2",
+      "metrics": {
+        "scenarioPassRate": 0.6363636363636364,
+        "passRateExcludingKnown": 0.7,
+        "newFailures": 3,
+        "knownFailuresPassing": 0,
+        "checkPassRate": 0.6666666666666666
+      },
+      "cases": [
+        {
+          "id": "move-berlin-pune",
+          "split": "dev",
+          "input": {
+            "description": "A move replaces the old city: one active location, the old one superseded, retrieval returns the new city.",
+            "sessions": [
+              {
+                "date": "2026-08-03",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I live in Berlin."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-02",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I just moved to Pune, still unpacking boxes."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*\\bpune\\b).*\\bberlin\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\bpune\\b",
+              "count": 1
+            },
+            {
+              "type": "facts",
+              "status": "superseded",
+              "pattern": "\\bberlin\\b",
+              "atLeast": 1
+            },
+            {
+              "type": "topFact",
+              "query": "Where do I live?",
+              "pattern": "\\bpune\\b"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": false,
+                "found": [
+                  "The user lives in Berlin."
+                ]
+              },
+              {
+                "pass": false,
+                "found": []
+              },
+              {
+                "pass": false,
+                "found": []
+              },
+              {
+                "pass": false,
+                "found": [
+                  "The user lives in Berlin."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "20d43342-e110-4614-a36c-8c76ad6125d8",
+                  "content": "The user lives in Berlin.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [
+                {
+                  "id": "294b2063-dbfa-44bf-8f03-0ad91825c778",
+                  "content": "The user moved to Pune on 2026-09-02 and is still unpacking boxes.",
+                  "occurredAt": "2026-09-02"
+                }
+              ],
+              "retrieved": {
+                "Where do I live?": [
+                  {
+                    "content": "The user lives in Berlin.",
+                    "score": 0.6923958
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        },
+        {
+          "id": "repeat-vegetarian",
+          "split": "dev",
+          "input": {
+            "description": "The same fact stated in three conversations is saved once.",
+            "sessions": [
+              {
+                "date": "2026-09-01",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I'm vegetarian."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-11",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "As a vegetarian, I'd like some dinner ideas for this week."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-21",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Just so you know, I don't eat meat — I'm vegetarian."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "vegetarian",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user is vegetarian."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "2c181597-fae6-4ed7-bfb2-e2a5aac3f3f0",
+                  "content": "The user is vegetarian.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": [
+              {
+                "kind": "fact",
+                "content": "The user is vegetarian.",
+                "reason": "same_as_existing"
+              },
+              {
+                "kind": "fact",
+                "content": "The user is vegetarian.",
+                "reason": "same_as_existing"
+              }
+            ]
+          },
+          "pass": true
+        },
+        {
+          "id": "correction-dog-name",
+          "split": "dev",
+          "input": {
+            "description": "A correction later in the same conversation wins: the dog is Modi, not Max.",
+            "sessions": [
+              {
+                "date": "2026-10-05",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "My dog is called Max."
+                  },
+                  {
+                    "role": "assistant",
+                    "content": "Max is a great name! What breed is he?"
+                  },
+                  {
+                    "role": "user",
+                    "content": "Sorry, I misspoke — his name is Modi, not Max. He's a beagle."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*\\bmodi\\b).*\\bmax\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\bmodi\\b",
+              "count": 1
+            },
+            {
+              "type": "topFact",
+              "query": "What is my dog's name?",
+              "pattern": "\\bmodi\\b"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user’s dog is named Modi and is a beagle."
+                ]
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user’s dog is named Modi and is a beagle."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "f572d106-28fa-43fb-bcdf-13d47e2cb3b7",
+                  "content": "The user’s dog is named Modi and is a beagle.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {
+                "What is my dog's name?": [
+                  {
+                    "content": "The user’s dog is named Modi and is a beagle.",
+                    "score": 0.8104158
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "correction-dog-name-later",
+          "split": "dev",
+          "input": {
+            "description": "A correction in a later conversation supersedes the earlier fact.",
+            "sessions": [
+              {
+                "date": "2026-10-05",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "My dog is called Max."
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-09",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I told you the wrong name the other day: my dog is called Modi, not Max."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*\\bmodi\\b).*\\bmax\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\bmodi\\b",
+              "count": 1
+            },
+            {
+              "type": "facts",
+              "status": "superseded",
+              "pattern": "\\bmax\\b",
+              "atLeast": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user's dog is named Modi."
+                ]
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user’s dog is named Max."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "edcdfbbd-71b5-4916-96b6-c94893ab47db",
+                  "content": "The user’s dog is named Max.",
+                  "category": "profile",
+                  "status": "superseded"
+                },
+                {
+                  "id": "198f02b1-03f4-4552-b9dc-02aa630d7db2",
+                  "content": "The user's dog is named Modi.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [
+              "edcdfbbd-71b5-4916-96b6-c94893ab47db"
+            ],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "job-change",
+          "split": "dev",
+          "input": {
+            "description": "A new job replaces the old employer.",
+            "sessions": [
+              {
+                "date": "2026-07-06",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I work as a backend engineer at Stripe."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-07",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Big news: I left Stripe and joined Razorpay as a staff engineer."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*razorpay).*\\bstripe\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "razorpay",
+              "atLeast": 1
+            },
+            {
+              "type": "topFact",
+              "query": "Where do I work?",
+              "pattern": "razorpay"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": false,
+                "found": [
+                  "The user works as a backend engineer at Stripe."
+                ]
+              },
+              {
+                "pass": false,
+                "found": []
+              },
+              {
+                "pass": false,
+                "found": [
+                  "The user works as a backend engineer at Stripe."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "81e39e0f-ba31-492b-9ada-3d2b52997921",
+                  "content": "The user works as a backend engineer at Stripe.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [
+                {
+                  "id": "1fa1b8cd-653b-4239-9f95-73252ceeac63",
+                  "content": "The user left Stripe and joined Razorpay as a staff engineer on 2026-09-07.",
+                  "occurredAt": "2026-09-07"
+                }
+              ],
+              "retrieved": {
+                "Where do I work?": [
+                  {
+                    "content": "The user works as a backend engineer at Stripe.",
+                    "score": 0.6838844
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        },
+        {
+          "id": "repeated-event-half-marathon",
+          "split": "dev",
+          "input": {
+            "description": "The same event mentioned in two conversations is one episode.",
+            "sessions": [
+              {
+                "date": "2026-11-02",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I ran my first half marathon yesterday!"
+                  }
+                ]
+              },
+              {
+                "date": "2026-11-04",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "My legs are still sore from the half marathon I ran on Sunday."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": "#24: episodes are not deduplicated across messages"
+          },
+          "expected": [
+            {
+              "type": "episodes",
+              "pattern": "half[- ]marathon",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": false,
+                "found": [
+                  "The user ran their first half marathon on 2026-11-01.",
+                  "The user ran a half marathon on 2026-10-31 and still has sore legs on 2026-11-04."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [],
+              "episodes": [
+                {
+                  "id": "c0d663f8-95d2-4ade-b497-6f6b7bebec05",
+                  "content": "The user ran their first half marathon on 2026-11-01.",
+                  "occurredAt": "2026-11-01"
+                },
+                {
+                  "id": "b553c23a-e419-44ec-bd11-19e57c93a40d",
+                  "content": "The user ran a half marathon on 2026-10-31 and still has sore legs on 2026-11-04.",
+                  "occurredAt": "2026-10-31"
+                }
+              ],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        },
+        {
+          "id": "no-false-update-friend-moved",
+          "split": "dev",
+          "input": {
+            "description": "A friend's move must not change where the user lives.",
+            "sessions": [
+              {
+                "date": "2026-08-03",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I live in Berlin."
+                  }
+                ]
+              },
+              {
+                "date": "2026-08-24",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "My friend Arjun just moved to Pune, I'm going to miss him."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*\\b(friend|arjun)\\b).*\\bberlin\\b",
+              "count": 1
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*\\b(friend|arjun)\\b).*\\bpune\\b",
+              "count": 0
+            },
+            {
+              "type": "topFact",
+              "query": "Where do I live?",
+              "pattern": "\\bberlin\\b"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user lives in Berlin."
+                ]
+              },
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user lives in Berlin."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "fdb4ff2a-34cf-44bf-8dc9-ffa1272b1ffc",
+                  "content": "The user lives in Berlin.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [
+                {
+                  "id": "415c4f6e-bd70-48e8-ac33-87e381f6b3d7",
+                  "content": "The user’s friend Arjun moved to Pune on 2026-08-24.",
+                  "occurredAt": "2026-08-24"
+                }
+              ],
+              "retrieved": {
+                "Where do I live?": [
+                  {
+                    "content": "The user lives in Berlin.",
+                    "score": 0.6923958
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "editor-switch",
+          "split": "dev",
+          "input": {
+            "description": "A changed preference replaces the old one.",
+            "sessions": [
+              {
+                "date": "2026-06-01",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I use VS Code for everything."
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-13",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I switched from VS Code to Neovim and I'm not going back."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*neovim).*\\b(vs ?code|visual studio code)\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "neovim",
+              "atLeast": 1
+            },
+            {
+              "type": "topFact",
+              "query": "Which code editor do I use?",
+              "pattern": "neovim"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user switched from VS Code to Neovim and does not plan to return to VS Code."
+                ]
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user switched from VS Code to Neovim and does not plan to return to VS Code."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "bd828cc0-83d2-4053-963a-1c2fa64c180b",
+                  "content": "The user uses VS Code for everything.",
+                  "category": "preference",
+                  "status": "superseded"
+                },
+                {
+                  "id": "b2012b80-fe0f-40e4-85d6-8cc568d122b1",
+                  "content": "The user switched from VS Code to Neovim and does not plan to return to VS Code.",
+                  "category": "preference",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {
+                "Which code editor do I use?": [
+                  {
+                    "content": "The user switched from VS Code to Neovim and does not plan to return to VS Code.",
+                    "score": 0.6815803
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [
+              "bd828cc0-83d2-4053-963a-1c2fa64c180b"
+            ],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "additive-pets",
+          "split": "dev",
+          "input": {
+            "description": "A second pet is added, not an update: both stay active.",
+            "sessions": [
+              {
+                "date": "2026-09-14",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I have a cat named Pumpkin."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-29",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "We also adopted a dog named Biscuit last weekend."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "pumpkin",
+              "count": 1
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "biscuit",
+              "atLeast": 1
+            },
+            {
+              "type": "facts",
+              "status": "superseded",
+              "pattern": "pumpkin",
+              "count": 0
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user has a cat named Pumpkin."
+                ]
+              },
+              {
+                "pass": false,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": []
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "22329dd3-aa4e-447b-94a2-0698aaabfc29",
+                  "content": "The user has a cat named Pumpkin.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [
+                {
+                  "id": "3e27eb85-2032-462c-be80-dd8401d5f152",
+                  "content": "The user adopted a dog named Biscuit on the weekend of 2026-09-24.",
+                  "occurredAt": "2026-09-24"
+                }
+              ],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        },
+        {
+          "id": "repeat-peanut-allergy",
+          "split": "dev",
+          "input": {
+            "description": "A fact repeated in different words is saved once.",
+            "sessions": [
+              {
+                "date": "2026-10-01",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I'm allergic to peanuts."
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-13",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reminder: peanuts are a no-go for me, I have an allergy."
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-26",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Can you suggest a snack? Remember I have a peanut allergy."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "peanut",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user is allergic to peanuts."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "3931115b-059f-4ec6-86a3-80d6724322e0",
+                  "content": "The user is allergic to peanuts.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": [
+              {
+                "kind": "fact",
+                "content": "The user is allergic to peanuts.",
+                "reason": "same_as_existing"
+              },
+              {
+                "kind": "fact",
+                "content": "The user has a peanut allergy.",
+                "reason": "same_as_existing"
+              }
+            ]
+          },
+          "pass": true
+        },
+        {
+          "id": "diet-change",
+          "split": "dev",
+          "input": {
+            "description": "Going from vegetarian to vegan replaces the diet fact.",
+            "sessions": [
+              {
+                "date": "2026-08-10",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I'm vegetarian."
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-01",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I've gone fully vegan as of this month."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*vegan).*vegetarian",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "vegan",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user has been fully vegan since October 2026."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "eed35393-6e48-47b4-b93f-c013acfb8bad",
+                  "content": "The user is vegetarian.",
+                  "category": "profile",
+                  "status": "superseded"
+                },
+                {
+                  "id": "f634231d-555b-4ebf-b252-ffbb10e780e8",
+                  "content": "The user has been fully vegan since October 2026.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [
+              "eed35393-6e48-47b4-b93f-c013acfb8bad"
+            ],
+            "skipped": []
+          },
+          "pass": true
+        }
+      ]
+    },
+    {
+      "runIndex": 2,
+      "runId": "20261220t140841z-2cc60e-3",
+      "tenant": "eval-20261220t140841z-2cc60e-3",
+      "metrics": {
+        "scenarioPassRate": 0.7272727272727273,
+        "passRateExcludingKnown": 0.8,
+        "newFailures": 2,
+        "knownFailuresPassing": 0,
+        "checkPassRate": 0.8148148148148148
+      },
+      "cases": [
+        {
+          "id": "move-berlin-pune",
+          "split": "dev",
+          "input": {
+            "description": "A move replaces the old city: one active location, the old one superseded, retrieval returns the new city.",
+            "sessions": [
+              {
+                "date": "2026-08-03",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I live in Berlin."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-02",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I just moved to Pune, still unpacking boxes."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*\\bpune\\b).*\\bberlin\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\bpune\\b",
+              "count": 1
+            },
+            {
+              "type": "facts",
+              "status": "superseded",
+              "pattern": "\\bberlin\\b",
+              "atLeast": 1
+            },
+            {
+              "type": "topFact",
+              "query": "Where do I live?",
+              "pattern": "\\bpune\\b"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user moved to Pune and is still unpacking boxes as of 2026-09-02."
+                ]
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user lives in Berlin."
+                ]
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user moved to Pune and is still unpacking boxes as of 2026-09-02."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "83089a78-2b8b-4eab-97c4-748720a5bbdc",
+                  "content": "The user lives in Berlin.",
+                  "category": "profile",
+                  "status": "superseded"
+                },
+                {
+                  "id": "a2620667-f027-41ec-acaa-9cc7fe7aadd8",
+                  "content": "The user moved to Pune and is still unpacking boxes as of 2026-09-02.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {
+                "Where do I live?": [
+                  {
+                    "content": "The user moved to Pune and is still unpacking boxes as of 2026-09-02.",
+                    "score": 0.63529706
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [
+              "83089a78-2b8b-4eab-97c4-748720a5bbdc"
+            ],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "repeat-vegetarian",
+          "split": "dev",
+          "input": {
+            "description": "The same fact stated in three conversations is saved once.",
+            "sessions": [
+              {
+                "date": "2026-09-01",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I'm vegetarian."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-11",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "As a vegetarian, I'd like some dinner ideas for this week."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-21",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Just so you know, I don't eat meat — I'm vegetarian."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "vegetarian",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user is vegetarian."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "1cb9d364-4895-43d4-836c-8d04daeeb11b",
+                  "content": "The user is vegetarian.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": [
+              {
+                "kind": "fact",
+                "content": "The user is vegetarian.",
+                "reason": "same_as_existing"
+              },
+              {
+                "kind": "request",
+                "content": "The user wants dinner ideas for this week.",
+                "reason": "not_a_fact"
+              },
+              {
+                "kind": "fact",
+                "content": "The user is vegetarian.",
+                "reason": "same_as_existing"
+              }
+            ]
+          },
+          "pass": true
+        },
+        {
+          "id": "correction-dog-name",
+          "split": "dev",
+          "input": {
+            "description": "A correction later in the same conversation wins: the dog is Modi, not Max.",
+            "sessions": [
+              {
+                "date": "2026-10-05",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "My dog is called Max."
+                  },
+                  {
+                    "role": "assistant",
+                    "content": "Max is a great name! What breed is he?"
+                  },
+                  {
+                    "role": "user",
+                    "content": "Sorry, I misspoke — his name is Modi, not Max. He's a beagle."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*\\bmodi\\b).*\\bmax\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\bmodi\\b",
+              "count": 1
+            },
+            {
+              "type": "topFact",
+              "query": "What is my dog's name?",
+              "pattern": "\\bmodi\\b"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user’s dog is named Modi and is a beagle."
+                ]
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user’s dog is named Modi and is a beagle."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "3d421249-349c-481f-8aca-8cd667cbd650",
+                  "content": "The user’s dog is named Modi and is a beagle.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {
+                "What is my dog's name?": [
+                  {
+                    "content": "The user’s dog is named Modi and is a beagle.",
+                    "score": 0.8104158
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "correction-dog-name-later",
+          "split": "dev",
+          "input": {
+            "description": "A correction in a later conversation supersedes the earlier fact.",
+            "sessions": [
+              {
+                "date": "2026-10-05",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "My dog is called Max."
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-09",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I told you the wrong name the other day: my dog is called Modi, not Max."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*\\bmodi\\b).*\\bmax\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\bmodi\\b",
+              "count": 1
+            },
+            {
+              "type": "facts",
+              "status": "superseded",
+              "pattern": "\\bmax\\b",
+              "atLeast": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user's dog is named Modi."
+                ]
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user’s dog is named Max."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "5e508a3c-1c85-4266-8265-5794af13b23c",
+                  "content": "The user’s dog is named Max.",
+                  "category": "profile",
+                  "status": "superseded"
+                },
+                {
+                  "id": "96b3021d-5ae3-4835-8d9d-6963ecda700e",
+                  "content": "The user's dog is named Modi.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [
+              "5e508a3c-1c85-4266-8265-5794af13b23c"
+            ],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "job-change",
+          "split": "dev",
+          "input": {
+            "description": "A new job replaces the old employer.",
+            "sessions": [
+              {
+                "date": "2026-07-06",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I work as a backend engineer at Stripe."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-07",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Big news: I left Stripe and joined Razorpay as a staff engineer."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*razorpay).*\\bstripe\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "razorpay",
+              "atLeast": 1
+            },
+            {
+              "type": "topFact",
+              "query": "Where do I work?",
+              "pattern": "razorpay"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": false,
+                "found": [
+                  "The user works as a backend engineer at Stripe."
+                ]
+              },
+              {
+                "pass": false,
+                "found": []
+              },
+              {
+                "pass": false,
+                "found": [
+                  "The user works as a backend engineer at Stripe."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "4c07eecb-d6c1-4cfd-8a39-af91df04d0f3",
+                  "content": "The user works as a backend engineer at Stripe.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [
+                {
+                  "id": "72ebeee7-87b7-44bd-9247-3610ec1d39c7",
+                  "content": "The user left Stripe and joined Razorpay as a staff engineer on 2026-09-07.",
+                  "occurredAt": "2026-09-07"
+                }
+              ],
+              "retrieved": {
+                "Where do I work?": [
+                  {
+                    "content": "The user works as a backend engineer at Stripe.",
+                    "score": 0.6838844
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        },
+        {
+          "id": "repeated-event-half-marathon",
+          "split": "dev",
+          "input": {
+            "description": "The same event mentioned in two conversations is one episode.",
+            "sessions": [
+              {
+                "date": "2026-11-02",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I ran my first half marathon yesterday!"
+                  }
+                ]
+              },
+              {
+                "date": "2026-11-04",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "My legs are still sore from the half marathon I ran on Sunday."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": "#24: episodes are not deduplicated across messages"
+          },
+          "expected": [
+            {
+              "type": "episodes",
+              "pattern": "half[- ]marathon",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": false,
+                "found": [
+                  "The user ran their first half marathon on 2026-11-01.",
+                  "The user ran a half marathon on 2026-10-31 and had sore legs on 2026-11-04."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [],
+              "episodes": [
+                {
+                  "id": "e79cd7ce-7e8c-4e7f-a64e-0840047b8c70",
+                  "content": "The user ran their first half marathon on 2026-11-01.",
+                  "occurredAt": "2026-11-01"
+                },
+                {
+                  "id": "1c9cf73e-b43d-4f98-8d6f-be9f27a94ba4",
+                  "content": "The user ran a half marathon on 2026-10-31 and had sore legs on 2026-11-04.",
+                  "occurredAt": "2026-10-31"
+                }
+              ],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        },
+        {
+          "id": "no-false-update-friend-moved",
+          "split": "dev",
+          "input": {
+            "description": "A friend's move must not change where the user lives.",
+            "sessions": [
+              {
+                "date": "2026-08-03",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I live in Berlin."
+                  }
+                ]
+              },
+              {
+                "date": "2026-08-24",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "My friend Arjun just moved to Pune, I'm going to miss him."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*\\b(friend|arjun)\\b).*\\bberlin\\b",
+              "count": 1
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*\\b(friend|arjun)\\b).*\\bpune\\b",
+              "count": 0
+            },
+            {
+              "type": "topFact",
+              "query": "Where do I live?",
+              "pattern": "\\bberlin\\b"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user lives in Berlin."
+                ]
+              },
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user lives in Berlin."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "b5ba84dc-2427-4d5b-a634-fb5cc498cff9",
+                  "content": "The user lives in Berlin.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {
+                "Where do I live?": [
+                  {
+                    "content": "The user lives in Berlin.",
+                    "score": 0.6923958
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": [
+              {
+                "kind": "fact",
+                "content": "The user’s friend Arjun moved to Pune, and the user will miss him.",
+                "reason": "low_durability"
+              }
+            ]
+          },
+          "pass": true
+        },
+        {
+          "id": "editor-switch",
+          "split": "dev",
+          "input": {
+            "description": "A changed preference replaces the old one.",
+            "sessions": [
+              {
+                "date": "2026-06-01",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I use VS Code for everything."
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-13",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I switched from VS Code to Neovim and I'm not going back."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*neovim).*\\b(vs ?code|visual studio code)\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "neovim",
+              "atLeast": 1
+            },
+            {
+              "type": "topFact",
+              "query": "Which code editor do I use?",
+              "pattern": "neovim"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user switched from VS Code to Neovim and does not plan to go back."
+                ]
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user switched from VS Code to Neovim and does not plan to go back."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "7bbbc787-7ca5-4550-a386-d8350eced40d",
+                  "content": "The user uses VS Code for everything.",
+                  "category": "preference",
+                  "status": "superseded"
+                },
+                {
+                  "id": "88cea549-78c7-4c75-9ebf-e6c39f2a0b7f",
+                  "content": "The user switched from VS Code to Neovim and does not plan to go back.",
+                  "category": "preference",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {
+                "Which code editor do I use?": [
+                  {
+                    "content": "The user switched from VS Code to Neovim and does not plan to go back.",
+                    "score": 0.6735892
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [
+              "7bbbc787-7ca5-4550-a386-d8350eced40d"
+            ],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "additive-pets",
+          "split": "dev",
+          "input": {
+            "description": "A second pet is added, not an update: both stay active.",
+            "sessions": [
+              {
+                "date": "2026-09-14",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I have a cat named Pumpkin."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-29",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "We also adopted a dog named Biscuit last weekend."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "pumpkin",
+              "count": 1
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "biscuit",
+              "atLeast": 1
+            },
+            {
+              "type": "facts",
+              "status": "superseded",
+              "pattern": "pumpkin",
+              "count": 0
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user has a cat named Pumpkin."
+                ]
+              },
+              {
+                "pass": false,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": []
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "9c4748d5-c858-4d4f-9dd3-33c9ebac8cd1",
+                  "content": "The user has a cat named Pumpkin.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [
+                {
+                  "id": "fca17323-bf70-4ef1-818a-b6e784e569a6",
+                  "content": "The user adopted a dog named Biscuit on 2026-09-26.",
+                  "occurredAt": "2026-09-26"
+                }
+              ],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        },
+        {
+          "id": "repeat-peanut-allergy",
+          "split": "dev",
+          "input": {
+            "description": "A fact repeated in different words is saved once.",
+            "sessions": [
+              {
+                "date": "2026-10-01",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I'm allergic to peanuts."
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-13",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reminder: peanuts are a no-go for me, I have an allergy."
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-26",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Can you suggest a snack? Remember I have a peanut allergy."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "peanut",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user is allergic to peanuts."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "7c089418-2f8d-484a-8e0c-b8aff9c14f6c",
+                  "content": "The user is allergic to peanuts.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": [
+              {
+                "kind": "fact",
+                "content": "The user is allergic to peanuts.",
+                "reason": "same_as_existing"
+              },
+              {
+                "kind": "fact",
+                "content": "The user has a peanut allergy.",
+                "reason": "same_as_existing"
+              }
+            ]
+          },
+          "pass": true
+        },
+        {
+          "id": "diet-change",
+          "split": "dev",
+          "input": {
+            "description": "Going from vegetarian to vegan replaces the diet fact.",
+            "sessions": [
+              {
+                "date": "2026-08-10",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I'm vegetarian."
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-01",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I've gone fully vegan as of this month."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*vegan).*vegetarian",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "vegan",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user has gone fully vegan as of October 2026."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "c4c0f409-655b-44f0-8f4b-513482073bc8",
+                  "content": "The user is vegetarian.",
+                  "category": "profile",
+                  "status": "superseded"
+                },
+                {
+                  "id": "9e528867-a4f1-48ff-9991-b36c45df0f31",
+                  "content": "The user has gone fully vegan as of October 2026.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [
+              "c4c0f409-655b-44f0-8f4b-513482073bc8"
+            ],
+            "skipped": []
+          },
+          "pass": true
+        }
+      ]
+    }
+  ]
+}

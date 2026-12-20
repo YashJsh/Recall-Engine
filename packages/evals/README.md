@@ -3,8 +3,9 @@
 Measures how well Recall remembers (see #26). Private; not published.
 
 ```sh
-pnpm eval:<name> [--runs 3] [--split dev|heldout|all]   # e.g. pnpm eval:example
+pnpm eval:<name> [--runs 3] [--split dev|heldout|all]   # example, retrieval, extraction, updates
 pnpm test:evals                                          # harness unit + integration tests
+pnpm eval:<name> --dataset-version v2                  # run another dataset version (evals are pinned to v1)
 pnpm --filter @recall/evals dataset:release <eval>/v<N>  # freeze a dataset version
 pnpm judge:check                                         # agreement of the configured judge with hand labels
 ```
@@ -29,6 +30,13 @@ table and the change from the previous result, and writes `results/<date>-<eval>
     kind/category/date accuracy over matched pairs, and skip accuracy. Labels marked `optional` are
     neither a miss when absent nor junk when present. 3 runs by default; `--verdicts` prints every
     judge verdict for hand-checking. Needs `RECALL_LLM_API_KEY` (extractor) and `EVAL_JUDGE_API_KEY` (judge).
+  - `updates`: replays scripted scenarios (dated sessions days apart, one conversation each) through
+    the real pipeline, one user per scenario, extracting after each session. Then code checks through
+    the public API: how many active or superseded facts (`semanticMemory.getById` on every fact saved)
+    or episodes (`episodicMemory.list`) match a case-insensitive regex, and whether the top
+    `semanticMemory.retrieve` hit for a question matches. Scores the share of scenarios where every
+    check passed, plus new failures apart from scenarios marked `knownFailure` (e.g. #24), and lists
+    flaky scenarios (pass in some runs only). 3 runs by default. Needs `RECALL_LLM_API_KEY`.
 - `datasets/<eval>/v<N>/{dev,heldout}/*.json` hand-written cases (JSON arrays with a unique `id`).
 - `results/` committed result files.
 

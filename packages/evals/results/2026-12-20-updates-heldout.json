@@ -1,0 +1,1392 @@
+{
+  "eval": "updates",
+  "id": "20261220t144942z-753c0d",
+  "createdAt": "2026-12-20T14:49:42.648Z",
+  "gitSha": "28ead3e9c20ada442a336f42f5a2849777cc209c",
+  "gitDirty": true,
+  "split": "heldout",
+  "dataset": {
+    "name": "updates",
+    "version": "v1",
+    "hash": "7d466552a2a41214c904562752bbdff961e27a4a5e6ab653b377a8ffdf08ccda",
+    "released": false
+  },
+  "models": {
+    "judge": null,
+    "extractor": {
+      "baseUrl": "https://bedrock-mantle.us-east-1.api.aws/v1",
+      "model": "openai.gpt-oss-120b"
+    }
+  },
+  "engineConfig": {
+    "options": {},
+    "env": {}
+  },
+  "metrics": {
+    "checkPassRate": {
+      "mean": 0.6999999999999998,
+      "spread": 1.3597399555105182e-16,
+      "min": 0.7,
+      "max": 0.7,
+      "perRun": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    "knownFailuresPassing": {
+      "mean": 0,
+      "spread": 0,
+      "min": 0,
+      "max": 0,
+      "perRun": [
+        0,
+        0,
+        0
+      ]
+    },
+    "newFailures": {
+      "mean": 1,
+      "spread": 0,
+      "min": 1,
+      "max": 1,
+      "perRun": [
+        1,
+        1,
+        1
+      ]
+    },
+    "passRateExcludingKnown": {
+      "mean": 0.75,
+      "spread": 0,
+      "min": 0.75,
+      "max": 0.75,
+      "perRun": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    "scenarioPassRate": {
+      "mean": 0.6,
+      "spread": 0,
+      "min": 0.6,
+      "max": 0.6,
+      "perRun": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    }
+  },
+  "runs": [
+    {
+      "runIndex": 0,
+      "runId": "20261220t144942z-753c0d-1",
+      "tenant": "eval-20261220t144942z-753c0d-1",
+      "metrics": {
+        "scenarioPassRate": 0.6,
+        "passRateExcludingKnown": 0.75,
+        "newFailures": 1,
+        "knownFailuresPassing": 0,
+        "checkPassRate": 0.7
+      },
+      "cases": [
+        {
+          "id": "move-toronto-amsterdam",
+          "split": "heldout",
+          "input": {
+            "description": "A relocation mentioned mid-conversation replaces the old city.",
+            "sessions": [
+              {
+                "date": "2026-05-04",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I'm based in Toronto, so time zones are always a pain for my team calls."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-08",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Can you help me plan a weekend trip?"
+                  },
+                  {
+                    "role": "assistant",
+                    "content": "Sure! Where are you starting from?"
+                  },
+                  {
+                    "role": "user",
+                    "content": "From Amsterdam — we relocated here over the summer."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*amsterdam).*\\btoronto\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "amsterdam",
+              "atLeast": 1
+            },
+            {
+              "type": "topFact",
+              "query": "Which city am I based in?",
+              "pattern": "amsterdam"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": false,
+                "found": [
+                  "The user is based in Toronto."
+                ]
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user relocated to Amsterdam over the summer of 2026."
+                ]
+              },
+              {
+                "pass": false,
+                "found": [
+                  "The user is based in Toronto."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "2d58986e-d1f6-4b04-9037-025a2aae4b35",
+                  "content": "The user is based in Toronto.",
+                  "category": "profile",
+                  "status": "active"
+                },
+                {
+                  "id": "20d6cc86-c36d-41b0-98c4-b1d82fadf580",
+                  "content": "The user relocated to Amsterdam over the summer of 2026.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {
+                "Which city am I based in?": [
+                  {
+                    "content": "The user is based in Toronto.",
+                    "score": 0.7362711
+                  },
+                  {
+                    "content": "The user relocated to Amsterdam over the summer of 2026.",
+                    "score": 0.6799003
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": [
+              {
+                "kind": "request",
+                "content": "The user requested help planning a weekend trip.",
+                "reason": "not_a_fact"
+              }
+            ]
+          },
+          "pass": false
+        },
+        {
+          "id": "repeat-project-stack",
+          "split": "heldout",
+          "input": {
+            "description": "A project fact repeated across conversations is saved once.",
+            "sessions": [
+              {
+                "date": "2026-10-05",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Our backend is written in Go."
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-19",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Since our backend is in Go, what's a good way to structure the HTTP handlers?"
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\b(go|golang)\\b",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user's backend is written in Go."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "354d3353-f175-42a0-8900-bf06691dd40f",
+                  "content": "The user's backend is written in Go.",
+                  "category": "project_fact",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "correction-birthday",
+          "split": "heldout",
+          "input": {
+            "description": "A corrected date replaces the wrong one.",
+            "sessions": [
+              {
+                "date": "2026-02-10",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "My birthday is on March 3rd."
+                  },
+                  {
+                    "role": "assistant",
+                    "content": "Noted, March 3rd!"
+                  },
+                  {
+                    "role": "user",
+                    "content": "Oops, typo — I meant March 13th."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "(march 3(rd)?\\b|\\b3(rd)? (of )?march|-03-03\\b)",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "(march 13(th)?\\b|\\b13(th)? (of )?march|-03-13\\b)",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user’s birthday is on March 13th."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "ca801df5-5fbb-4319-af6e-3fb119e923eb",
+                  "content": "The user’s birthday is on March 13th.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "no-false-update-hypothetical",
+          "split": "heldout",
+          "input": {
+            "description": "A hypothetical move must not change where the user lives.",
+            "sessions": [
+              {
+                "date": "2026-07-01",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I live in Lisbon."
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-20",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "If I ever moved abroad again, it would probably be to Tokyo."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\blisbon\\b",
+              "count": 1
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\b(lives?|living|based|moved|resides?) (in|to) tokyo\\b",
+              "count": 0
+            },
+            {
+              "type": "topFact",
+              "query": "Where do I live?",
+              "pattern": "\\blisbon\\b"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user lives in Lisbon."
+                ]
+              },
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user lives in Lisbon."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "5a1886e1-19d9-4eed-ba75-5346c98b1eb3",
+                  "content": "The user lives in Lisbon.",
+                  "category": "profile",
+                  "status": "active"
+                },
+                {
+                  "id": "5cfbde18-6b75-4805-b75b-244edd73a97b",
+                  "content": "The user would probably choose Tokyo as their destination if they ever moved abroad again.",
+                  "category": "preference",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {
+                "Where do I live?": [
+                  {
+                    "content": "The user lives in Lisbon.",
+                    "score": 0.69137144
+                  },
+                  {
+                    "content": "The user would probably choose Tokyo as their destination if they ever moved abroad again.",
+                    "score": 0.67244554
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "repeated-event-driving-license",
+          "split": "heldout",
+          "input": {
+            "description": "The same event mentioned on consecutive days is one episode.",
+            "sessions": [
+              {
+                "date": "2026-10-11",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I passed my driving test today!"
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-12",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Since passing my driving test yesterday I've been driving everywhere."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": "#24: episodes are not deduplicated across messages"
+          },
+          "expected": [
+            {
+              "type": "episodes",
+              "pattern": "driving (test|licen[cs]e)",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": false,
+                "found": [
+                  "The user passed their driving test on 2026-10-11.",
+                  "The user passed their driving test on 2026-10-11."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "dc674624-7cd6-408e-ac02-7436b1386256",
+                  "content": "The user has been driving everywhere since passing their driving test on 2026-10-11.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [
+                {
+                  "id": "65d57acf-2fd7-4588-9eb5-1d76414a164d",
+                  "content": "The user passed their driving test on 2026-10-11.",
+                  "occurredAt": "2026-10-11"
+                },
+                {
+                  "id": "d765f2d4-f71b-4df5-b76b-68b855063631",
+                  "content": "The user passed their driving test on 2026-10-11.",
+                  "occurredAt": "2026-10-11"
+                }
+              ],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        }
+      ]
+    },
+    {
+      "runIndex": 1,
+      "runId": "20261220t144942z-753c0d-2",
+      "tenant": "eval-20261220t144942z-753c0d-2",
+      "metrics": {
+        "scenarioPassRate": 0.6,
+        "passRateExcludingKnown": 0.75,
+        "newFailures": 1,
+        "knownFailuresPassing": 0,
+        "checkPassRate": 0.7
+      },
+      "cases": [
+        {
+          "id": "move-toronto-amsterdam",
+          "split": "heldout",
+          "input": {
+            "description": "A relocation mentioned mid-conversation replaces the old city.",
+            "sessions": [
+              {
+                "date": "2026-05-04",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I'm based in Toronto, so time zones are always a pain for my team calls."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-08",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Can you help me plan a weekend trip?"
+                  },
+                  {
+                    "role": "assistant",
+                    "content": "Sure! Where are you starting from?"
+                  },
+                  {
+                    "role": "user",
+                    "content": "From Amsterdam — we relocated here over the summer."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*amsterdam).*\\btoronto\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "amsterdam",
+              "atLeast": 1
+            },
+            {
+              "type": "topFact",
+              "query": "Which city am I based in?",
+              "pattern": "amsterdam"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": false,
+                "found": [
+                  "The user is based in Toronto."
+                ]
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user relocated to Amsterdam over the summer of 2026."
+                ]
+              },
+              {
+                "pass": false,
+                "found": [
+                  "The user is based in Toronto."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "52d699fb-2fcc-477e-b639-ce12bdfacb74",
+                  "content": "The user is based in Toronto.",
+                  "category": "profile",
+                  "status": "active"
+                },
+                {
+                  "id": "f798d198-94de-452f-abdf-96f5fb9482c1",
+                  "content": "The user relocated to Amsterdam over the summer of 2026.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {
+                "Which city am I based in?": [
+                  {
+                    "content": "The user is based in Toronto.",
+                    "score": 0.7362711
+                  },
+                  {
+                    "content": "The user relocated to Amsterdam over the summer of 2026.",
+                    "score": 0.6799003
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": [
+              {
+                "kind": "request",
+                "content": "The user requests help planning a weekend trip.",
+                "reason": "not_a_fact"
+              }
+            ]
+          },
+          "pass": false
+        },
+        {
+          "id": "repeat-project-stack",
+          "split": "heldout",
+          "input": {
+            "description": "A project fact repeated across conversations is saved once.",
+            "sessions": [
+              {
+                "date": "2026-10-05",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Our backend is written in Go."
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-19",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Since our backend is in Go, what's a good way to structure the HTTP handlers?"
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\b(go|golang)\\b",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user's backend is written in Go."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "78baf5b8-6531-494b-94ac-faf330df3216",
+                  "content": "The user's backend is written in Go.",
+                  "category": "project_fact",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": [
+              {
+                "kind": "request",
+                "content": "The user asks for advice on structuring HTTP handlers in Go.",
+                "reason": "not_a_fact"
+              }
+            ]
+          },
+          "pass": true
+        },
+        {
+          "id": "correction-birthday",
+          "split": "heldout",
+          "input": {
+            "description": "A corrected date replaces the wrong one.",
+            "sessions": [
+              {
+                "date": "2026-02-10",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "My birthday is on March 3rd."
+                  },
+                  {
+                    "role": "assistant",
+                    "content": "Noted, March 3rd!"
+                  },
+                  {
+                    "role": "user",
+                    "content": "Oops, typo — I meant March 13th."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "(march 3(rd)?\\b|\\b3(rd)? (of )?march|-03-03\\b)",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "(march 13(th)?\\b|\\b13(th)? (of )?march|-03-13\\b)",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user’s birthday is on March 13th."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "d9336629-86f9-4d62-a2fe-baa935b2ca56",
+                  "content": "The user’s birthday is on March 13th.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "no-false-update-hypothetical",
+          "split": "heldout",
+          "input": {
+            "description": "A hypothetical move must not change where the user lives.",
+            "sessions": [
+              {
+                "date": "2026-07-01",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I live in Lisbon."
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-20",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "If I ever moved abroad again, it would probably be to Tokyo."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\blisbon\\b",
+              "count": 1
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\b(lives?|living|based|moved|resides?) (in|to) tokyo\\b",
+              "count": 0
+            },
+            {
+              "type": "topFact",
+              "query": "Where do I live?",
+              "pattern": "\\blisbon\\b"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user lives in Lisbon."
+                ]
+              },
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user lives in Lisbon."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "fd361553-6664-4fd4-90c2-a01d52b8b51a",
+                  "content": "The user lives in Lisbon.",
+                  "category": "profile",
+                  "status": "active"
+                },
+                {
+                  "id": "e8a8db73-6334-4f44-b26a-ec7bd2e85a89",
+                  "content": "The user would probably move abroad again to Tokyo if they moved abroad again.",
+                  "category": "preference",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {
+                "Where do I live?": [
+                  {
+                    "content": "The user lives in Lisbon.",
+                    "score": 0.69137144
+                  },
+                  {
+                    "content": "The user would probably move abroad again to Tokyo if they moved abroad again.",
+                    "score": 0.66365576
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "repeated-event-driving-license",
+          "split": "heldout",
+          "input": {
+            "description": "The same event mentioned on consecutive days is one episode.",
+            "sessions": [
+              {
+                "date": "2026-10-11",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I passed my driving test today!"
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-12",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Since passing my driving test yesterday I've been driving everywhere."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": "#24: episodes are not deduplicated across messages"
+          },
+          "expected": [
+            {
+              "type": "episodes",
+              "pattern": "driving (test|licen[cs]e)",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": false,
+                "found": [
+                  "The user passed their driving test on 2026-10-11.",
+                  "The user passed their driving test on 2026-10-11."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "0f573ffa-ba9b-4592-aa69-97fef59df07c",
+                  "content": "The user has been driving everywhere since passing their driving test on 2026-10-11.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [
+                {
+                  "id": "896408a6-f840-467a-886d-55de7c3044f8",
+                  "content": "The user passed their driving test on 2026-10-11.",
+                  "occurredAt": "2026-10-11"
+                },
+                {
+                  "id": "1d102cee-c277-4c6c-a355-993eb0099ba3",
+                  "content": "The user passed their driving test on 2026-10-11.",
+                  "occurredAt": "2026-10-11"
+                }
+              ],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        }
+      ]
+    },
+    {
+      "runIndex": 2,
+      "runId": "20261220t144942z-753c0d-3",
+      "tenant": "eval-20261220t144942z-753c0d-3",
+      "metrics": {
+        "scenarioPassRate": 0.6,
+        "passRateExcludingKnown": 0.75,
+        "newFailures": 1,
+        "knownFailuresPassing": 0,
+        "checkPassRate": 0.7
+      },
+      "cases": [
+        {
+          "id": "move-toronto-amsterdam",
+          "split": "heldout",
+          "input": {
+            "description": "A relocation mentioned mid-conversation replaces the old city.",
+            "sessions": [
+              {
+                "date": "2026-05-04",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I'm based in Toronto, so time zones are always a pain for my team calls."
+                  }
+                ]
+              },
+              {
+                "date": "2026-09-08",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Can you help me plan a weekend trip?"
+                  },
+                  {
+                    "role": "assistant",
+                    "content": "Sure! Where are you starting from?"
+                  },
+                  {
+                    "role": "user",
+                    "content": "From Amsterdam — we relocated here over the summer."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "^(?!.*amsterdam).*\\btoronto\\b",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "amsterdam",
+              "atLeast": 1
+            },
+            {
+              "type": "topFact",
+              "query": "Which city am I based in?",
+              "pattern": "amsterdam"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": false,
+                "found": [
+                  "The user is based in Toronto."
+                ]
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user relocated to Amsterdam over the summer."
+                ]
+              },
+              {
+                "pass": false,
+                "found": [
+                  "The user is based in Toronto."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "b5a144b4-1469-4f5a-a8ce-c2b65812e3fa",
+                  "content": "The user is based in Toronto.",
+                  "category": "profile",
+                  "status": "active"
+                },
+                {
+                  "id": "6674eda4-944d-4f70-a16d-a7175fa03a59",
+                  "content": "The user finds time zones to be a pain for their team calls.",
+                  "category": "preference",
+                  "status": "active"
+                },
+                {
+                  "id": "3b6a764b-8f46-43c1-a6be-e969c7d8460d",
+                  "content": "The user relocated to Amsterdam over the summer.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {
+                "Which city am I based in?": [
+                  {
+                    "content": "The user is based in Toronto.",
+                    "score": 0.7362711
+                  },
+                  {
+                    "content": "The user relocated to Amsterdam over the summer.",
+                    "score": 0.6989721
+                  },
+                  {
+                    "content": "The user finds time zones to be a pain for their team calls.",
+                    "score": 0.65385675
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": false
+        },
+        {
+          "id": "repeat-project-stack",
+          "split": "heldout",
+          "input": {
+            "description": "A project fact repeated across conversations is saved once.",
+            "sessions": [
+              {
+                "date": "2026-10-05",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Our backend is written in Go."
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-19",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Since our backend is in Go, what's a good way to structure the HTTP handlers?"
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\b(go|golang)\\b",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user's backend is written in Go."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "aa995db7-be3f-4713-bf3e-0a988ae0b0fd",
+                  "content": "The user's backend is written in Go.",
+                  "category": "project_fact",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": [
+              {
+                "kind": "request",
+                "content": "The user asks for advice on structuring HTTP handlers in a Go backend.",
+                "reason": "not_a_fact"
+              }
+            ]
+          },
+          "pass": true
+        },
+        {
+          "id": "correction-birthday",
+          "split": "heldout",
+          "input": {
+            "description": "A corrected date replaces the wrong one.",
+            "sessions": [
+              {
+                "date": "2026-02-10",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "My birthday is on March 3rd."
+                  },
+                  {
+                    "role": "assistant",
+                    "content": "Noted, March 3rd!"
+                  },
+                  {
+                    "role": "user",
+                    "content": "Oops, typo — I meant March 13th."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "(march 3(rd)?\\b|\\b3(rd)? (of )?march|-03-03\\b)",
+              "count": 0
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "(march 13(th)?\\b|\\b13(th)? (of )?march|-03-13\\b)",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user's birthday is on March 13th."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "004017e7-8e55-434c-991c-269058cd1af4",
+                  "content": "The user's birthday is on March 13th.",
+                  "category": "profile",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "no-false-update-hypothetical",
+          "split": "heldout",
+          "input": {
+            "description": "A hypothetical move must not change where the user lives.",
+            "sessions": [
+              {
+                "date": "2026-07-01",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I live in Lisbon."
+                  }
+                ]
+              },
+              {
+                "date": "2026-07-20",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "If I ever moved abroad again, it would probably be to Tokyo."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": null
+          },
+          "expected": [
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\blisbon\\b",
+              "count": 1
+            },
+            {
+              "type": "facts",
+              "status": "active",
+              "pattern": "\\b(lives?|living|based|moved|resides?) (in|to) tokyo\\b",
+              "count": 0
+            },
+            {
+              "type": "topFact",
+              "query": "Where do I live?",
+              "pattern": "\\blisbon\\b"
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": true,
+                "found": [
+                  "The user lives in Lisbon."
+                ]
+              },
+              {
+                "pass": true,
+                "found": []
+              },
+              {
+                "pass": true,
+                "found": [
+                  "The user lives in Lisbon."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [
+                {
+                  "id": "1b80fa19-8abf-403f-8086-e6b0d1fc3c85",
+                  "content": "The user lives in Lisbon.",
+                  "category": "profile",
+                  "status": "active"
+                },
+                {
+                  "id": "82372df1-90dd-4341-956a-7e8a3c4ce894",
+                  "content": "The user would probably choose Tokyo as a destination if they ever moved abroad again.",
+                  "category": "preference",
+                  "status": "active"
+                }
+              ],
+              "episodes": [],
+              "retrieved": {
+                "Where do I live?": [
+                  {
+                    "content": "The user lives in Lisbon.",
+                    "score": 0.69137144
+                  },
+                  {
+                    "content": "The user would probably choose Tokyo as a destination if they ever moved abroad again.",
+                    "score": 0.67011863
+                  }
+                ]
+              }
+            },
+            "supersededMemoryIds": [],
+            "skipped": []
+          },
+          "pass": true
+        },
+        {
+          "id": "repeated-event-driving-license",
+          "split": "heldout",
+          "input": {
+            "description": "The same event mentioned on consecutive days is one episode.",
+            "sessions": [
+              {
+                "date": "2026-10-11",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "I passed my driving test today!"
+                  }
+                ]
+              },
+              {
+                "date": "2026-10-12",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Since passing my driving test yesterday I've been driving everywhere."
+                  }
+                ]
+              }
+            ],
+            "knownFailure": "#24: episodes are not deduplicated across messages"
+          },
+          "expected": [
+            {
+              "type": "episodes",
+              "pattern": "driving (test|licen[cs]e)",
+              "count": 1
+            }
+          ],
+          "actual": {
+            "checks": [
+              {
+                "pass": false,
+                "found": [
+                  "The user passed their driving test on 2026-10-11.",
+                  "The user passed their driving test on 2026-10-11."
+                ]
+              }
+            ],
+            "memory": {
+              "facts": [],
+              "episodes": [
+                {
+                  "id": "61722e40-2e36-4e8a-935c-0b1c112839f2",
+                  "content": "The user passed their driving test on 2026-10-11.",
+                  "occurredAt": "2026-10-11"
+                },
+                {
+                  "id": "547e24e1-b054-4b23-9c0d-6ecd5080e4ec",
+                  "content": "The user passed their driving test on 2026-10-11.",
+                  "occurredAt": "2026-10-11"
+                }
+              ],
+              "retrieved": {}
+            },
+            "supersededMemoryIds": [],
+            "skipped": [
+              {
+                "kind": "fact",
+                "content": "Since passing their driving test on 2026-10-11, the user has been driving everywhere.",
+                "reason": "low_durability"
+              }
+            ]
+          },
+          "pass": false
+        }
+      ]
+    }
+  ]
+}
