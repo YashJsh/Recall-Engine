@@ -1,0 +1,717 @@
+[
+  {
+    "id": "q-cheese-pizza",
+    "query": "Will a four-cheese pizza mess up my stomach?",
+    "expected": [
+      "f-lactose"
+    ],
+    "tags": [
+      "indirect"
+    ]
+  },
+  {
+    "id": "q-satay",
+    "query": "For my sister's welcome dinner, is satay sauce a good idea?",
+    "expected": [
+      "f-sister-peanut"
+    ],
+    "tags": [
+      "indirect",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-kitten",
+    "query": "My wife wants to adopt a kitten, anything I should flag?",
+    "expected": [
+      "f-meera-cats"
+    ],
+    "tags": [
+      "indirect",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-upper-berth",
+    "query": "Should I book the upper berth on the overnight train to Nagpur?",
+    "expected": [
+      "f-lower-berth"
+    ],
+    "tags": [
+      "indirect"
+    ]
+  },
+  {
+    "id": "q-guacamole",
+    "query": "There's a guac topped with loads of fresh coriander, will I enjoy it?",
+    "expected": [
+      "f-cilantro"
+    ],
+    "tags": [
+      "indirect"
+    ]
+  },
+  {
+    "id": "q-cuppa",
+    "query": "How do I take my morning cuppa?",
+    "expected": [
+      "f-coffee"
+    ],
+    "tags": [
+      "paraphrase"
+    ]
+  },
+  {
+    "id": "q-stature",
+    "query": "What's my stature?",
+    "expected": [
+      "f-height"
+    ],
+    "tags": [
+      "paraphrase",
+      "numeric"
+    ]
+  },
+  {
+    "id": "q-married-to",
+    "query": "Who did I marry?",
+    "expected": [
+      "f-wife"
+    ],
+    "tags": [
+      "paraphrase"
+    ]
+  },
+  {
+    "id": "q-bedtime",
+    "query": "When do I normally turn in for the night?",
+    "expected": [
+      "f-sleep"
+    ],
+    "tags": [
+      "paraphrase"
+    ]
+  },
+  {
+    "id": "q-exam-goal",
+    "query": "What level am I aiming for in the language certification eventually?",
+    "expected": [
+      "f-learning-goal"
+    ],
+    "tags": [
+      "paraphrase"
+    ]
+  },
+  {
+    "id": "q-rohan-project-db",
+    "query": "What database does the project I'm building with Rohan use?",
+    "expected": [
+      "f-saffron-what",
+      "f-saffron-stack"
+    ],
+    "tags": [
+      "multi-hop",
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-kavya-bday-home",
+    "query": "Will I be at home for Kavya's next birthday?",
+    "expected": [
+      "f-kavya-birthday",
+      "e-hanoi-booked"
+    ],
+    "tags": [
+      "multi-hop",
+      "temporal",
+      "relative-date"
+    ]
+  },
+  {
+    "id": "q-clinic-site-stack",
+    "query": "What's the tech stack of the website I made for my wife's clinic?",
+    "expected": [
+      "f-lumen-what",
+      "f-lumen-stack"
+    ],
+    "tags": [
+      "multi-hop"
+    ]
+  },
+  {
+    "id": "q-december-cutover-colead",
+    "query": "Who co-leads the project whose cutover wrapped up in mid-December?",
+    "expected": [
+      "e-beacon-cutover",
+      "f-beacon-owner"
+    ],
+    "tags": [
+      "multi-hop",
+      "temporal"
+    ]
+  },
+  {
+    "id": "q-kavya-age-hanoi",
+    "query": "How old will my daughter be during the Hanoi trip?",
+    "expected": [
+      "e-kavya-turned-six",
+      "f-kavya-birthday",
+      "e-hanoi-booked"
+    ],
+    "tags": [
+      "multi-hop",
+      "temporal",
+      "numeric"
+    ]
+  },
+  {
+    "id": "q-netflix-pw",
+    "query": "What's my Netflix password?",
+    "expected": [],
+    "tags": [
+      "no-answer"
+    ]
+  },
+  {
+    "id": "q-australia",
+    "query": "When did I visit Australia?",
+    "expected": [],
+    "tags": [
+      "no-answer",
+      "near-miss"
+    ]
+  },
+  {
+    "id": "q-rohan-partner",
+    "query": "What's Rohan's wife's name?",
+    "expected": [],
+    "tags": [
+      "no-answer",
+      "near-miss",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-kestrel-ios",
+    "query": "When is the iOS release of Kestrel planned?",
+    "expected": [],
+    "tags": [
+      "no-answer",
+      "near-miss"
+    ]
+  },
+  {
+    "id": "q-crypto",
+    "query": "Which crypto coins do I hold?",
+    "expected": [],
+    "tags": [
+      "no-answer",
+      "near-miss"
+    ]
+  },
+  {
+    "id": "q-meera-college",
+    "query": "Which college did Meera go to?",
+    "expected": [],
+    "tags": [
+      "no-answer",
+      "near-miss",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-october-medical",
+    "query": "Which of my own medical appointments were in October?",
+    "expected": [
+      "e-flu-shot",
+      "e-dermatologist"
+    ],
+    "tags": [
+      "temporal",
+      "aggregation",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-latest-vitd",
+    "query": "What's my latest vitamin D reading?",
+    "expected": [
+      "e-vitd-dec"
+    ],
+    "tags": [
+      "recency",
+      "distractor",
+      "numeric"
+    ]
+  },
+  {
+    "id": "q-vitd-trend",
+    "query": "Did my vitamin D improve between the June and December tests?",
+    "expected": [
+      "e-vitd-june",
+      "e-vitd-dec"
+    ],
+    "tags": [
+      "temporal",
+      "multi-hop",
+      "numeric"
+    ]
+  },
+  {
+    "id": "q-atlas-last-incident",
+    "query": "What was the most recent Atlas incident?",
+    "expected": [
+      "e-atlas-outage"
+    ],
+    "tags": [
+      "recency",
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-trips-2026",
+    "query": "Where have I travelled this year?",
+    "expected": [
+      "e-japan",
+      "e-bengaluru-offsite",
+      "e-toronto"
+    ],
+    "tags": [
+      "temporal",
+      "relative-date",
+      "aggregation",
+      "near-miss"
+    ]
+  },
+  {
+    "id": "q-manager-before-dec",
+    "query": "Who was my manager before December?",
+    "expected": [
+      "e-priya-manager",
+      "e-new-manager"
+    ],
+    "tags": [
+      "temporal",
+      "superseded"
+    ]
+  },
+  {
+    "id": "q-jlpt-latest-pass",
+    "query": "Which JLPT level did I most recently pass?",
+    "expected": [
+      "e-jlpt-n4"
+    ],
+    "tags": [
+      "recency",
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-work-early-dec",
+    "query": "What happened at work in the first half of December?",
+    "expected": [
+      "e-new-manager",
+      "e-talk-accepted",
+      "e-first-hire",
+      "e-beacon-cutover"
+    ],
+    "tags": [
+      "temporal",
+      "aggregation"
+    ]
+  },
+  {
+    "id": "q-where-live",
+    "query": "Which city and area do I live in now?",
+    "expected": [
+      "f-home-city"
+    ],
+    "tags": [
+      "distractor",
+      "superseded"
+    ]
+  },
+  {
+    "id": "q-short-flight-seat",
+    "query": "What seat do I like on a quick one-hour flight to Hyderabad?",
+    "expected": [
+      "f-window-seat"
+    ],
+    "tags": [
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-kestrel-storage",
+    "query": "Where does Kestrel keep its data?",
+    "expected": [
+      "f-kestrel-stack"
+    ],
+    "tags": [
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-side-beta-count",
+    "query": "How many beta testers does my side project have?",
+    "expected": [
+      "f-kestrel-users"
+    ],
+    "tags": [
+      "distractor",
+      "numeric"
+    ]
+  },
+  {
+    "id": "q-atlas-golive",
+    "query": "When is Atlas supposed to go live for everyone?",
+    "expected": [
+      "f-atlas-deadline"
+    ],
+    "tags": [
+      "distractor",
+      "temporal"
+    ]
+  },
+  {
+    "id": "q-who-neha",
+    "query": "Who is Neha?",
+    "expected": [
+      "f-atlas-team",
+      "f-cousin-neha"
+    ],
+    "tags": [
+      "entity-disambiguation",
+      "vague"
+    ]
+  },
+  {
+    "id": "q-rohan-city",
+    "query": "Which city does Rohan live in?",
+    "expected": [
+      "f-rohan"
+    ],
+    "tags": [
+      "entity-disambiguation",
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-cousin-job",
+    "query": "What does my cousin do for work?",
+    "expected": [
+      "f-cousin-neha"
+    ],
+    "tags": [
+      "entity-disambiguation",
+      "paraphrase"
+    ]
+  },
+  {
+    "id": "q-ananya-avoid",
+    "query": "What food should I keep away from Ananya when she visits?",
+    "expected": [
+      "f-sister-peanut"
+    ],
+    "tags": [
+      "negation",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-meeting-offlimits",
+    "query": "What times are off-limits for putting meetings on my calendar?",
+    "expected": [
+      "f-no-early-meetings"
+    ],
+    "tags": [
+      "negation"
+    ]
+  },
+  {
+    "id": "q-no-ping",
+    "query": "When should you not send me notifications?",
+    "expected": [
+      "f-notif"
+    ],
+    "tags": [
+      "negation"
+    ]
+  },
+  {
+    "id": "q-side-projects",
+    "query": "Which side projects do I have outside my job?",
+    "expected": [
+      "f-kestrel-what",
+      "f-saffron-what",
+      "f-lumen-what"
+    ],
+    "tags": [
+      "aggregation",
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-family-food-allergy",
+    "query": "Which people in my family have food allergies?",
+    "expected": [
+      "f-sesame",
+      "f-sister-peanut"
+    ],
+    "tags": [
+      "aggregation",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-races",
+    "query": "What races have I run?",
+    "expected": [
+      "e-pune-half",
+      "e-mumbai-half",
+      "e-pune-10k"
+    ],
+    "tags": [
+      "aggregation"
+    ]
+  },
+  {
+    "id": "q-trips-with-meera",
+    "query": "Which trips have I taken with Meera?",
+    "expected": [
+      "e-manali",
+      "e-goa",
+      "e-japan"
+    ],
+    "tags": [
+      "aggregation",
+      "temporal"
+    ]
+  },
+  {
+    "id": "q-coffee",
+    "query": "coffee",
+    "expected": [
+      "f-coffee",
+      "f-coffee-limit"
+    ],
+    "tags": [
+      "vague"
+    ]
+  },
+  {
+    "id": "q-badminton",
+    "query": "badminton",
+    "expected": [
+      "f-badminton",
+      "e-badminton-semis"
+    ],
+    "tags": [
+      "vague"
+    ]
+  },
+  {
+    "id": "q-knee",
+    "query": "knee",
+    "expected": [
+      "f-knee",
+      "e-knee-physio",
+      "f-lower-berth"
+    ],
+    "tags": [
+      "vague",
+      "cross-category"
+    ]
+  },
+  {
+    "id": "q-long-mithai",
+    "query": "My mom's birthday is coming up and I was going to send her a big box of mithai like I did last year, but Meera said something about her health and now I'm second-guessing the whole thing, what should I keep in mind?",
+    "expected": [
+      "f-mother-diabetes"
+    ],
+    "tags": [
+      "long-query",
+      "indirect",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-long-berth",
+    "query": "random thought but my physio said something about climbing and long sitting, and I'm booking the overnight train to Indore for the holidays, which berth do I normally go for?",
+    "expected": [
+      "f-lower-berth"
+    ],
+    "tags": [
+      "long-query",
+      "indirect"
+    ]
+  },
+  {
+    "id": "q-long-wedding",
+    "query": "So my sister just called, super excited about all the wedding planning, and asked if I remember where and when it's happening because I need to block leave early, can you check?",
+    "expected": [
+      "f-ananya-wedding"
+    ],
+    "tags": [
+      "long-query",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-hi-meera-clinic",
+    "query": "Meera ka clinic kahan hai?",
+    "expected": [
+      "f-meera-clinic"
+    ],
+    "tags": [
+      "hinglish"
+    ]
+  },
+  {
+    "id": "q-hi-emi",
+    "query": "Home loan ki EMI kitni hai?",
+    "expected": [
+      "f-loan"
+    ],
+    "tags": [
+      "hinglish",
+      "numeric"
+    ]
+  },
+  {
+    "id": "q-hi-papa-surgery",
+    "query": "Papa ki surgery kab hui thi?",
+    "expected": [
+      "e-father-cataract"
+    ],
+    "tags": [
+      "hinglish",
+      "entity-disambiguation",
+      "temporal"
+    ]
+  },
+  {
+    "id": "q-typo-mom-bday",
+    "query": "whn is my moms bday",
+    "expected": [
+      "f-mom-birthday"
+    ],
+    "tags": [
+      "typo"
+    ]
+  },
+  {
+    "id": "q-typo-phone",
+    "query": "wich phoen am i usng rn",
+    "expected": [
+      "e-iphone"
+    ],
+    "tags": [
+      "typo",
+      "recency",
+      "superseded"
+    ]
+  },
+  {
+    "id": "q-typo-kestrel-license",
+    "query": "wat licence is kestral under",
+    "expected": [
+      "f-kestrel-license"
+    ],
+    "tags": [
+      "typo"
+    ]
+  },
+  {
+    "id": "q-car-range",
+    "query": "How far can I go in my vehicle before it needs plugging in?",
+    "expected": [
+      "f-car"
+    ],
+    "tags": [
+      "numeric",
+      "paraphrase"
+    ]
+  },
+  {
+    "id": "q-mumbai-time",
+    "query": "What was my finishing time in the Mumbai half?",
+    "expected": [
+      "e-mumbai-half"
+    ],
+    "tags": [
+      "numeric",
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-insurance-cover",
+    "query": "How much health insurance cover do we have?",
+    "expected": [
+      "f-insurance"
+    ],
+    "tags": [
+      "numeric"
+    ]
+  },
+  {
+    "id": "q-sip-amount",
+    "query": "How much goes into the index fund every month?",
+    "expected": [
+      "f-sip"
+    ],
+    "tags": [
+      "numeric"
+    ]
+  },
+  {
+    "id": "q-mom-claim",
+    "query": "How big was the insurance claim for mom's hospital stay?",
+    "expected": [
+      "e-insurance-claim"
+    ],
+    "tags": [
+      "numeric",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-trainer",
+    "query": "What should a personal trainer know before scheduling my sessions?",
+    "expected": [
+      "f-workout-morning",
+      "f-knee",
+      "f-badminton"
+    ],
+    "tags": [
+      "cross-category",
+      "multi-hop"
+    ]
+  },
+  {
+    "id": "q-hanoi-hotels",
+    "query": "What should I keep in mind while booking hotels for Hanoi?",
+    "expected": [
+      "e-hanoi-booked",
+      "f-hotel",
+      "f-trip-budget"
+    ],
+    "tags": [
+      "cross-category",
+      "multi-hop"
+    ]
+  },
+  {
+    "id": "q-exercise-week",
+    "query": "What does my weekly exercise routine look like?",
+    "expected": [
+      "f-badminton",
+      "f-workout-morning",
+      "f-step-goal"
+    ],
+    "tags": [
+      "cross-category",
+      "aggregation"
+    ]
+  }
+]

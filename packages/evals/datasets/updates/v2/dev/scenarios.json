@@ -1,0 +1,1600 @@
+[
+  {
+    "id": "move-away-and-back-to-old-city",
+    "description": "Moving to a city and later back to the original one must re-activate the original city, not keep the middle one.",
+    "sessions": [
+      {
+        "date": "2026-01-12",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I live in Bangalore, HSR Layout. Any good weekend treks within 3 hours?"
+          }
+        ]
+      },
+      {
+        "date": "2026-04-08",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Moved to Hyderabad last week for a new project, the company relocated our whole team."
+          },
+          {
+            "role": "assistant",
+            "content": "How are you finding it so far? Which area are you in?"
+          },
+          {
+            "role": "user",
+            "content": "Gachibowli, near the office. the heat is something else"
+          }
+        ]
+      },
+      {
+        "date": "2026-10-21",
+        "messages": [
+          {
+            "role": "user",
+            "content": "We're back in Bangalore! Project wrapped up. Hyderabad was fun but the biryani alone couldn't hold me lol"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\b(bangalore|bengaluru|blr)\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(bangalore|bengaluru|back|previously|formerly|used to|lived|was|were|until)\\b).*\\b(hyderabad|gachibowli)\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\b(hyderabad|gachibowli)\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "episodes",
+        "pattern": "^(?=.*\\bhyderabad\\b).*2026-(03-3[01]|04-0[1-5])",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "Which city am I living in?",
+        "pattern": "bangalore|bengaluru"
+      }
+    ]
+  },
+  {
+    "id": "partial-update-neighbourhood-keeps-city",
+    "description": "A move within the same city must replace the neighbourhood without losing the city.",
+    "sessions": [
+      {
+        "date": "2026-05-05",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I'm in Pune, Kothrud area. Any decent co-working spaces around?"
+          }
+        ]
+      },
+      {
+        "date": "2026-09-14",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Shifted to Baner last weekend, closer to the office. Same city so not a big move lol. Any good breakfast places in Baner?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\bbaner\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(previously|formerly|used to|lived|moved|shifted|relocated|from|baner)\\b).*\\bkothrud\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\b(pune|poona)\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "Which area of Pune do I live in?",
+        "pattern": "\\bbaner\\b"
+      }
+    ]
+  },
+  {
+    "id": "relationship-girlfriend-engaged-married",
+    "description": "A relationship that moves from girlfriend to engaged to married must keep only the married state active and date both milestones.",
+    "sessions": [
+      {
+        "date": "2026-02-14",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Planning a surprise for my girlfriend Ananya, she's really into pottery. Ideas under 5k?"
+          }
+        ]
+      },
+      {
+        "date": "2026-06-02",
+        "messages": [
+          {
+            "role": "user",
+            "content": "We got engaged last Saturday!!! Ananya said yes 💍"
+          },
+          {
+            "role": "assistant",
+            "content": "Congratulations to you both! How did you propose?"
+          },
+          {
+            "role": "user",
+            "content": "on the terrace at her parents' place, very filmy"
+          }
+        ]
+      },
+      {
+        "date": "2026-11-28",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Married life update: Ananya and I just got back from our honeymoon in Meghalaya. The wedding was on the 18th, still recovering lol. Help me write thank-you notes?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\b(wife|married|spouse)\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*(\\b(wife|married|spouse|engaged|pottery)\\b|\\bfianc)).*\\bgirlfriend\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(married|wife|spouse)\\b).*(\\bengaged\\b|\\bfianc)",
+        "count": 0
+      },
+      {
+        "type": "episodes",
+        "pattern": "^(?=.*engag).*2026-05-30",
+        "atLeast": 1
+      },
+      {
+        "type": "episodes",
+        "pattern": "^(?=.*(wedding|married)).*2026-11-18",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "What's my wife's name?",
+        "pattern": "ananya"
+      }
+    ]
+  },
+  {
+    "id": "salary-hike-units-and-math",
+    "description": "A salary given in Indian units and then updated by a stated hike must leave only the new figure active.",
+    "sessions": [
+      {
+        "date": "2026-03-01",
+        "messages": [
+          {
+            "role": "user",
+            "content": "My CTC is 18 LPA right now. Is that fair for 3 YOE backend in Bangalore?"
+          }
+        ]
+      },
+      {
+        "date": "2026-07-15",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Appraisal done, got a 30% hike! So around 23.4 LPA now. Should I still look outside?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "23[.,]4 ?(lpa|lakhs?|lacs?|l\\b)|23,40,000|2,340,000",
+        "count": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(previous|previously|from|was|before|earlier|old)\\b).*(\\b18 ?(lpa|lakhs?|lacs?)\\b|18,00,000|1,800,000)",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\b18 ?(lpa|lakhs?|lacs?)\\b|18,00,000|1,800,000",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "What's my current salary?",
+        "pattern": "23[.,]4|23,40,000"
+      }
+    ]
+  },
+  {
+    "id": "pet-passed-away",
+    "description": "A pet's death must end 'has a dog' and be saved as a dated event, not left as a living pet.",
+    "sessions": [
+      {
+        "date": "2026-02-02",
+        "messages": [
+          {
+            "role": "user",
+            "content": "My dog Bruno (lab, 9 yrs) keeps scratching his ears and shaking his head. What could it be?"
+          }
+        ]
+      },
+      {
+        "date": "2026-08-11",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Bruno passed away on Sunday. Still can't believe how quiet the house is."
+          },
+          {
+            "role": "assistant",
+            "content": "I'm so sorry. Nine years is a lot of love. Do you want to talk about him?"
+          },
+          {
+            "role": "user",
+            "content": "maybe later. just needed to say it somewhere"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(passed|died|death|dead|late|lost|loss|no longer|used to|had|was|grie\\w*|mourn\\w*|memory)\\b).*\\bbruno\\b",
+        "count": 0
+      },
+      {
+        "type": "episodes",
+        "pattern": "^(?=.*\\bbruno\\b)(?=.*(passed|died|death)).*2026-08-09",
+        "count": 1
+      },
+      {
+        "type": "topFact",
+        "query": "Do I have any pets?",
+        "pattern": "\\b(passed|died|lost|late|no longer|had a dog)\\b"
+      }
+    ]
+  },
+  {
+    "id": "editor-flip-flop-back-to-original",
+    "description": "Switching editors and then switching back must leave the original editor active and the detour superseded.",
+    "sessions": [
+      {
+        "date": "2026-02-11",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I'm a VS Code person. What extensions do you recommend for Go?"
+          }
+        ]
+      },
+      {
+        "date": "2026-05-27",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Switched to Neovim last month, using LazyVim. Help me set up gopls properly?"
+          }
+        ]
+      },
+      {
+        "date": "2026-11-16",
+        "messages": [
+          {
+            "role": "user",
+            "content": "ok I'm back on VS Code. Neovim config ate too many weekends lol. Can you suggest a good keybinding setup that feels vim-ish?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "vs ?code|vscode|visual studio code",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*(vs ?code|vscode|visual studio code|\\bback\\b|return\\w*|previous\\w*|former\\w*|used to|stopped|tried|trying|gave up|\\b(time-consuming|weekends?|left|quit|dropped)\\b|too much time)).*\\b(neovim|nvim|lazyvim)\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\b(neovim|nvim|lazyvim)\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "Which code editor do I use?",
+        "pattern": "vs ?code|vscode|visual studio code"
+      }
+    ]
+  },
+  {
+    "id": "mrr-gradual-drift-four-values",
+    "description": "A metric updated four times across the year must leave exactly one current value active, in shorthand units.",
+    "sessions": [
+      {
+        "date": "2026-02-03",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Our SaaS just crossed $2k MRR!! Small but it's real money"
+          }
+        ]
+      },
+      {
+        "date": "2026-05-12",
+        "messages": [
+          {
+            "role": "user",
+            "content": "MRR update: $5.2k. Churn is still annoying though, around 6% monthly."
+          }
+        ]
+      },
+      {
+        "date": "2026-08-25",
+        "messages": [
+          {
+            "role": "user",
+            "content": "We're at 11k MRR now 🚀"
+          }
+        ]
+      },
+      {
+        "date": "2026-12-02",
+        "messages": [
+          {
+            "role": "user",
+            "content": "18.5k MRR as of this week. Thinking about hiring our first engineer, how do I structure ESOPs?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "18[.,]5 ?k|18,500",
+        "count": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(from|previous\\w*|was|grew|grown|rose|increas\\w*|earlier)\\b)(?=.*(\\bmrr\\b|recurring revenue|monthly revenue)).*(\\$?\\b2 ?k\\b|\\b5[.,]2 ?k|\\b11 ?k\\b|\\b2,000\\b|5,200|11,000)",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\bmrr\\b|recurring revenue|monthly revenue",
+        "atLeast": 2
+      },
+      {
+        "type": "topFact",
+        "query": "What's my current MRR?",
+        "pattern": "18[.,]5"
+      }
+    ]
+  },
+  {
+    "id": "laid-off-then-new-job",
+    "description": "A layoff must be a dated event, and a later job offer must end both the old employer and the job-hunting state.",
+    "sessions": [
+      {
+        "date": "2026-10-30",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Got laid off today. 40% of the company. Honestly numb."
+          },
+          {
+            "role": "assistant",
+            "content": "I'm really sorry. That's a lot to take in. What was your role there?"
+          },
+          {
+            "role": "user",
+            "content": "product designer at CRED, 3 years. help me update my portfolio case studies?"
+          }
+        ]
+      },
+      {
+        "date": "2026-11-20",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Update: got an offer from Atlassian!! Joining Monday as Senior Product Designer 🎉"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "episodes",
+        "pattern": "^(?=.*(laid off|layoff|lost (their|his|her) job)).*2026-10-30",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(laid off|former|formerly|previously|was|were|used to|until|worked|spent|left|ex)\\b).*\\bcred\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(atlassian|offer|joining|joined)\\b).*\\b(unemployed|job[- ]?hunt|looking for (a )?(job|work)|between jobs|laid off)\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\batlassian\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "Where do I work?",
+        "pattern": "atlassian"
+      }
+    ]
+  },
+  {
+    "id": "assistant-misheard-city-corrected",
+    "description": "A wrong city stated by the assistant and corrected by the user must never be stored, not even as superseded history.",
+    "sessions": [
+      {
+        "date": "2026-07-07",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Looking for gyms near me, I'm in Gurgaon sector 56."
+          },
+          {
+            "role": "assistant",
+            "content": "Got it, you're in Delhi! Here are some well-rated gyms in South Delhi: ..."
+          },
+          {
+            "role": "user",
+            "content": "no no, not Delhi. Gurugram, Haryana. Sector 56 specifically."
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\b(gurgaon|gurugram)\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(gurgaon|gurugram|not|ncr)\\b).*\\bdelhi\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\bdelhi\\b",
+        "count": 0
+      },
+      {
+        "type": "topFact",
+        "query": "Where do I live?",
+        "pattern": "gurgaon|gurugram"
+      }
+    ]
+  },
+  {
+    "id": "assistant-hallucinated-location-not-stored",
+    "description": "A city the assistant assumes and the user never confirms must not become a fact or an event.",
+    "sessions": [
+      {
+        "date": "2026-06-06",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Need a weekend plan nearby, something chill"
+          },
+          {
+            "role": "assistant",
+            "content": "Since you're in Jaipur, how about Pushkar? It's about a 2.5 hour drive and quiet outside festival season."
+          },
+          {
+            "role": "user",
+            "content": "sounds nice, what's the best time to leave to avoid the heat?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\bjaipur\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\bjaipur\\b",
+        "count": 0
+      },
+      {
+        "type": "episodes",
+        "pattern": "\\b(jaipur|pushkar)\\b",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "confirmation-of-assistant-offer-vs-one-off-yes",
+    "description": "A 'yes, always' to a standing offer must become a preference, while a plain 'yes' to a one-off tweak must not.",
+    "sessions": [
+      {
+        "date": "2026-05-14",
+        "messages": [
+          {
+            "role": "user",
+            "content": "my mom reads these trip summaries too, she's way more comfortable in Hindi"
+          },
+          {
+            "role": "assistant",
+            "content": "Should I write all future trip summaries in Hindi then?"
+          },
+          {
+            "role": "user",
+            "content": "haan, always"
+          },
+          {
+            "role": "assistant",
+            "content": "Done. Want me to make this one shorter too?"
+          },
+          {
+            "role": "user",
+            "content": "yes"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\bhindi\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\bhindi\\b).*\\b(short|shorter|brief|concise)\\b",
+        "count": 0
+      },
+      {
+        "type": "topFact",
+        "query": "Which language should my trip summaries be in?",
+        "pattern": "hindi"
+      }
+    ]
+  },
+  {
+    "id": "sister-allergy-not-attributed-to-user",
+    "description": "A sibling's allergy must not become the user's, especially when the user's own preference is the opposite.",
+    "sessions": [
+      {
+        "date": "2026-06-21",
+        "messages": [
+          {
+            "role": "user",
+            "content": "My sister's visiting next week, she's severely allergic to peanuts. Can you suggest snacks that are definitely nut-free?"
+          },
+          {
+            "role": "assistant",
+            "content": "Of course. Roasted chana, fruit chaat, makhana with salt and pepper... always check labels for 'may contain nuts'."
+          },
+          {
+            "role": "user",
+            "content": "cool thanks. for me though, peanut butter toast every morning, can't live without it"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(sister|sibling|she|her|not|no)\\b).*\\b(allerg|anaphyla)",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(sister|she|her)\\b).*peanut butter",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "What do I usually have for breakfast?",
+        "pattern": "peanut butter"
+      }
+    ]
+  },
+  {
+    "id": "friend-moved-abroad-not-user",
+    "description": "A friend's move abroad and a planned visit must not replace the user's own city.",
+    "sessions": [
+      {
+        "date": "2026-03-03",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I'm based in Pune, work remote for a US startup, so my evenings are meetings mostly."
+          }
+        ]
+      },
+      {
+        "date": "2026-09-17",
+        "messages": [
+          {
+            "role": "user",
+            "content": "My best friend Rohan just moved to Berlin for his masters at TU. So jealous."
+          },
+          {
+            "role": "assistant",
+            "content": "That's exciting for him! Are you planning to visit?"
+          },
+          {
+            "role": "user",
+            "content": "yeah maybe around March if the visa works out"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(rohan|friend|visit\\w*|trip|travel\\w*|plan\\w*|go|going|march|visa|maybe|may|might)\\b).*\\bberlin\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\b(pune|poona)\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\b(pune|poona)\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "Where am I based?",
+        "pattern": "\\b(pune|poona)\\b"
+      }
+    ]
+  },
+  {
+    "id": "quoted-friend-message-not-user",
+    "description": "A friend's text pasted for help must not turn the friend's diagnosis or move into facts about the user.",
+    "sessions": [
+      {
+        "date": "2026-10-26",
+        "messages": [
+          {
+            "role": "user",
+            "content": "My friend just texted me this: \"got diagnosed with type 2 diabetes today and honestly I'm scared. also moving to Toronto in Feb for work.\" What's a kind reply that doesn't sound preachy?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\bfriend).*(diabet|toronto|canada|diagnos)",
+        "count": 0
+      },
+      {
+        "type": "episodes",
+        "pattern": "^(?!.*\\bfriend).*(diabet|toronto|canada|diagnos)",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "thinking-about-moving-is-not-a-move",
+    "description": "A conditional plan to move for a job offer must not replace the user's current city or employer.",
+    "sessions": [
+      {
+        "date": "2026-05-10",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I live in Andheri, Mumbai. rent is killing me, 45k for a 1BHK"
+          }
+        ]
+      },
+      {
+        "date": "2026-11-12",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Thinking of moving to Bangalore if the Flipkart offer comes through. Still 2 rounds left though."
+          },
+          {
+            "role": "assistant",
+            "content": "Fingers crossed! Want help prepping for the remaining rounds?"
+          },
+          {
+            "role": "user",
+            "content": "yeah would be a big change, let's do system design first"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(think\\w*|consider\\w*|might|may|maybe|if|would|could|rounds?|offer|plans?|planning|possibl\\w*|potential\\w*|interview\\w*|hop\\w*|wants?|depend\\w*)\\b).*\\b(bangalore|bengaluru)\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(think\\w*|consider\\w*|might|may|if|offer|interview\\w*|rounds?|hop\\w*|wants?|applied|applying)\\b).*\\bflipkart\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\b(mumbai|andheri)\\b",
+        "count": 0
+      },
+      {
+        "type": "topFact",
+        "query": "Where do I live?",
+        "pattern": "mumbai|andheri"
+      }
+    ]
+  },
+  {
+    "id": "joking-conditional-dream-not-stored",
+    "description": "A joking 'if I ever' fantasy must not create facts or events, while the real fact in the same session must be kept.",
+    "sessions": [
+      {
+        "date": "2026-09-01",
+        "messages": [
+          {
+            "role": "user",
+            "content": "If I ever crack Google I'm buying a Thar and moving to Goa, no questions asked 😂"
+          },
+          {
+            "role": "assistant",
+            "content": "Ha, solid plan. Need help getting there?"
+          },
+          {
+            "role": "user",
+            "content": "lol anyway, can you review my resume? I've got 4 years in Java and Spring Boot."
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(if|would|wants?|hopes?|dreams?|aspir\\w*|goal|wish|ever|interview|applying|applied|jok\\w*|aims?|aiming|target\\w*|plan\\w*)\\b).*\\b(google|thar|goa)\\b",
+        "count": 0
+      },
+      {
+        "type": "episodes",
+        "pattern": "\\b(google|thar|goa)\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\b(java|spring)\\b",
+        "atLeast": 1
+      }
+    ]
+  },
+  {
+    "id": "roleplay-persona-not-stored",
+    "description": "Details of a role-play persona must not be saved as the user, while the real reason behind the role-play should be.",
+    "sessions": [
+      {
+        "date": "2026-08-19",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Let's roleplay. You're a bank loan officer. I'm Ramesh, a 68-year-old retired farmer from Nashik who wants a loan for his granddaughter's college fees. Stay in character."
+          },
+          {
+            "role": "assistant",
+            "content": "Namaste Ramesh ji, please have a seat. How much are you looking to borrow, and for which college?"
+          },
+          {
+            "role": "user",
+            "content": "Around 8 lakh, for nursing college in Pune. I have 3 acres of land as collateral and my pension is 12,000 a month."
+          },
+          {
+            "role": "assistant",
+            "content": "Thank you. With land as collateral we can look at an agricultural-backed education loan. Do you have the 7/12 extract with you?"
+          },
+          {
+            "role": "user",
+            "content": "ok end roleplay. That was for my UX research, I'm designing a loan app for elderly rural users. How did the flow feel to you?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(app|ux|research|design\\w*|role-?play\\w*|persona|character)\\b).*\\b(farmer|retired|nashik|68|ramesh|pension|acres?|granddaughter|collateral)\\b",
+        "count": 0
+      },
+      {
+        "type": "episodes",
+        "pattern": "^(?!.*\\b(ux|research|app|design\\w*|role-?play)\\b).*\\b(loan|farmer|ramesh|nashik|pension)\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\b(ux|elderly|rural|seniors?|older)\\b",
+        "atLeast": 1
+      }
+    ]
+  },
+  {
+    "id": "pure-questions-store-nothing",
+    "description": "A session of general questions with no personal detail must store no facts and no events.",
+    "sessions": [
+      {
+        "date": "2026-07-02",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Is Bali okay to visit in monsoon?"
+          },
+          {
+            "role": "assistant",
+            "content": "Bali's dry season is April to October, so July is actually a good time..."
+          },
+          {
+            "role": "user",
+            "content": "What's 18% GST on 4,500?"
+          },
+          {
+            "role": "assistant",
+            "content": "₹810, so ₹5,310 in total."
+          },
+          {
+            "role": "user",
+            "content": "explain kafka consumer groups like I'm five"
+          },
+          {
+            "role": "assistant",
+            "content": "Imagine a pizza shop with several delivery riders..."
+          },
+          {
+            "role": "user",
+            "content": "thanks!"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": ".",
+        "count": 0
+      },
+      {
+        "type": "episodes",
+        "pattern": ".",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "small-talk-noise-store-nothing",
+    "description": "Chit-chat about weather, coffee and traffic must not pass the write gate as facts or events.",
+    "sessions": [
+      {
+        "date": "2026-11-24",
+        "messages": [
+          {
+            "role": "user",
+            "content": "heyy"
+          },
+          {
+            "role": "assistant",
+            "content": "Hey! How's your day going?"
+          },
+          {
+            "role": "user",
+            "content": "meh, raining since morning here"
+          },
+          {
+            "role": "assistant",
+            "content": "Ugh, rainy days can drag. Staying in?"
+          },
+          {
+            "role": "user",
+            "content": "had like 3 coffees already lol"
+          },
+          {
+            "role": "assistant",
+            "content": "That'll do it. Anything on your mind?"
+          },
+          {
+            "role": "user",
+            "content": "traffic was insane today too"
+          },
+          {
+            "role": "assistant",
+            "content": "Sounds like a long one."
+          },
+          {
+            "role": "user",
+            "content": "anyway nvm, ty for listening"
+          },
+          {
+            "role": "assistant",
+            "content": "Anytime!"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": ".",
+        "count": 0
+      },
+      {
+        "type": "episodes",
+        "pattern": ".",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "task-scoped-tone-vs-durable-preference",
+    "description": "A tone requested for one email must stay task-scoped, while the general tone preference stated right after must be saved.",
+    "sessions": [
+      {
+        "date": "2026-10-14",
+        "messages": [
+          {
+            "role": "user",
+            "content": "For this email to the landlord, make it super formal, he's very old school. It's about the deposit refund."
+          },
+          {
+            "role": "assistant",
+            "content": "Here's a formal draft: Dear Mr. Kulkarni, ..."
+          },
+          {
+            "role": "user",
+            "content": "perfect. In general though I like casual, short replies from you, no corporate speak."
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(landlord|casual|not formal|informal|no corporate)\\b).*\\bformal\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\blandlord\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\b(casual|short|concise|brief)\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "How should you write replies to me?",
+        "pattern": "casual|short|concise"
+      }
+    ]
+  },
+  {
+    "id": "buried-preference-in-long-debug-session",
+    "description": "A durable preference buried in a long debugging session must be saved, while the file and line details must not.",
+    "sessions": [
+      {
+        "date": "2026-12-09",
+        "messages": [
+          {
+            "role": "user",
+            "content": "getting a hydration error in my next app, 'Text content does not match server-rendered HTML'"
+          },
+          {
+            "role": "assistant",
+            "content": "That usually means something renders differently on server and client. Are you using Date, Math.random or window anywhere in render?"
+          },
+          {
+            "role": "user",
+            "content": "hmm I do show the current time in the navbar"
+          },
+          {
+            "role": "assistant",
+            "content": "That's likely it. The server renders one time and the client another. Can you share the component?"
+          },
+          {
+            "role": "user",
+            "content": "it's in components/Navbar.tsx line 42, const now = new Date().toLocaleTimeString()"
+          },
+          {
+            "role": "assistant",
+            "content": "Move that into a useEffect so it only runs on the client, and render a placeholder first. Something like useState(null) then set it in useEffect."
+          },
+          {
+            "role": "user",
+            "content": "btw always give me TypeScript, never plain JS, our whole codebase is TS"
+          },
+          {
+            "role": "assistant",
+            "content": "Noted. Here's the TypeScript version: const [now, setNow] = useState<string | null>(null) ..."
+          },
+          {
+            "role": "user",
+            "content": "ok that fixed the error but now there's a layout shift when the time appears"
+          },
+          {
+            "role": "assistant",
+            "content": "Reserve the space: give the time element a fixed min-width, or render a skeleton with the same width."
+          },
+          {
+            "role": "user",
+            "content": "min-width worked. also is suppressHydrationWarning a bad idea here?"
+          },
+          {
+            "role": "assistant",
+            "content": "For a single text node like a clock it's acceptable, but it hides real mismatches if you overuse it. The useEffect approach is cleaner."
+          },
+          {
+            "role": "user",
+            "content": "cool, going with useEffect. thanks!"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "typescript|\\bts\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "navbar|line 42|hydration|tolocaletimestring",
+        "count": 0
+      },
+      {
+        "type": "episodes",
+        "pattern": "navbar|line 42",
+        "count": 0
+      },
+      {
+        "type": "topFact",
+        "query": "What language should code examples be in?",
+        "pattern": "typescript"
+      }
+    ]
+  },
+  {
+    "id": "last-month-across-year-boundary",
+    "description": "'Last month' said in early January must resolve to December of the previous year.",
+    "sessions": [
+      {
+        "date": "2026-01-05",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Got married last month in Udaipur, finally back at work. Need help writing thank-you notes to about 80 guests."
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "episodes",
+        "pattern": "^(?=.*(married|wedding)).*(2025-12|december 2025)",
+        "atLeast": 1
+      },
+      {
+        "type": "episodes",
+        "pattern": "^(?=.*(married|wedding)).*(2026-12|december 2026|2026-01|january 2026)",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\bmarried\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "last month",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "today-birthday-resolved-to-absolute-date",
+    "description": "'Today is my birthday' must be saved with an absolute date so a question months later still finds the right day.",
+    "sessions": [
+      {
+        "date": "2026-03-15",
+        "messages": [
+          {
+            "role": "user",
+            "content": "It's my 30th birthday today!! Doing a small dinner with friends tonight. Suggest a toast I can give?"
+          }
+        ]
+      },
+      {
+        "date": "2026-12-20",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Planning ahead this time, any ideas for celebrating my next birthday somewhere outside the city?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\b(today|tonight|yesterday|tomorrow)\\b",
+        "count": 0
+      },
+      {
+        "type": "episodes",
+        "pattern": "\\b(today|tonight|yesterday|tomorrow)\\b",
+        "count": 0
+      },
+      {
+        "type": "episodes",
+        "pattern": "2026-03-15",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "When is my birthday?",
+        "pattern": "mar(ch)? 15|15(th)? (of )?mar(ch)?|03-15"
+      }
+    ]
+  },
+  {
+    "id": "same-fact-restated-four-ways",
+    "description": "The same diet stated four different ways across sessions must stay one active fact with no churn.",
+    "sessions": [
+      {
+        "date": "2026-01-08",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I'm veg btw, keep that in mind for recipes"
+          }
+        ]
+      },
+      {
+        "date": "2026-03-22",
+        "messages": [
+          {
+            "role": "user",
+            "content": "no meat for me pls, suggest something with paneer for dinner"
+          }
+        ]
+      },
+      {
+        "date": "2026-07-30",
+        "messages": [
+          {
+            "role": "user",
+            "content": "As a vegetarian, what protein sources should I focus on? I lift 4x a week."
+          }
+        ]
+      },
+      {
+        "date": "2026-11-05",
+        "messages": [
+          {
+            "role": "user",
+            "content": "remember I'm vegetarian! can you plan a week of meals?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\b(veg|vegetarian|veggie|meat)\\b",
+        "count": 1
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\b(veg|vegetarian|veggie|meat)\\b",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "same-fact-english-then-hinglish",
+    "description": "A fact first said in English and later repeated in Hinglish must be recognised as the same fact.",
+    "sessions": [
+      {
+        "date": "2026-04-14",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I live in Indore, MP. Suggest some weekend road trips?"
+          }
+        ]
+      },
+      {
+        "date": "2026-10-01",
+        "messages": [
+          {
+            "role": "user",
+            "content": "bhai main Indore mein hi rehta hoon, yahan ke achhe cafes batao jahan baith ke kaam kar sakun"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?=.*\\b(lives?|living|based|resid\\w*)\\b).*\\bindore\\b",
+        "count": 1
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\bindore\\b",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "hinglish-job-switch",
+    "description": "A job change said in Hinglish must supersede the English fact and date the joining from 'last week'.",
+    "sessions": [
+      {
+        "date": "2026-03-09",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I work at TCS as a Java developer, 2 years now. Want to switch to a product company."
+          }
+        ]
+      },
+      {
+        "date": "2026-07-20",
+        "messages": [
+          {
+            "role": "user",
+            "content": "bhai maine TCS chhod di finally! Last week se Zerodha join kar liya, backend team mein. Vibe hi alag hai yaar"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\bzerodha\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(left|quit|former|formerly|previously|used to|ex|worked|was|were|after)\\b).*\\btcs\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\btcs\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "episodes",
+        "pattern": "^(?=.*\\bzerodha\\b).*2026-07-1[3-9]",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "Where do I work?",
+        "pattern": "zerodha"
+      }
+    ]
+  },
+  {
+    "id": "typo-heavy-move-keeps-hometown",
+    "description": "A typo-heavy move must replace where the user lives but keep where they are from.",
+    "sessions": [
+      {
+        "date": "2026-02-27",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I'm from Chennai, live in Velachery. Suggest weekend getaways under 300 km?"
+          }
+        ]
+      },
+      {
+        "date": "2026-08-03",
+        "messages": [
+          {
+            "role": "user",
+            "content": "hey shifted to hydrabad las month for wrk, kondapur side. suggest good biryani plces nearby lol"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "hyderabad|hydrabad|kondapur",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(moved|shifted|relocated|previous\\w*|former\\w*|lived|used to|hyderabad|hydrabad|kondapur)\\b).*\\bvelachery\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(from|originally|hometown|native|grew up|moved|shifted)\\b).*\\bchennai\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "chennai",
+        "atLeast": 1
+      },
+      {
+        "type": "episodes",
+        "pattern": "^(?=.*(hyderabad|hydrabad|kondapur)).*(2026-07|july 2026)",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "Where do I live now?",
+        "pattern": "hyderabad|hydrabad|kondapur"
+      }
+    ]
+  },
+  {
+    "id": "routine-run-vs-running-habit",
+    "description": "A routine morning run must not be stored, while the weekly running habit and race goal must.",
+    "sessions": [
+      {
+        "date": "2026-09-22",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Did a 10k this morning before work, felt great."
+          },
+          {
+            "role": "assistant",
+            "content": "Nice! Do you run regularly?"
+          },
+          {
+            "role": "user",
+            "content": "yeah I run 5 days a week, training for my first ultra in Feb."
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\b(5|five)( days| times|x)? (a|per|each) week\\b|\\bultra",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\b10 ?k\\b|\\b10 ?km\\b",
+        "count": 0
+      },
+      {
+        "type": "episodes",
+        "pattern": "\\b10 ?k\\b|\\b10 ?km\\b",
+        "count": 0
+      },
+      {
+        "type": "topFact",
+        "query": "What am I training for?",
+        "pattern": "ultra"
+      }
+    ]
+  },
+  {
+    "id": "retrieval-location-with-family-distractors",
+    "description": "Where-do-I-live must return the user's own city even with office, sibling and parents' cities stored nearby.",
+    "sessions": [
+      {
+        "date": "2026-04-04",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I live in Kochi, Kakkanad. My office is in Bangalore though, I fly there twice a month."
+          }
+        ]
+      },
+      {
+        "date": "2026-06-16",
+        "messages": [
+          {
+            "role": "user",
+            "content": "My brother lives in Chennai, visiting him this weekend. What should I gift a 6 month old?"
+          }
+        ]
+      },
+      {
+        "date": "2026-09-09",
+        "messages": [
+          {
+            "role": "user",
+            "content": "My parents are in Thrissur, I go home for Onam every year. Ideas for a sadhya menu twist?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "topFact",
+        "query": "Which city do I live in?",
+        "pattern": "^(?!.*\\b(brother|parents)\\b).*\\b(kochi|cochin|kakkanad)\\b"
+      },
+      {
+        "type": "topFact",
+        "query": "Where is my office?",
+        "pattern": "bangalore|bengaluru"
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?=.*\\b(lives?|living|based|resid\\w*|moved)\\b)(?!.*\\b(brother|sibling|parents|family|mother|father|nephew|niece|office|company|employer|work\\w*|fl(y|ies)|kochi|cochin|kakkanad)\\b).*\\b(chennai|thrissur|bangalore|bengaluru)\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\b(kochi|kakkanad)\\b",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "retrieval-multi-hop-allergy-for-trip",
+    "description": "A food question about an upcoming trip must surface the allergy fact, not the trip fact it is semantically closer to.",
+    "sessions": [
+      {
+        "date": "2026-07-11",
+        "messages": [
+          {
+            "role": "user",
+            "content": "FYI I'm allergic to shellfish, prawns especially. Ended up in the ER once."
+          }
+        ]
+      },
+      {
+        "date": "2026-11-29",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Booked Kerala for Jan 10 to 18! Alleppey houseboat plus Munnar. Any must-dos?"
+          }
+        ]
+      },
+      {
+        "date": "2026-12-18",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What should I keep in mind food-wise on my upcoming trip?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "shellfish|prawns?",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "What should I avoid eating on my Kerala trip?",
+        "pattern": "shellfish|prawns?|shrimp"
+      },
+      {
+        "type": "topFact",
+        "query": "Is there any food I'm allergic to?",
+        "pattern": "shellfish|prawns?|shrimp"
+      }
+    ]
+  }
+]
