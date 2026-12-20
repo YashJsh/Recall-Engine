@@ -117,7 +117,7 @@ export function dateMatches(expected: ExpectedMemory, actual: string | null): bo
   return actual === expected.occurredAt;
 }
 
-function judgeQuestion(testCase: ExtractionCase): string {
+export function judgeQuestion(testCase: Pick<ExtractionCase, "writtenAt" | "message">): string {
   return [
     `A memory system saved a memory from this user message (written on ${testCase.writtenAt}): ${JSON.stringify(testCase.message)}`,
     "Do the expected and actual memories state the same fact or event about the user?",

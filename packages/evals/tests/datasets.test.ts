@@ -79,7 +79,7 @@ describe("loadDataset", () => {
 
 describe("committed datasets", () => {
   it("match their released hashes", async () => {
-    for (const name of ["example", "retrieval", "extraction"]) {
+    for (const name of ["example", "retrieval", "extraction", "judge-check"]) {
       assert.equal((await loadDataset(DATASETS_DIR, name, "all")).released, true, name);
     }
   });

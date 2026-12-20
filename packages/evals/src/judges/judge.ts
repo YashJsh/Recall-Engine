@@ -28,8 +28,13 @@ export class JudgeError extends Error {
   }
 }
 
-export const DEFAULT_JUDGE_BASE_URL = "https://api.groq.com/openai/v1";
-export const DEFAULT_JUDGE_MODEL = "qwen/qwen3.8-27b";
+/**
+ * Mistral Large 3 on Amazon Bedrock's OpenAI-compatible endpoint: made by a different company than
+ * the extractor (gpt-oss), and 34/34 on the judge-check set (DeepSeek V3.2 got 33/34; see #38).
+ */
+export const DEFAULT_JUDGE_BASE_URL = "https://bedrock-mantle.us-east-1.api.aws/v1";
+export const DEFAULT_JUDGE_MODEL = "mistral.mistral-large-3-675b-instruct";
+const GROQ_HOST = "api.groq.com";
 
 /**
  * Bump when the prompt changes, so cached verdicts from the old prompt are not reused.
@@ -42,7 +47,6 @@ const SYSTEM_PROMPT = [
   "Compare the actual answer with the expected answer for the question.",
   "The wording may differ; judge whether the actual answer states the same information.",
   "Reply with exactly one word: CORRECT or WRONG.",
-  "/no_think",
 ].join("\n");
 
 function userPrompt(question: string, expected: string, actual: string): string {
@@ -56,8 +60,8 @@ export interface OpenAICompatibleJudgeOptions {
   /** Folder for cached verdicts. */
   cacheDir: string;
   /**
-   * Sent as `reasoning_effort` to turn off thinking (Groq accepts "none" for Qwen3). Set to null
-   * for providers that reject the field; `<think>` blocks are stripped from replies either way.
+   * Sent as `reasoning_effort` when set (e.g. "none" turns off Qwen3 thinking on Groq). Not sent by
+   * default, since other providers may reject it; `<think>` blocks are stripped from replies either way.
    */
   reasoningEffort?: string | null;
   fetch?: typeof fetch;
@@ -66,10 +70,10 @@ export interface OpenAICompatibleJudgeOptions {
 
 /** A judge for any OpenAI-compatible chat completions API, with verdicts cached on disk. */
 export function createOpenAICompatibleJudge(options: OpenAICompatibleJudgeOptions): Judge {
-  if (!options.apiKey) throw new JudgeError("The judge needs an API key: set EVAL_JUDGE_API_KEY or GROQ_API_KEY");
+  if (!options.apiKey) throw new JudgeError("The judge needs an API key: set EVAL_JUDGE_API_KEY (for Groq, GROQ_API_KEY also works)");
   const baseUrl = options.baseUrl.replace(/\/+$/, "");
   const fetchImpl = options.fetch ?? fetch;
-  const reasoningEffort = options.reasoningEffort === undefined ? "none" : options.reasoningEffort;
+  const reasoningEffort = options.reasoningEffort ?? null;
 
   async function callModel(question: string, expected: string, actual: string): Promise<string> {
     const response = await fetchImpl(`${baseUrl}/chat/completions`, {
@@ -115,16 +119,27 @@ export function createOpenAICompatibleJudge(options: OpenAICompatibleJudgeOption
   };
 }
 
-/** Builds the judge from EVAL_JUDGE_* settings, falling back to Groq defaults. */
+/**
+ * Builds the judge from EVAL_JUDGE_* settings, defaulting to Mistral Large 3 on Bedrock. GROQ_API_KEY is
+ * used only for a Groq URL, so the Groq key is never sent to another provider.
+ */
 export function createJudgeFromEnv(cacheDir: string, env: NodeJS.ProcessEnv = process.env): Judge {
-  const reasoningEffort = env.EVAL_JUDGE_REASONING_EFFORT;
+  const baseUrl = env.EVAL_JUDGE_BASE_URL || DEFAULT_JUDGE_BASE_URL;
   return createOpenAICompatibleJudge({
-    baseUrl: env.EVAL_JUDGE_BASE_URL || DEFAULT_JUDGE_BASE_URL,
-    apiKey: env.EVAL_JUDGE_API_KEY || env.GROQ_API_KEY || "",
+    baseUrl,
+    apiKey: env.EVAL_JUDGE_API_KEY || (isGroqUrl(baseUrl) ? env.GROQ_API_KEY ?? "" : ""),
     model: env.EVAL_JUDGE_MODEL || DEFAULT_JUDGE_MODEL,
     cacheDir,
-    reasoningEffort: reasoningEffort === undefined ? undefined : reasoningEffort || null,
+    reasoningEffort: env.EVAL_JUDGE_REASONING_EFFORT || null,
   });
+}
+
+function isGroqUrl(url: string): boolean {
+  try {
+    return new URL(url).hostname === GROQ_HOST;
+  } catch {
+    return false;
+  }
 }
 
 /**

@@ -22,6 +22,7 @@
     "test:evals": "pnpm --filter @recall/engine build && pnpm --filter @recall/evals test",
     "eval:example": "pnpm --filter @recall/engine build && pnpm --filter @recall/evals eval:example",
     "eval:retrieval": "pnpm --filter @recall/engine build && pnpm --filter @recall/evals eval:retrieval",
-    "eval:extraction": "pnpm --filter @recall/engine build && pnpm --filter @recall/evals eval:extraction"
+    "eval:extraction": "pnpm --filter @recall/engine build && pnpm --filter @recall/evals eval:extraction",
+    "judge:check": "pnpm --filter @recall/evals judge:check"
   }
 }

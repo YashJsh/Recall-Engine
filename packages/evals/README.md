@@ -6,6 +6,7 @@ Measures how well Recall remembers (see #26). Private; not published.
 pnpm eval:<name> [--runs 3] [--split dev|heldout|all]   # e.g. pnpm eval:example
 pnpm test:evals                                          # harness unit + integration tests
 pnpm --filter @recall/evals dataset:release <eval>/v<N>  # freeze a dataset version
+pnpm judge:check                                         # agreement of the configured judge with hand labels
 ```
 
 Needs Postgres, Redis and Qdrant running (`pnpm db:up`, `pnpm qdrant:up`). Prints a summary
@@ -33,12 +34,18 @@ table and the change from the previous result, and writes `results/<date>-<eval>
 
 ## Judge settings
 
+Default: Mistral Large 3 on Amazon Bedrock's OpenAI-compatible endpoint. Any OpenAI-compatible API works.
+
 | Variable | Default |
 |---|---|
-| `EVAL_JUDGE_BASE_URL` | `https://api.groq.com/openai/v1` |
-| `EVAL_JUDGE_API_KEY` | `GROQ_API_KEY` |
-| `EVAL_JUDGE_MODEL` | `qwen/qwen3.8-27b` |
-| `EVAL_JUDGE_REASONING_EFFORT` | `none` (set empty for providers that reject `reasoning_effort`) |
+| `EVAL_JUDGE_BASE_URL` | `https://bedrock-mantle.us-east-1.api.aws/v1` |
+| `EVAL_JUDGE_API_KEY` | none (a Bedrock API key); `GROQ_API_KEY` is used only for a Groq URL |
+| `EVAL_JUDGE_MODEL` | `mistral.mistral-large-3-675b-instruct` |
+| `EVAL_JUDGE_REASONING_EFFORT` | not sent (`none` turns off Qwen3 thinking on Groq) |
+
+Before switching judges, run `pnpm judge:check`: it runs the configured judge on `datasets/judge-check/`
+(21 verdicts hand-checked from the first extraction run plus 13 hand-written near-misses) and prints
+the agreement rate and every disagreement.
 
 ## Dataset rules
 
