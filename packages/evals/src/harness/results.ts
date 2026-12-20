@@ -59,9 +59,12 @@ export type ResultComparison =
   | { comparable: true; previousFile: string; metrics: MetricChange[] }
   | { comparable: false; previousFile: string | null; reason: string };
 
-/** `<date>-<eval>-<split>.json`. The split is in the name so dev and heldout runs don't overwrite each other. */
+/**
+ * `<date>-<HHMM>-<eval>-<split>.json` (UTC). The time keeps same-day runs from overwriting each other;
+ * the split keeps dev and heldout apart. Older files are `<date>-<eval>-<split>.json`.
+ */
 export function resultFileName(result: Pick<EvalResultFile, "createdAt" | "eval" | "split">): string {
-  return `${result.createdAt.slice(0, 10)}-${result.eval}-${result.split}.json`;
+  return `${result.createdAt.slice(0, 10)}-${result.createdAt.slice(11, 13)}${result.createdAt.slice(14, 16)}-${result.eval}-${result.split}.json`;
 }
 
 export async function writeResult(resultsDir: string, result: EvalResultFile): Promise<string> {

@@ -17,7 +17,7 @@ describe("example eval", () => {
 
       const files = await readdir(resultsDir);
       assert.equal(files.length, 1, "same day, eval and split share one file");
-      assert.match(files[0]!, /^\d{4}-\d{2}-\d{2}-example-dev\.json$/);
+      assert.match(files[0]!, /^\d{4}-\d{2}-\d{2}-\d{4}-example-dev\.json$/);
       const written = JSON.parse(await readFile(join(resultsDir, files[0]!), "utf8")) as EvalResultFile;
       assert.equal(written.id, second.result.id);
 
