@@ -12,7 +12,7 @@ let recall: RecallEngine;
 let scope: RecallMemoryScope;
 let conversationId: string;
 const tenantExternalId = `next-demo-integration-${randomUUID()}`;
-let originalInternalGroqKey: string | undefined;
+let originalEngineLlmKey: string | undefined;
 
 function queuedModel(responses: HostModelResult[]) {
   const requests: Array<{ messages: unknown[]; tools: unknown[] }> = [];
@@ -36,8 +36,8 @@ function postMessage(userMessage: string) {
 }
 
 before(async () => {
-  originalInternalGroqKey = process.env.GROQ_API_KEY;
-  process.env.GROQ_API_KEY = "";
+  originalEngineLlmKey = process.env.RECALL_LLM_API_KEY;
+  process.env.RECALL_LLM_API_KEY = "";
   recall = await connectRecallEngine({
     contextInputTokenBudget: 12_000,
     workingMemoryTokenBudget: 500,
@@ -58,8 +58,8 @@ after(async () => {
   }
   await pool.query('DELETE FROM "Tenant" WHERE "externalId" = $1', [tenantExternalId]);
   await pool.end();
-  if (originalInternalGroqKey === undefined) delete process.env.GROQ_API_KEY;
-  else process.env.GROQ_API_KEY = originalInternalGroqKey;
+  if (originalEngineLlmKey === undefined) delete process.env.RECALL_LLM_API_KEY;
+  else process.env.RECALL_LLM_API_KEY = originalEngineLlmKey;
 });
 
 describe("Next.js chat handler with Recall Engine", () => {

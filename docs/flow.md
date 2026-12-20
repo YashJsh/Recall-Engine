@@ -17,8 +17,8 @@ Start here if you are new to Recall Engine. Read `GLOSSARY.md` first: the folder
 | `src/engine/` | Wiring, public API types, option parsing (explicit value, then env var, then default) | `connectRecallEngine`, `readOptions` |
 | `src/turn/` | The conversation turn lifecycle and prompt assembly | `ConversationTurnMemoryService`, `ConversationPromptBuilder` |
 | `src/transcript/` | Messages, compaction, compaction summaries (the transcript is a record, not a memory; ADR 0002) | `Transcript`, `ConversationContextCompactor`, `ConversationSummaryService` |
-| `src/extraction/` | Turns the newest user message into fact/event candidates and routes them | `GroqSemanticFactExtractor`, `AutomaticSemanticMemoryService` |
-| `src/semantic-memory/` | Durable facts: save, supersede, retrieve, compare | `SemanticMemory`, `GroqSemanticFactComparator` |
+| `src/extraction/` | Turns the newest user message into fact/event candidates and routes them | `LlmSemanticFactExtractor`, `AutomaticSemanticMemoryService` |
+| `src/semantic-memory/` | Durable facts: save, supersede, retrieve, compare | `SemanticMemory`, `LlmSemanticFactComparator` |
 | `src/episodic-memory/` | Dated event episodes: save, retrieve, list | `EpisodicMemory` |
 | `src/working-memory/` | Short-lived session notes in Redis | `RedisWorkingMemory` |
 | `src/memory-index/` | Shared plumbing for both durable memory kinds: vector index, verified retrieval, memory scope and source checks | `QdrantVectorIndex`, `InMemoryVectorIndex`, `retrieveVerified`, `assertMemoryScope`, `findOwnedUserMessage` |
@@ -36,7 +36,7 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
 - **PostgreSQL is the source of truth.** Qdrant only finds candidates. Every retrieved fact or episode is re-checked in Postgres for scope, existence and status.
 - **Every memory cites a user message** (`sourceMessageId`), checked when it is saved.
 - **Memory scope:** the transcript and working memory are scoped to tenant + user + session. Semantic and episodic memory are scoped to tenant + user, so they span sessions.
-- **Recall Engine never calls the chat model.** The host application does (ADR 0001). Recall Engine calls Groq only to extract, compare and summarize.
+- **Recall Engine never calls the chat model.** The host application does (ADR 0001). Recall Engine calls its own LLM (gpt-oss-120b on Bedrock by default, `RECALL_LLM_*`) only to extract, compare and summarize.
 
 ## Where to make common changes
 
@@ -82,8 +82,8 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
 `ConversationTurnMemoryService.completeTurn` in `src/turn/conversation-turn.ts` runs these in order.
 
 1. **Save the assistant message** to Postgres (`Transcript.appendAssistantReplyAfter`).
-2. **Extract** (`GroqSemanticFactExtractor`, `src/extraction/extractor.ts`; routing in `AutomaticSemanticMemoryService.extractAndSave`, `src/extraction/extraction-service.ts`):
-   - Send the newest user message as the target (written now), plus up to 4 earlier messages as context, to the Groq LLM.
+2. **Extract** (`LlmSemanticFactExtractor`, `src/extraction/extractor.ts`; routing in `AutomaticSemanticMemoryService.extractAndSave`, `src/extraction/extraction-service.ts`):
+   - Send the newest user message as the target (written now), plus up to 4 earlier messages as context, to the engine's LLM.
    - Pending extraction (`PendingExtractions`, `src/extraction/pending-extractions.ts`) uses the same path but sends a batch of pending user messages from one conversation (at most `EXTRACTION_BATCH_LIMIT`) as targets in one call. Each target carries the date it was written. Context comes from the stored transcript: up to 4 messages before the first target, plus the messages between targets.
    - It returns `{content, category, kind, durability, occurredAt, sourceMessageId}` for each candidate. A candidate whose `sourceMessageId` is not one of the targets is skipped (`unsupported_source`).
    - Routing:

@@ -231,7 +231,7 @@ describe("ConversationTurnMemoryService", () => {
       createPromptBuilder([]),
       {
         async extractAndSave() {
-          throw new Error("Groq extraction unavailable");
+          throw new Error("LLM extraction unavailable");
         },
       },
     );
@@ -243,7 +243,7 @@ describe("ConversationTurnMemoryService", () => {
       const persisted = await transcript.listMessages(owner.scope, conversation.id);
 
       assert.equal(completed.assistantMessage.content, "I will remember it.");
-      assert.deepEqual(completed.semanticMemory, { status: "failed", error: "Groq extraction unavailable" });
+      assert.deepEqual(completed.semanticMemory, { status: "failed", error: "LLM extraction unavailable" });
       assert.equal(persisted.at(-1)?.id, completed.assistantMessage.id);
     } finally {
       await prisma.tenant.delete({ where: { id: owner.tenantId } });

@@ -28,7 +28,7 @@ table and the change from the previous result, and writes `results/<date>-<eval>
     what was saved from the target message: precision, recall, F1 (exact text match, else the judge),
     kind/category/date accuracy over matched pairs, and skip accuracy. Labels marked `optional` are
     neither a miss when absent nor junk when present. 3 runs by default; `--verdicts` prints every
-    judge verdict for hand-checking. Needs `GROQ_API_KEY` (extractor and judge).
+    judge verdict for hand-checking. Needs `RECALL_LLM_API_KEY` (extractor) and `EVAL_JUDGE_API_KEY` (judge).
 - `datasets/<eval>/v<N>/{dev,heldout}/*.json` hand-written cases (JSON arrays with a unique `id`).
 - `results/` committed result files.
 

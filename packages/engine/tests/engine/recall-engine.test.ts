@@ -106,8 +106,8 @@ describe("Recall Engine public API", () => {
       const hostModelReply = prepared.prompt.messages.at(-1)?.content === "I prefer Redis for working memory."
         ? "Hello from the host model."
         : "Unexpected prompt contents.";
-      const configuredGroqKey = process.env.GROQ_API_KEY;
-      process.env.GROQ_API_KEY = "";
+      const configuredLlmKey = process.env.RECALL_LLM_API_KEY;
+      process.env.RECALL_LLM_API_KEY = "";
       let completed;
       try {
         completed = await engine.conversations.completeTurn({
@@ -116,8 +116,8 @@ describe("Recall Engine public API", () => {
           assistantContent: hostModelReply,
         });
       } finally {
-        if (configuredGroqKey === undefined) delete process.env.GROQ_API_KEY;
-        else process.env.GROQ_API_KEY = configuredGroqKey;
+        if (configuredLlmKey === undefined) delete process.env.RECALL_LLM_API_KEY;
+        else process.env.RECALL_LLM_API_KEY = configuredLlmKey;
       }
       const messages = await engine.conversations.listMessages(scope, conversation.id);
 
@@ -134,7 +134,7 @@ describe("Recall Engine public API", () => {
       );
       assert.equal(completed.semanticMemory.status, "failed");
       if (completed.semanticMemory.status !== "failed") assert.fail("Expected extraction to report the missing key");
-      assert.match(completed.semanticMemory.error, /GROQ_API_KEY must be set/);
+      assert.match(completed.semanticMemory.error, /RECALL_LLM_API_KEY must be set/);
 
       await engine.workingMemory.addItem(scope, {
         id: "low-priority",
@@ -798,7 +798,7 @@ describe("Recall Engine public API", () => {
     let failing = true;
     const extractor: RecallSemanticFactExtractor = {
       async extract() {
-        if (failing) throw new Error("Groq unavailable");
+        if (failing) throw new Error("LLM unavailable");
         return [];
       },
     };
@@ -820,7 +820,7 @@ describe("Recall Engine public API", () => {
 
       assert.deepEqual(failedRun, {
         processed: [],
-        failed: [{ messageIds: ids, conversationId: conversation.id, error: "Groq unavailable" }],
+        failed: [{ messageIds: ids, conversationId: conversation.id, error: "LLM unavailable" }],
       });
       assert.deepEqual(retry.processed.map((p) => p.messageIds), [ids]);
     } finally {

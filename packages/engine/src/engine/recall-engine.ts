@@ -22,12 +22,12 @@ import {
   AutomaticSemanticMemoryService,
   type AutomaticSemanticMemoryResult,
 } from "../extraction/extraction-service.js";
-import { GroqSemanticFactComparator, type SemanticFactComparator } from "../semantic-memory/fact-comparator.js";
-import { GroqSemanticFactExtractor } from "../extraction/extractor.js";
+import { LlmSemanticFactComparator, type SemanticFactComparator } from "../semantic-memory/fact-comparator.js";
+import { LlmSemanticFactExtractor } from "../extraction/extractor.js";
 import type { SemanticFactExtractor } from "../extraction/extraction-service.js";
 import { SemanticMemory, type SemanticMemoryRecord } from "../semantic-memory/semantic-memory.js";
 import { ConversationSummaryService, type SummaryGenerationInput, type SummaryGenerator } from "../transcript/summary-service.js";
-import { GroqSummaryGenerator } from "../transcript/groq-summary-generator.js";
+import { LlmSummaryGenerator } from "../transcript/llm-summary-generator.js";
 import { RedisWorkingMemory } from "../working-memory/working-memory.js";
 import { EpisodicMemory, type EpisodeRecord } from "../episodic-memory/episodic-memory.js";
 import { FastEmbedTextEmbedder, QdrantVectorIndex } from "../memory-index/vector-index.js";
@@ -311,10 +311,10 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
 }
 
 class LazySummaryGenerator implements SummaryGenerator {
-  private generator?: GroqSummaryGenerator;
+  private generator?: LlmSummaryGenerator;
 
   generate(input: SummaryGenerationInput): Promise<string> {
-    this.generator ??= new GroqSummaryGenerator();
+    this.generator ??= new LlmSummaryGenerator();
     return this.generator.generate(input);
   }
 }
@@ -338,9 +338,9 @@ class LazyAutomaticSemanticMemoryService implements SemanticMemoryTurnExtractor 
     options?: Parameters<SemanticMemoryTurnExtractor["extractAndSave"]>[3],
   ): Promise<AutomaticSemanticMemoryResult> {
     this.service ??= new AutomaticSemanticMemoryService(
-      this.extractor ?? new GroqSemanticFactExtractor(),
+      this.extractor ?? new LlmSemanticFactExtractor(),
       this.facts,
-      this.comparator ?? new GroqSemanticFactComparator(),
+      this.comparator ?? new LlmSemanticFactComparator(),
       {
         durabilityThreshold: this.durabilityThreshold,
         episodes: this.episodes,

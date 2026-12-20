@@ -57,7 +57,7 @@ flowchart LR
     RD[(Redis<br/>working memory)]
   end
 
-  Groq[[Groq LLM<br/>extraction, comparison, summaries]]
+  LLM[[LLM: gpt-oss-120b on Bedrock<br/>extraction, comparison, summaries]]
   Embed[[FastEmbed<br/>local embeddings]]
 
   API -- prepareTurn --> Turn
@@ -71,7 +71,7 @@ flowchart LR
   Route -- event --> PG
   Route -. vectors .-> QD
   Turn --> PG
-  Extract --> Groq
+  Extract --> LLM
   Retrieve --> Embed
 ```
 
@@ -87,7 +87,7 @@ sequenceDiagram
   participant PG as PostgreSQL
   participant QD as Qdrant
   participant LLM as Host chat model
-  participant X as Extractor (Groq)
+  participant X as Extractor (LLM)
 
   Host->>RE: prepareTurn(user message)
   RE->>PG: save user message (transcript)
@@ -136,10 +136,10 @@ Durability is calibrated in the extractor prompt. Life milestones (a promotion, 
 
 ## Quick start
 
-Requires Node.js, Docker, and a Groq API key.
+Requires Node.js, Docker, and an Amazon Bedrock API key (or any OpenAI-compatible provider, e.g. Groq).
 
 ```sh
-cp .env.example .env          # set GROQ_API_KEY
+cp .env.example .env          # set RECALL_LLM_API_KEY
 pnpm install
 pnpm db:up && pnpm qdrant:up   # PostgreSQL + Qdrant (also run Redis on 127.0.0.1:6379)
 pnpm db:migrate
@@ -222,7 +222,9 @@ Set these as environment variables, or pass the matching option to `connectRecal
 | `REDIS_URL` | `redis://127.0.0.1:6379` | Working memory |
 | `QDRANT_URL` | `http://127.0.0.1:6333` | Vector search |
 | `QDRANT_COLLECTION` / `QDRANT_EPISODE_COLLECTION` | `semantic_memories` / `episodes` | Vector collections |
-| `GROQ_API_KEY`, `GROQ_MODEL` | model: `openai/gpt-oss-120b` | Extraction, comparison, summaries |
+| `RECALL_LLM_API_KEY` | *required for extraction* | Key for the engine's LLM (extraction, comparison, summaries) |
+| `RECALL_LLM_BASE_URL` | `https://bedrock-mantle.us-east-1.api.aws/v1` | Any OpenAI-compatible API; Groq: `https://api.groq.com/openai/v1` |
+| `RECALL_LLM_MODEL` | `openai.gpt-oss-120b` | On Groq: `openai/gpt-oss-120b` |
 | `RECALL_CONTEXT_INPUT_TOKEN_BUDGET` | 12000 | Prompt budget before compaction |
 | `RECALL_WORKING_MEMORY_TOKEN_BUDGET` / `_SESSION_TTL_MS` | 4000 / 1800000 | Working memory limits |
 | `RECALL_SEMANTIC_MEMORY_TOP_K` / `_SCORE_THRESHOLD` | 5 / 0.5 | Fact recall |

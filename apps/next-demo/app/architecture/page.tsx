@@ -92,7 +92,7 @@ export default function ArchitecturePage() {
               <li><Code>prepareTurn</Code> saves the user message, runs a semantic search, and builds the prompt. The host app then calls its own model.</li>
               <li>Recall keeps at most 5 facts with similarity ≥ 0.5 (configurable). Search hits are re-checked in PostgreSQL so a stale vector can never inject a removed fact.</li>
               <li>Recalled facts are labelled as untrusted reference data, not instructions.</li>
-              <li><Code>completeTurn</Code> saves the reply, then a Groq model proposes facts from up to eight recent messages. Each candidate is compared with similar existing facts and classified <i>same</i>, <i>new</i>, <i>update</i> or <i>uncertain</i>. Updates supersede the old fact, which is kept for history.</li>
+              <li><Code>completeTurn</Code> saves the reply, then the engine's LLM proposes facts from up to eight recent messages. Each candidate is compared with similar existing facts and classified <i>same</i>, <i>new</i>, <i>update</i> or <i>uncertain</i>. Updates supersede the old fact, which is kept for history.</li>
               <li>If extraction fails, the reply is still saved and the failure is reported separately.</li>
             </ul>
           </UnderTheHood>

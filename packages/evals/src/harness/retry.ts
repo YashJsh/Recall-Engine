@@ -1,6 +1,6 @@
 /**
- * Retry with exponential backoff for rate-limited (HTTP 429) model calls. Groq's free tier is shared
- * by extraction and the judge, so every LLM call in an eval goes through this.
+ * Retry with exponential backoff for rate-limited (HTTP 429) model calls, so every LLM call in an
+ * eval goes through this.
  */
 
 export interface RetryOptions {
@@ -27,7 +27,7 @@ export class RateLimitError extends Error {
   }
 }
 
-/** True for our RateLimitError and for SDK errors (groq-sdk, openai) that carry `status: 429`. */
+/** True for our RateLimitError and for SDK and engine errors (LlmRequestError) that carry `status: 429`. */
 export function isRateLimitError(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { status?: unknown }).status === 429;
 }

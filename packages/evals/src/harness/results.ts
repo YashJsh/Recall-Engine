@@ -36,10 +36,13 @@ export interface EvalResultFile {
   dataset: { name: string; version: string; hash: string; released: boolean };
   models: {
     judge: { baseUrl: string; model: string } | null;
-    /** The engine's extraction model, from GROQ_MODEL; null when the engine default is used. */
-    extractor: string | null;
+    /**
+     * The engine's LLM (extraction, comparison), from RECALL_LLM_BASE_URL / RECALL_LLM_MODEL or the
+     * engine defaults. Older results hold the bare GROQ_MODEL string, or null for the default.
+     */
+    extractor: { baseUrl: string; model: string } | string | null;
   };
-  /** Engine options the eval set, plus RECALL_* environment variables; unset ones use engine defaults. */
+  /** Engine options the eval set, plus RECALL_* environment variables (never the API key); unset ones use engine defaults. */
   engineConfig: { options: Record<string, unknown>; env: Record<string, string> };
   metrics: Record<string, RunSummary | null>;
   runs: RunResult[];
