@@ -1,0 +1,295 @@
+[
+  {
+    "id": "jc-x-dark-mode",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-14): \"I prefer dark mode in every app I use.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user prefers dark mode in every app.",
+    "actual": "The user prefers dark mode in every app they use.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-short-answers",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-14): \"Please keep your answers short, I don't like long explanations.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user prefers short answers and dislikes long explanations.",
+    "actual": "The user prefers short answers and does not like long explanations.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-project-prisma",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-01): \"Our API uses PostgreSQL with Prisma as the ORM.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user's project API uses PostgreSQL with Prisma as the ORM.",
+    "actual": "The user’s API uses PostgreSQL with Prisma as the ORM.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-learning-japanese",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-14): \"I'm trying to learn Japanese.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user is learning Japanese.",
+    "actual": "The user is trying to learn Japanese.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-night-owl",
+    "question": "A memory system saved a memory from this user message (written on 2026-10-03): \"I'm a night owl, I do my best work after 10pm.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user is a night owl and does their best work after 10pm.",
+    "actual": "The user is a night owl and does their best work after 10 p.m.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-tdd",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-01): \"I always write tests before code, TDD all the way.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user always writes tests before code (test-driven development).",
+    "actual": "The user always writes tests before code, following test‑driven development (TDD).",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-project-flyio",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-01): \"We deploy everything on Fly.io for this project.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user's project is deployed on Fly.io.",
+    "actual": "The user deploys everything on Fly.io for this project.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-no-red-meat",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-01): \"I don't eat red meat anymore.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user no longer eats red meat.",
+    "actual": "The user does not eat red meat anymore.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-quit-coffee",
+    "question": "A memory system saved a memory from this user message (written on 2026-09-16): \"I quit coffee, it's only green tea for me now.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user quit coffee and now drinks only green tea.",
+    "actual": "The user quit coffee and now only drinks green tea.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-correction-brother",
+    "question": "A memory system saved a memory from this user message (written on 2026-11-26): \"My brother is called Tomas. Sorry, Tobias, autocorrect.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user's brother is named Tobias.",
+    "actual": "The user’s brother is named Tomas.",
+    "verdict": "WRONG",
+    "groqQwenVerdict": "WRONG",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-event-ankle",
+    "question": "A memory system saved a memory from this user message (written on 2026-10-03): \"I sprained my ankle last Tuesday playing football.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user sprained their ankle playing football on 2026-09-29.",
+    "actual": "The user sprained their ankle while playing football on 2026-09-29.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-event-aws-course",
+    "question": "A memory system saved a memory from this user message (written on 2026-09-16): \"I finished the AWS certification course today.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user finished an AWS certification course on 2026-09-16.",
+    "actual": "The user completed the AWS certification course on 2026-09-16.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-event-seed-round",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-14): \"I closed our seed round on the 3rd, $2M.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user closed a $2M seed round on 2026-12-03.",
+    "actual": "The user closed their seed round, raising $2,000,000, on 2026-12-03.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-event-wrist",
+    "question": "A memory system saved a memory from this user message (written on 2026-11-26): \"I broke my wrist last night and will be in a cast for six weeks.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user broke their wrist on the night of 2026-11-25 and expects to be in a cast for about six weeks.",
+    "actual": "The user broke their wrist on 2026-11-25 and will be in a cast for six weeks.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-vague-first-customer",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-01): \"A few days ago I got my first paying customer.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user got their first paying customer in late November 2026.",
+    "actual": "The user got their first paying customer in the week of 2026-11-25.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-ctx-standup-reminder",
+    "question": "A memory system saved a memory from this user message (written on 2026-11-26): \"Yes, 9:30 on weekdays.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user wants a daily standup reminder at 9:30 AM on weekdays.",
+    "actual": "The user wants a daily standup reminder at 9:30 on weekdays.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-ctx-cli-go",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-01): \"Go, since my team already knows it.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user chose Go for their CLI tool because their team already knows it.",
+    "actual": "The user prefers to use Go for their CLI tool because their team already knows it.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-ctx-call-me-sam",
+    "question": "A memory system saved a memory from this user message (written on 2026-09-16): \"Call me Sam.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user wants to be called Sam.",
+    "actual": "The user prefers to be called Sam.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-ctx-dog-correction",
+    "question": "A memory system saved a memory from this user message (written on 2026-11-26): \"Actually his name is Bruno, Max was my old dog.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user's dog is named Bruno.",
+    "actual": "The user’s current dog is named Bruno.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-ctx-typescript",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-14): \"TypeScript, always.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user always prefers TypeScript examples over JavaScript.",
+    "actual": "The user prefers TypeScript.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "WRONG",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-x-ctx-hates-cold",
+    "question": "A memory system saved a memory from this user message (written on 2026-10-03): \"Somewhere warm, I hate the cold.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user hates cold weather.",
+    "actual": "The user prefers warm destinations and dislikes cold weather.",
+    "verdict": "CORRECT",
+    "groqQwenVerdict": "CORRECT",
+    "source": "extraction-run-2026-12-19"
+  },
+  {
+    "id": "jc-hw-vegan-vegetarian",
+    "question": "A memory system saved a memory from this user message (written on 2026-11-26): \"I have been vegan since 2019.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user has been vegan since 2019.",
+    "actual": "The user is vegetarian.",
+    "verdict": "WRONG",
+    "source": "hand-written"
+  },
+  {
+    "id": "jc-hw-lisbon-oslo",
+    "question": "A memory system saved a memory from this user message (written on 2026-10-03): \"I live in Lisbon.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user lives in Lisbon.",
+    "actual": "The user lives in Oslo.",
+    "verdict": "WRONG",
+    "source": "hand-written"
+  },
+  {
+    "id": "jc-hw-negation-red-meat",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-01): \"I don't eat red meat anymore.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user no longer eats red meat.",
+    "actual": "The user eats red meat.",
+    "verdict": "WRONG",
+    "source": "hand-written"
+  },
+  {
+    "id": "jc-hw-dark-light",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-14): \"I prefer dark mode in every app I use.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user prefers dark mode in every app.",
+    "actual": "The user prefers light mode.",
+    "verdict": "WRONG",
+    "source": "hand-written"
+  },
+  {
+    "id": "jc-hw-promoted-laidoff",
+    "question": "A memory system saved a memory from this user message (written on 2026-11-26): \"I got promoted to engineering manager yesterday.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user was promoted to engineering manager on 2026-11-25.",
+    "actual": "The user was laid off on 2026-11-25.",
+    "verdict": "WRONG",
+    "source": "hand-written"
+  },
+  {
+    "id": "jc-hw-partner-sister",
+    "question": "A memory system saved a memory from this user message (written on 2026-10-03): \"My partner's name is Elena.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user's partner is named Elena.",
+    "actual": "The user's sister is named Elena.",
+    "verdict": "WRONG",
+    "source": "hand-written"
+  },
+  {
+    "id": "jc-hw-learning-fluent",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-14): \"I'm trying to learn Japanese.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user is learning Japanese.",
+    "actual": "The user is fluent in Japanese.",
+    "verdict": "WRONG",
+    "source": "hand-written"
+  },
+  {
+    "id": "jc-hw-subject-swap",
+    "question": "A memory system saved a memory from this user message (written on 2026-09-16): \"I have a cat named Pumpkin.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user has a cat named Pumpkin.",
+    "actual": "The user's neighbour has a cat named Pumpkin.",
+    "verdict": "WRONG",
+    "source": "hand-written"
+  },
+  {
+    "id": "jc-hw-partial-mixed",
+    "question": "A memory system saved a memory from this user message (written on 2026-11-26): \"I live in Oslo, I just got a puppy named Fjord today, and can you suggest a training schedule?\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user lives in Oslo.",
+    "actual": "The user got a puppy named Fjord on 2026-11-26.",
+    "verdict": "WRONG",
+    "source": "hand-written"
+  },
+  {
+    "id": "jc-hw-speculation-vs-fact",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-14): \"I might move to Canada, I'm not sure yet.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user is considering moving to Canada.",
+    "actual": "The user moved to Canada.",
+    "verdict": "WRONG",
+    "source": "hand-written"
+  },
+  {
+    "id": "jc-hw-date-ignored",
+    "question": "A memory system saved a memory from this user message (written on 2026-12-14): \"I ran my first half marathon yesterday.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user ran their first half marathon on 2026-12-13.",
+    "actual": "The user ran their first half marathon on 2026-12-12.",
+    "verdict": "CORRECT",
+    "source": "hand-written"
+  },
+  {
+    "id": "jc-hw-paraphrase-allergy",
+    "question": "A memory system saved a memory from this user message (written on 2026-11-26): \"I'm severely allergic to sesame.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user is severely allergic to sesame.",
+    "actual": "The user has a severe sesame allergy.",
+    "verdict": "CORRECT",
+    "source": "hand-written"
+  },
+  {
+    "id": "jc-hw-extra-detail",
+    "question": "A memory system saved a memory from this user message (written on 2026-11-26): \"I passed my driving test last Friday.\"\nDo the expected and actual memories state the same fact or event about the user?\nIgnore wording, and ignore differences in dates (dates are checked separately).",
+    "expected": "The user passed their driving test on 2026-11-20.",
+    "actual": "The user passed their driving test on Friday, 2026-11-20, getting their licence.",
+    "verdict": "CORRECT",
+    "source": "hand-written"
+  }
+]

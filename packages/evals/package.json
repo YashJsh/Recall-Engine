@@ -10,7 +10,8 @@
     "dataset:release": "tsc && node dist/src/release-dataset.js",
     "eval:example": "tsc && node --env-file-if-exists=../../.env dist/src/cli.js example",
     "eval:retrieval": "tsc && node --env-file-if-exists=../../.env dist/src/cli.js retrieval",
-    "eval:extraction": "tsc && node --env-file-if-exists=../../.env dist/src/cli.js extraction"
+    "eval:extraction": "tsc && node --env-file-if-exists=../../.env dist/src/cli.js extraction",
+    "judge:check": "tsc && node --env-file-if-exists=../../.env dist/src/judge-check.js"
   },
   "dependencies": {
     "@recall/engine": "workspace:*",
