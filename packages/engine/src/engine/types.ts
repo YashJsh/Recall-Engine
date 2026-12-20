@@ -299,11 +299,11 @@ export interface RecallEngineOptions {
    */
   episodicMemoryScoreThreshold?: number;
   /**
-   * Bring your own model for fact extraction (also used by `completeTurn`). Defaults to the Groq
-   * extractor, configured by GROQ_API_KEY and GROQ_MODEL.
+   * Bring your own model for fact extraction (also used by `completeTurn`). Defaults to the engine's
+   * LLM extractor, configured by RECALL_LLM_BASE_URL, RECALL_LLM_API_KEY and RECALL_LLM_MODEL.
    */
   semanticFactExtractor?: RecallSemanticFactExtractor;
-  /** Bring your own model for comparing a new fact with similar saved ones. Defaults to Groq. */
+  /** Bring your own model for comparing a new fact with similar saved ones. Defaults to the engine's LLM (RECALL_LLM_*). */
   semanticFactComparator?: RecallSemanticFactComparator;
 }
 

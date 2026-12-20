@@ -1,16 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { GroqSemanticFactExtractor, type ExtractionInput } from "../../src/extraction/extractor.js";
+import { LlmSemanticFactExtractor, type ExtractionInput } from "../../src/extraction/extractor.js";
 
-type CreateParams = { messages: Array<{ role: string; content: unknown }>; max_completion_tokens?: number };
+type CreateParams = { messages: Array<{ role: string; content: unknown }>; max_completion_tokens?: number; response_format?: unknown };
 
 function extractorReturning(
   content: string,
   capture?: (params: CreateParams) => void,
   finishReason: string = "stop",
 ) {
-  return new GroqSemanticFactExtractor({
-    apiKey: "test-key",
+  return new LlmSemanticFactExtractor({
     client: {
       chat: {
         completions: {
@@ -40,7 +39,7 @@ const single = (id: string, content: string): ExtractionInput => ({
   targets: [{ id, writtenAt: new Date("2026-11-25T10:00:00Z") }],
 });
 
-describe("GroqSemanticFactExtractor", () => {
+describe("LlmSemanticFactExtractor", () => {
   it("returns classified candidates that cite the target message", async () => {
     const candidate = {
       content: "The user chose Redis for working memory.",
@@ -134,6 +133,23 @@ describe("GroqSemanticFactExtractor", () => {
     assert.equal(candidate?.sourceMessageId, "user-1");
   });
 
+  it("parses facts wrapped in a code block, as Bedrock's gpt-oss-120b returns them", async () => {
+    const fact = { content: "The user lives in Pune.", category: "profile", kind: "fact", durability: 0.9, occurredAt: "", sourceMessageId: "user-1" };
+    const extractor = extractorReturning(`\`\`\`json\n${JSON.stringify({ facts: [fact] })}\n\`\`\``);
+
+    assert.deepEqual(await extractor.extract(single("user-1", "I live in Pune.")), [{ ...fact, occurredAt: null }]);
+  });
+
+  it("asks for JSON matching the facts schema in the prompt, not with response_format", async () => {
+    let params: CreateParams | undefined;
+    await extractorReturning(emptyFacts, (sent) => { params = sent; }).extract(confirmationInput);
+
+    assert.equal(params?.response_format, undefined);
+    const prompt = params?.messages[0]?.content as string;
+    assert.match(prompt, /Reply with only a JSON object/);
+    assert.match(prompt, /"required":\["content","category","kind","durability","occurredAt","sourceMessageId"\]/);
+  });
+
   it("returns no candidates when nothing is worth remembering", async () => {
     const extractor = extractorReturning(emptyFacts);
 
@@ -153,6 +169,7 @@ describe("GroqSemanticFactExtractor", () => {
     const withFact = (fact: Record<string, unknown>) => extractorReturning(JSON.stringify({ facts: [fact] }));
 
     await assert.rejects(extractorReturning("not json").extract(input), /invalid JSON/);
+    await assert.rejects(extractorReturning("```json\n{\"facts\": [\n```").extract(input), /invalid JSON/);
     await assert.rejects(withFact({ ...base, category: "location" }).extract(input), /invalid semantic fact candidate/);
     await assert.rejects(withFact({ ...base, kind: "opinion" }).extract(input), /invalid semantic fact candidate/);
     await assert.rejects(withFact({ ...base, durability: 1.5 }).extract(input), /invalid semantic fact candidate/);

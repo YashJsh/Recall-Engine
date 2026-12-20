@@ -22,7 +22,7 @@ export interface ContextCompactionOptions {
   targetRatio?: number;
   /** Token room reserved for a newly generated summary. */
   summaryTokenReserve?: number;
-  /** Bound Groq calls and latency for a single context build. */
+  /** Bound LLM calls and latency for a single context build. */
   maxSummaryBatchesPerBuild?: number;
   /** Guard against loading an unexpectedly large un-compacted transcript at once. */
   maxPendingMessages?: number;

@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { GroqSemanticFactExtractor, type ExtractionMessage } from "../src/extraction/extractor.js";
+import { LlmSemanticFactExtractor, type ExtractionMessage } from "../src/extraction/extractor.js";
 
 const messages: ExtractionMessage[] = [
   {
@@ -19,7 +19,7 @@ const messages: ExtractionMessage[] = [
   },
 ];
 
-const extractor = new GroqSemanticFactExtractor();
+const extractor = new LlmSemanticFactExtractor();
 const candidates = await extractor.extract(messages);
 
 console.log("Proposed semantic facts (not saved):");

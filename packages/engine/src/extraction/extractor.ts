@@ -1,8 +1,6 @@
-import Groq from "groq-sdk";
-import type { ChatCompletionCreateParamsNonStreaming } from "groq-sdk/resources/chat/completions.js";
+import { createChatClient, DEFAULT_LLM_MODEL, jsonReplyInstruction, llmSettingsFromEnv, parseJsonReply, type ChatClient } from "../llm/chat-client.js";
 import { SemanticMemoryCategory, type SemanticMemoryCategory as SemanticMemoryCategoryType } from "../generated/prisma/enums.js";
 
-const DEFAULT_MODEL = "openai/gpt-oss-120b";
 /**
  * Output budget: the model's hidden reasoning counts against it too, and both grow with the number
  * of targets (~1.1k tokens for one target, ~2k for ten in our eval). Base + per-target leaves about
@@ -61,6 +59,30 @@ Examples:
 
 Merge duplicate versions of the same claim into one candidate. Return an empty facts array when nothing qualifies.`;
 
+const FACTS_SCHEMA = {
+  type: "object",
+  properties: {
+    facts: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          content: { type: "string" },
+          category: { type: "string", enum: CATEGORIES },
+          kind: { type: "string", enum: [...KINDS] },
+          durability: { type: "number" },
+          occurredAt: { type: "string" },
+          sourceMessageId: { type: "string" },
+        },
+        required: ["content", "category", "kind", "durability", "occurredAt", "sourceMessageId"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["facts"],
+  additionalProperties: false,
+};
+
 export type SemanticFactKind = typeof KINDS[number];
 
 export interface ExtractionInput {
@@ -100,34 +122,26 @@ export interface SemanticFactCandidate {
   sourceMessageId: string;
 }
 
-interface GroqClient {
-  chat: {
-    completions: {
-      create: (params: ChatCompletionCreateParamsNonStreaming) => Promise<{
-        choices: Array<{ message: { content: string | null }; finish_reason?: string | null }>;
-      }>;
-    };
-  };
-}
-
 interface ExtractorOptions {
-  apiKey?: string;
   model?: string;
   /** Injectable client keeps extraction tests independent of network and credentials. */
-  client?: GroqClient;
+  client?: ChatClient;
 }
 
-export class GroqSemanticFactExtractor {
-  private readonly client: GroqClient;
+/** Extracts with the engine's LLM (RECALL_LLM_* settings) unless a client is injected. */
+export class LlmSemanticFactExtractor {
+  private readonly client: ChatClient;
   private readonly model: string;
 
   constructor(options: ExtractorOptions = {}) {
-    const apiKey = (options.apiKey ?? process.env.GROQ_API_KEY)?.trim();
-    if (!options.client && !apiKey) {
-      throw new Error("GROQ_API_KEY must be set to extract semantic facts with Groq");
+    if (options.client) {
+      this.client = options.client;
+      this.model = options.model?.trim() || DEFAULT_LLM_MODEL;
+      return;
     }
-    this.client = options.client ?? new Groq({ apiKey }) as GroqClient;
-    this.model = options.model?.trim() || process.env.GROQ_MODEL?.trim() || DEFAULT_MODEL;
+    const settings = llmSettingsFromEnv("extract semantic facts");
+    this.client = createChatClient(settings);
+    this.model = options.model?.trim() || settings.model;
   }
 
   async extract(input: ExtractionInput): Promise<SemanticFactCandidate[]> {
@@ -157,38 +171,8 @@ export class GroqSemanticFactExtractor {
       model: this.model,
       temperature: 0.1,
       max_completion_tokens: Math.min(OUTPUT_TOKENS_BASE + OUTPUT_TOKENS_PER_TARGET * targets.length, OUTPUT_TOKENS_MAX),
-      response_format: {
-        type: "json_schema",
-        json_schema: {
-          name: "semantic_fact_candidates",
-          strict: true,
-          schema: {
-            type: "object",
-            properties: {
-              facts: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    content: { type: "string" },
-                    category: { type: "string", enum: CATEGORIES },
-                    kind: { type: "string", enum: [...KINDS] },
-                    durability: { type: "number" },
-                    occurredAt: { type: "string" },
-                    sourceMessageId: { type: "string" },
-                  },
-                  required: ["content", "category", "kind", "durability", "occurredAt", "sourceMessageId"],
-                  additionalProperties: false,
-                },
-              },
-            },
-            required: ["facts"],
-            additionalProperties: false,
-          },
-        },
-      },
       messages: [
-        { role: "system", content: SYSTEM_PROMPT },
+        { role: "system", content: `${SYSTEM_PROMPT}\n\n${jsonReplyInstruction(FACTS_SCHEMA)}` },
         { role: "user", content: JSON.stringify({ messages: requestMessages }) },
       ],
     });
@@ -197,10 +181,10 @@ export class GroqSemanticFactExtractor {
     // A cut-off answer can still be valid JSON with only some of the facts. Treating it as complete
     // would mark every target extracted and lose the rest, so fail and let the caller retry.
     if (choice?.finish_reason === "length") {
-      throw new Error("Groq extraction was cut off at the output token limit before finishing");
+      throw new Error("Extraction was cut off at the output token limit before finishing");
     }
     const response = choice?.message?.content;
-    if (typeof response !== "string" || !response.trim()) throw new Error("Groq returned an empty extraction response");
+    if (typeof response !== "string" || !response.trim()) throw new Error("The LLM returned an empty extraction response");
     return validateCandidates(response);
   }
 }
@@ -209,13 +193,13 @@ export class GroqSemanticFactExtractor {
 function validateCandidates(response: string): SemanticFactCandidate[] {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(response);
+    parsed = parseJsonReply(response);
   } catch {
-    throw new Error("Groq returned invalid JSON for semantic fact extraction");
+    throw new Error("The LLM returned invalid JSON for semantic fact extraction");
   }
 
   if (!isRecord(parsed) || !Array.isArray(parsed.facts)) {
-    throw new Error("Groq response must contain a facts array");
+    throw new Error("The extraction response must contain a facts array");
   }
 
   return parsed.facts.map((fact: unknown) => {
@@ -232,10 +216,10 @@ function validateCandidates(response: string): SemanticFactCandidate[] {
       || fact.durability > 1
       || typeof fact.occurredAt !== "string"
       || typeof fact.sourceMessageId !== "string") {
-      throw new Error("Groq returned an invalid semantic fact candidate");
+      throw new Error("The LLM returned an invalid semantic fact candidate");
     }
     const occurredAt = parseOccurredAt(fact.occurredAt);
-    if (occurredAt === undefined) throw new Error("Groq returned an invalid semantic fact candidate");
+    if (occurredAt === undefined) throw new Error("The LLM returned an invalid semantic fact candidate");
     return {
       content: fact.content.trim(),
       category: fact.category as SemanticMemoryCategoryType,

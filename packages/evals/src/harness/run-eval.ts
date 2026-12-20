@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { RecallEngine, RecallMemoryScope } from "@recall/engine";
+import { DEFAULT_LLM_BASE_URL, DEFAULT_LLM_MODEL, type RecallEngine, type RecallMemoryScope } from "@recall/engine";
 import { EVAL_TENANT_PREFIX, openIsolatedRun, type EvalEngineOptions } from "../isolation/isolation.js";
 import { createJudgeFromEnv, type Judge } from "../judges/judge.js";
 import { summarizeRuns } from "../metrics/index.js";
@@ -15,6 +15,9 @@ import {
   type ResultComparison,
   type RunResult,
 } from "./results.js";
+
+/** An engine setting that is never written to a result file. */
+const SECRET_ENV = "RECALL_LLM_API_KEY";
 
 export interface EvalRunContext<Case extends DatasetCase> {
   /** Engine connected to the `eval_*` collections. */
@@ -145,12 +148,16 @@ export async function runEval<Case extends DatasetCase>(
     dataset: { name: dataset.name, version: dataset.version, hash: dataset.hash, released: dataset.released },
     models: {
       judge: judge ? { baseUrl: judge.baseUrl, model: judge.model } : null,
-      extractor: process.env.GROQ_MODEL || null,
+      extractor: {
+        baseUrl: process.env.RECALL_LLM_BASE_URL?.trim() || DEFAULT_LLM_BASE_URL,
+        model: process.env.RECALL_LLM_MODEL?.trim() || DEFAULT_LLM_MODEL,
+      },
     },
     engineConfig: {
       options: { ...definition.engineOptions },
       env: Object.fromEntries(
-        Object.entries(process.env).filter((entry): entry is [string, string] => entry[0].startsWith("RECALL_") && entry[1] !== undefined),
+        Object.entries(process.env).filter((entry): entry is [string, string] =>
+          entry[0].startsWith("RECALL_") && entry[0] !== SECRET_ENV && entry[1] !== undefined),
       ),
     },
     metrics: Object.fromEntries(metricNames.map((name) => [name, summarizeRuns(runResults.map((run) => run.metrics[name] ?? null))])),

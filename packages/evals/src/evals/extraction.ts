@@ -305,7 +305,7 @@ const RETRY_MAX_MS = 60_000;
 const DAILY_LIMIT_PATTERN = /per day \((RPD|TPD)\)/;
 
 /**
- * Runs pending extraction until nothing is left. A failed batch (usually a Groq 429) stays pending,
+ * Runs pending extraction until nothing is left. A failed batch (usually a rate limit, HTTP 429) stays pending,
  * so it is simply run again after a wait; results from every attempt are kept.
  */
 async function extractAllPending(

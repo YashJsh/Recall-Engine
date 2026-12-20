@@ -8,6 +8,7 @@ export {
   ContextBudgetExceededError,
   ContextHistoryTooLargeError,
 } from "./transcript/compaction.js";
+export { DEFAULT_LLM_BASE_URL, DEFAULT_LLM_MODEL } from "./llm/chat-client.js";
 export { ConversationNotFoundError, MessageTimestampError, SummaryCheckpointError } from "./transcript/transcript.js";
 export type {
   CompleteTurnInput,
