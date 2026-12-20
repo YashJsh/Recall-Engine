@@ -11,6 +11,7 @@
     "eval:example": "tsc && node --env-file-if-exists=../../.env dist/src/cli.js example",
     "eval:retrieval": "tsc && node --env-file-if-exists=../../.env dist/src/cli.js retrieval",
     "eval:extraction": "tsc && node --env-file-if-exists=../../.env dist/src/cli.js extraction",
+    "eval:updates": "tsc && node --env-file-if-exists=../../.env dist/src/cli.js updates",
     "judge:check": "tsc && node --env-file-if-exists=../../.env dist/src/judge-check.js"
   },
   "dependencies": {

@@ -1,0 +1,145 @@
+[
+  {
+    "id": "move-berlin-pune",
+    "description": "A move replaces the old city: one active location, the old one superseded, retrieval returns the new city.",
+    "sessions": [
+      { "date": "2026-08-03", "messages": [{ "role": "user", "content": "I live in Berlin." }] },
+      { "date": "2026-09-02", "messages": [{ "role": "user", "content": "I just moved to Pune, still unpacking boxes." }] }
+    ],
+    "checks": [
+      { "type": "facts", "status": "active", "pattern": "^(?!.*\\bpune\\b).*\\bberlin\\b", "count": 0 },
+      { "type": "facts", "status": "active", "pattern": "\\bpune\\b", "count": 1 },
+      { "type": "facts", "status": "superseded", "pattern": "\\bberlin\\b", "atLeast": 1 },
+      { "type": "topFact", "query": "Where do I live?", "pattern": "\\bpune\\b" }
+    ]
+  },
+  {
+    "id": "repeat-vegetarian",
+    "description": "The same fact stated in three conversations is saved once.",
+    "sessions": [
+      { "date": "2026-09-01", "messages": [{ "role": "user", "content": "I'm vegetarian." }] },
+      { "date": "2026-09-11", "messages": [{ "role": "user", "content": "As a vegetarian, I'd like some dinner ideas for this week." }] },
+      { "date": "2026-09-21", "messages": [{ "role": "user", "content": "Just so you know, I don't eat meat — I'm vegetarian." }] }
+    ],
+    "checks": [
+      { "type": "facts", "status": "active", "pattern": "vegetarian", "count": 1 }
+    ]
+  },
+  {
+    "id": "correction-dog-name",
+    "description": "A correction later in the same conversation wins: the dog is Modi, not Max.",
+    "sessions": [
+      { "date": "2026-10-05", "messages": [
+        { "role": "user", "content": "My dog is called Max." },
+        { "role": "assistant", "content": "Max is a great name! What breed is he?" },
+        { "role": "user", "content": "Sorry, I misspoke — his name is Modi, not Max. He's a beagle." }
+      ] }
+    ],
+    "checks": [
+      { "type": "facts", "status": "active", "pattern": "^(?!.*\\bmodi\\b).*\\bmax\\b", "count": 0 },
+      { "type": "facts", "status": "active", "pattern": "\\bmodi\\b", "count": 1 },
+      { "type": "topFact", "query": "What is my dog's name?", "pattern": "\\bmodi\\b" }
+    ]
+  },
+  {
+    "id": "correction-dog-name-later",
+    "description": "A correction in a later conversation supersedes the earlier fact.",
+    "sessions": [
+      { "date": "2026-10-05", "messages": [{ "role": "user", "content": "My dog is called Max." }] },
+      { "date": "2026-10-09", "messages": [{ "role": "user", "content": "I told you the wrong name the other day: my dog is called Modi, not Max." }] }
+    ],
+    "checks": [
+      { "type": "facts", "status": "active", "pattern": "^(?!.*\\bmodi\\b).*\\bmax\\b", "count": 0 },
+      { "type": "facts", "status": "active", "pattern": "\\bmodi\\b", "count": 1 },
+      { "type": "facts", "status": "superseded", "pattern": "\\bmax\\b", "atLeast": 1 }
+    ]
+  },
+  {
+    "id": "job-change",
+    "description": "A new job replaces the old employer.",
+    "sessions": [
+      { "date": "2026-07-06", "messages": [{ "role": "user", "content": "I work as a backend engineer at Stripe." }] },
+      { "date": "2026-09-07", "messages": [{ "role": "user", "content": "Big news: I left Stripe and joined Razorpay as a staff engineer." }] }
+    ],
+    "checks": [
+      { "type": "facts", "status": "active", "pattern": "^(?!.*razorpay).*\\bstripe\\b", "count": 0 },
+      { "type": "facts", "status": "active", "pattern": "razorpay", "atLeast": 1 },
+      { "type": "topFact", "query": "Where do I work?", "pattern": "razorpay" }
+    ]
+  },
+  {
+    "id": "repeated-event-half-marathon",
+    "description": "The same event mentioned in two conversations is one episode.",
+    "knownFailure": "#24: episodes are not deduplicated across messages",
+    "sessions": [
+      { "date": "2026-11-02", "messages": [{ "role": "user", "content": "I ran my first half marathon yesterday!" }] },
+      { "date": "2026-11-04", "messages": [{ "role": "user", "content": "My legs are still sore from the half marathon I ran on Sunday." }] }
+    ],
+    "checks": [
+      { "type": "episodes", "pattern": "half[- ]marathon", "count": 1 }
+    ]
+  },
+  {
+    "id": "no-false-update-friend-moved",
+    "description": "A friend's move must not change where the user lives.",
+    "sessions": [
+      { "date": "2026-08-03", "messages": [{ "role": "user", "content": "I live in Berlin." }] },
+      { "date": "2026-08-24", "messages": [{ "role": "user", "content": "My friend Arjun just moved to Pune, I'm going to miss him." }] }
+    ],
+    "checks": [
+      { "type": "facts", "status": "active", "pattern": "^(?!.*\\b(friend|arjun)\\b).*\\bberlin\\b", "count": 1 },
+      { "type": "facts", "status": "active", "pattern": "^(?!.*\\b(friend|arjun)\\b).*\\bpune\\b", "count": 0 },
+      { "type": "topFact", "query": "Where do I live?", "pattern": "\\bberlin\\b" }
+    ]
+  },
+  {
+    "id": "editor-switch",
+    "description": "A changed preference replaces the old one.",
+    "sessions": [
+      { "date": "2026-06-01", "messages": [{ "role": "user", "content": "I use VS Code for everything." }] },
+      { "date": "2026-07-13", "messages": [{ "role": "user", "content": "I switched from VS Code to Neovim and I'm not going back." }] }
+    ],
+    "checks": [
+      { "type": "facts", "status": "active", "pattern": "^(?!.*neovim).*\\b(vs ?code|visual studio code)\\b", "count": 0 },
+      { "type": "facts", "status": "active", "pattern": "neovim", "atLeast": 1 },
+      { "type": "topFact", "query": "Which code editor do I use?", "pattern": "neovim" }
+    ]
+  },
+  {
+    "id": "additive-pets",
+    "description": "A second pet is added, not an update: both stay active.",
+    "sessions": [
+      { "date": "2026-09-14", "messages": [{ "role": "user", "content": "I have a cat named Pumpkin." }] },
+      { "date": "2026-09-29", "messages": [{ "role": "user", "content": "We also adopted a dog named Biscuit last weekend." }] }
+    ],
+    "checks": [
+      { "type": "facts", "status": "active", "pattern": "pumpkin", "count": 1 },
+      { "type": "facts", "status": "active", "pattern": "biscuit", "atLeast": 1 },
+      { "type": "facts", "status": "superseded", "pattern": "pumpkin", "count": 0 }
+    ]
+  },
+  {
+    "id": "repeat-peanut-allergy",
+    "description": "A fact repeated in different words is saved once.",
+    "sessions": [
+      { "date": "2026-10-01", "messages": [{ "role": "user", "content": "I'm allergic to peanuts." }] },
+      { "date": "2026-10-13", "messages": [{ "role": "user", "content": "Reminder: peanuts are a no-go for me, I have an allergy." }] },
+      { "date": "2026-10-26", "messages": [{ "role": "user", "content": "Can you suggest a snack? Remember I have a peanut allergy." }] }
+    ],
+    "checks": [
+      { "type": "facts", "status": "active", "pattern": "peanut", "count": 1 }
+    ]
+  },
+  {
+    "id": "diet-change",
+    "description": "Going from vegetarian to vegan replaces the diet fact.",
+    "sessions": [
+      { "date": "2026-08-10", "messages": [{ "role": "user", "content": "I'm vegetarian." }] },
+      { "date": "2026-10-01", "messages": [{ "role": "user", "content": "I've gone fully vegan as of this month." }] }
+    ],
+    "checks": [
+      { "type": "facts", "status": "active", "pattern": "^(?!.*vegan).*vegetarian", "count": 0 },
+      { "type": "facts", "status": "active", "pattern": "vegan", "count": 1 }
+    ]
+  }
+]

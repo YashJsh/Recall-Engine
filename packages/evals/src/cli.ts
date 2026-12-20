@@ -11,12 +11,13 @@ async function main(): Promise<void> {
 
   const evalFlags = definition.flags ?? {};
   const usage = [
-    `usage: pnpm eval:${definition.name} [--runs ${definition.defaultRuns ?? 3}] [--split dev|heldout|all]`,
+    `usage: pnpm eval:${definition.name} [--runs ${definition.defaultRuns ?? 3}] [--split dev|heldout|all] [--dataset-version vN]`,
     ...Object.entries(evalFlags).map(([flag, { type, description }]) => `  --${flag}${type === "string" ? " <value>" : ""}  ${description}`),
   ].join("\n");
   const options: ParseArgsOptionsConfig = {
     runs: { type: "string" },
     split: { type: "string", default: "dev" },
+    "dataset-version": { type: "string" },
     help: { type: "boolean" },
   };
   for (const [flag, { type }] of Object.entries(evalFlags)) options[flag] = { type };
@@ -35,11 +36,14 @@ async function main(): Promise<void> {
   if (runs !== undefined && (!Number.isInteger(runs) || runs < 1)) throw new Error(`--runs must be a positive integer\n${usage}`);
   const split = values.split as SplitSelection;
   if (!["dev", "heldout", "all"].includes(split)) throw new Error(`--split must be dev, heldout or all\n${usage}`);
+  const datasetVersion = values["dataset-version"] as string | undefined;
+  if (datasetVersion !== undefined && !/^v\d+$/.test(datasetVersion)) throw new Error(`--dataset-version must look like v2\n${usage}`);
   const flags = Object.fromEntries(Object.keys(evalFlags).map((flag) => [flag, values[flag]]));
 
   const outcome = await runEval(definition, {
     ...(runs === undefined ? {} : { runs }),
     split,
+    ...(datasetVersion === undefined ? {} : { datasetVersion }),
     flags,
     log: (line) => console.error(line),
   });

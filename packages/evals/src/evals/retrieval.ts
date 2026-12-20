@@ -220,6 +220,8 @@ async function readMemories(dir: string): Promise<SeedMemory[]> {
 export const retrievalEval: EvalDefinition<RetrievalCase> = {
   name: "retrieval",
   dataset: "retrieval",
+  // v2 is the final benchmark, run only with --dataset-version v2 once open issues are fixed.
+  datasetVersion: "v1",
   defaultRuns: 1,
   flags: { sweep: { type: "boolean", description: "print a topK × score threshold grid and recommended settings" } },
 

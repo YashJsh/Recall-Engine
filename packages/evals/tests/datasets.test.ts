@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { DatasetIntegrityError, loadDataset, releaseDataset } from "../src/harness/datasets.js";
+import { EVALS } from "../src/evals/index.js";
 import { DATASETS_DIR } from "../src/paths.js";
 
 let dir: string;
@@ -78,9 +79,11 @@ describe("loadDataset", () => {
 });
 
 describe("committed datasets", () => {
-  it("match their released hashes", async () => {
-    for (const name of ["example", "retrieval", "extraction", "judge-check"]) {
-      assert.equal((await loadDataset(DATASETS_DIR, name, "all")).released, true, name);
+  it("are released (frozen) in the version each eval runs", async () => {
+    for (const definition of Object.values(EVALS)) {
+      const dataset = await loadDataset(DATASETS_DIR, definition.dataset, "all", definition.datasetVersion);
+      assert.equal(dataset.released, true, `${dataset.name}/${dataset.version}`);
     }
+    assert.equal((await loadDataset(DATASETS_DIR, "judge-check", "all", "v1")).released, true, "judge-check/v1");
   });
 });

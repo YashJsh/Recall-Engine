@@ -59,6 +59,8 @@ export interface EvalDefinition<Case extends DatasetCase = DatasetCase> {
   name: string;
   /** Folder under `datasets/`. */
   dataset: string;
+  /** Dataset version to run (e.g. "v1") unless --dataset-version overrides it. Newest version when unset. */
+  datasetVersion?: string;
   usesJudge?: boolean;
   engineOptions?: EvalEngineOptions;
   /** Runs when --runs isn't given. 3 by default; 1 for deterministic evals. */
@@ -73,6 +75,8 @@ export interface RunEvalOptions {
   runs?: number;
   split?: SplitSelection;
   datasetsDir?: string;
+  /** Overrides the eval's `datasetVersion`. */
+  datasetVersion?: string;
   resultsDir?: string;
   flags?: EvalFlagValues;
   /** Overrides the judge built from EVAL_JUDGE_* (tests pass a fake). */
@@ -101,7 +105,7 @@ export async function runEval<Case extends DatasetCase>(
   const log = options.log ?? (() => undefined);
 
   // Integrity check first: a tampered released dataset fails before anything connects.
-  const dataset = await loadDataset<Case>(options.datasetsDir ?? DATASETS_DIR, definition.dataset, split);
+  const dataset = await loadDataset<Case>(options.datasetsDir ?? DATASETS_DIR, definition.dataset, split, options.datasetVersion ?? definition.datasetVersion);
   if (dataset.cases.length === 0) throw new Error(`Dataset ${dataset.name}/${dataset.version} has no ${split} cases`);
   const judge = definition.usesJudge ? options.judge ?? createJudgeFromEnv(JUDGE_CACHE_DIR) : null;
   const previous = await findPreviousResult(resultsDir, definition.name, split);
