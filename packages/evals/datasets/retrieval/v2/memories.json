@@ -1,0 +1,1040 @@
+[
+  {
+    "id": "f-sesame",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user is allergic to sesame."
+  },
+  {
+    "id": "f-lactose",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user is lactose intolerant."
+  },
+  {
+    "id": "f-eggetarian",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user is vegetarian but eats eggs; no meat or fish."
+  },
+  {
+    "id": "f-vitd",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user has a vitamin D deficiency and takes a 60,000 IU supplement once a week."
+  },
+  {
+    "id": "f-knee",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user has a weak left knee from an old ACL injury."
+  },
+  {
+    "id": "f-glasses",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user wears glasses with a power of -3.5 in both eyes."
+  },
+  {
+    "id": "f-height",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user is 178 cm tall."
+  },
+  {
+    "id": "f-sleep",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user usually sleeps from 11 pm to 6 am."
+  },
+  {
+    "id": "f-home-city",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user lives in Pune, in the Baner area."
+  },
+  {
+    "id": "f-hometown",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user grew up in Indore and studied computer science at IIT Kharagpur."
+  },
+  {
+    "id": "f-languages",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user speaks Hindi, English and Marathi."
+  },
+  {
+    "id": "f-job",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user works at Ledgerly, a fintech company, on the payments platform team."
+  },
+  {
+    "id": "f-office-days",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user goes to the Ledgerly office in Kharadi on Tuesdays and Thursdays; the commute is about 45 minutes each way."
+  },
+  {
+    "id": "f-team-size",
+    "kind": "fact",
+    "category": "profile",
+    "content": "As an engineering manager, the user leads seven engineers split across the Atlas and Beacon projects."
+  },
+  {
+    "id": "f-one-on-ones",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user holds weekly one-on-ones with direct reports on Wednesdays."
+  },
+  {
+    "id": "f-leave",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user has 9 days of paid leave left for 2026."
+  },
+  {
+    "id": "f-flat",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's flat in Baner is a 3BHK of 1,150 square feet on the 9th floor."
+  },
+  {
+    "id": "f-desk",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's home desk has a 27-inch 4K monitor and a split mechanical keyboard."
+  },
+  {
+    "id": "f-car",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's car is a white Tata Nexon EV with about 300 km of real-world range on a full charge."
+  },
+  {
+    "id": "f-phone-old",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user uses a Google Pixel 7 as their phone."
+  },
+  {
+    "id": "f-passport",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's passport expires in August 2027."
+  },
+  {
+    "id": "f-canada-visa",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user has a Canadian visitor visa valid until 2031."
+  },
+  {
+    "id": "f-cook",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's cook, Lata, comes at 8 am on weekdays."
+  },
+  {
+    "id": "f-badminton",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user plays badminton on Tuesday and Thursday evenings at 7 pm at the Balewadi sports complex."
+  },
+  {
+    "id": "f-guitar",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user is teaching themselves acoustic guitar from YouTube lessons."
+  },
+  {
+    "id": "f-learning-goal",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user wants to reach JLPT N2 in Japanese by the end of 2028."
+  },
+  {
+    "id": "f-call-mom",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user calls their mother every Sunday evening."
+  },
+  {
+    "id": "f-loan",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user has a home loan of 68 lakh rupees at 8.4% interest with an EMI of 58,000 rupees a month."
+  },
+  {
+    "id": "f-sip",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user invests 25,000 rupees a month in a Nifty 50 index fund through a SIP."
+  },
+  {
+    "id": "f-emergency-fund",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user keeps an emergency fund worth six months of expenses in a liquid fund."
+  },
+  {
+    "id": "f-credit-card",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's main credit card is an HDFC Regalia."
+  },
+  {
+    "id": "f-tax-regime",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user files income tax under the new tax regime."
+  },
+  {
+    "id": "f-insurance",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user has a family floater health insurance cover of 15 lakh rupees with Niva Bupa."
+  },
+  {
+    "id": "f-wife",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's wife is Meera, a pediatric dentist."
+  },
+  {
+    "id": "f-meera-clinic",
+    "kind": "fact",
+    "category": "profile",
+    "content": "Meera runs Smile Sprouts, a dental clinic in Aundh."
+  },
+  {
+    "id": "f-meera-cats",
+    "kind": "fact",
+    "category": "profile",
+    "content": "Meera is allergic to cats."
+  },
+  {
+    "id": "f-meera-birthday",
+    "kind": "fact",
+    "category": "profile",
+    "content": "Meera's birthday is on April 5."
+  },
+  {
+    "id": "f-anniversary",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user and Meera's wedding anniversary is on November 29."
+  },
+  {
+    "id": "f-in-laws",
+    "kind": "fact",
+    "category": "profile",
+    "content": "Meera's parents live in Nashik."
+  },
+  {
+    "id": "f-kavya-school",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's daughter Kavya is in first grade at Orchid International School."
+  },
+  {
+    "id": "f-kavya-birthday",
+    "kind": "fact",
+    "category": "profile",
+    "content": "Kavya's birthday is on February 18."
+  },
+  {
+    "id": "f-kavya-bus",
+    "kind": "fact",
+    "category": "profile",
+    "content": "Kavya's school bus comes at 7:40 am."
+  },
+  {
+    "id": "f-kavya-teacher",
+    "kind": "fact",
+    "category": "profile",
+    "content": "Kavya's class teacher is Ms. Priya D'Souza."
+  },
+  {
+    "id": "f-sister",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's younger sister Ananya lives in Toronto and works as a data analyst."
+  },
+  {
+    "id": "f-sister-peanut",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's sister Ananya is allergic to peanuts."
+  },
+  {
+    "id": "f-ananya-birthday",
+    "kind": "fact",
+    "category": "profile",
+    "content": "Ananya's birthday is on July 9."
+  },
+  {
+    "id": "f-ananya-wedding",
+    "kind": "fact",
+    "category": "profile",
+    "content": "Ananya's wedding is planned for June 2027 in Udaipur."
+  },
+  {
+    "id": "f-parents-city",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's parents live in Indore."
+  },
+  {
+    "id": "f-mother-diabetes",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's mother has type 2 diabetes."
+  },
+  {
+    "id": "f-mom-birthday",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's mother's birthday is on December 28."
+  },
+  {
+    "id": "f-father",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's father is a retired bank manager who grows tomatoes on the terrace."
+  },
+  {
+    "id": "f-cousin-neha",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's cousin Neha is a corporate lawyer in Delhi."
+  },
+  {
+    "id": "f-rohan",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user's college friend Rohan lives in Bengaluru."
+  },
+  {
+    "id": "f-rohan-shellfish",
+    "kind": "fact",
+    "category": "profile",
+    "content": "Rohan, the user's college friend, is allergic to shellfish."
+  },
+  {
+    "id": "f-dog",
+    "kind": "fact",
+    "category": "profile",
+    "content": "The user has a beagle named Biscuit."
+  },
+  {
+    "id": "f-dog-allergy",
+    "kind": "fact",
+    "category": "profile",
+    "content": "Biscuit, the user's beagle, is allergic to chicken."
+  },
+  {
+    "id": "f-coffee",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user drinks filter coffee with oat milk and no sugar."
+  },
+  {
+    "id": "f-coffee-limit",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user limits themselves to two cups of coffee a day."
+  },
+  {
+    "id": "f-chai",
+    "kind": "fact",
+    "category": "preference",
+    "content": "In the evening the user drinks masala chai made with almond milk."
+  },
+  {
+    "id": "f-cilantro",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user dislikes coriander leaves (cilantro) in food."
+  },
+  {
+    "id": "f-spicy",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user likes very spicy food."
+  },
+  {
+    "id": "f-thai",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user's favourite cuisine is Thai."
+  },
+  {
+    "id": "f-gelatin",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user avoids desserts that contain gelatin."
+  },
+  {
+    "id": "f-alcohol",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user does not drink alcohol."
+  },
+  {
+    "id": "f-window-seat",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user prefers a window seat on short flights."
+  },
+  {
+    "id": "f-aisle-long",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user prefers an aisle seat on flights longer than six hours."
+  },
+  {
+    "id": "f-train",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user prefers trains over flights for trips under 500 km."
+  },
+  {
+    "id": "f-lower-berth",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user prefers a lower berth on overnight trains because of their knee."
+  },
+  {
+    "id": "f-hotel",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user prefers boutique hotels or homestays over large chain hotels."
+  },
+  {
+    "id": "f-trip-budget",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user tries to keep international trips under 2 lakh rupees per person."
+  },
+  {
+    "id": "f-beach",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user prefers beach holidays."
+  },
+  {
+    "id": "f-no-early-meetings",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user does not want meetings scheduled before 10 am."
+  },
+  {
+    "id": "f-async",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user prefers written async updates over status meetings."
+  },
+  {
+    "id": "f-notif",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user turns off all notifications after 9 pm."
+  },
+  {
+    "id": "f-reply-style",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user wants answers to be short and direct."
+  },
+  {
+    "id": "f-dark-mode",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user prefers dark mode in every app and editor."
+  },
+  {
+    "id": "f-editor",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user uses Neovim as their main editor."
+  },
+  {
+    "id": "f-lang-go",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user prefers Go for backend services and dislikes Java."
+  },
+  {
+    "id": "f-workout-morning",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user prefers to work out in the morning before 7 am."
+  },
+  {
+    "id": "f-step-goal",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user's daily step goal is 10,000 steps."
+  },
+  {
+    "id": "f-lofi",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user listens to lo-fi music while coding."
+  },
+  {
+    "id": "f-scifi",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user enjoys hard science fiction, especially Liu Cixin and Ted Chiang."
+  },
+  {
+    "id": "f-reading-goal",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user's reading goal for 2026 is 24 books."
+  },
+  {
+    "id": "f-no-horror",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user does not watch horror movies."
+  },
+  {
+    "id": "f-gift-pref",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user prefers experiences over physical gifts."
+  },
+  {
+    "id": "f-running-shoes",
+    "kind": "fact",
+    "category": "preference",
+    "content": "The user runs in Asics Novablast shoes."
+  },
+  {
+    "id": "f-meera-mountains",
+    "kind": "fact",
+    "category": "preference",
+    "content": "Meera prefers mountain holidays over beaches."
+  },
+  {
+    "id": "f-kavya-spice",
+    "kind": "fact",
+    "category": "preference",
+    "content": "Kavya does not eat spicy food."
+  },
+  {
+    "id": "f-kavya-dinos",
+    "kind": "fact",
+    "category": "preference",
+    "content": "Kavya loves dinosaurs."
+  },
+  {
+    "id": "f-ananya-chocolate",
+    "kind": "fact",
+    "category": "preference",
+    "content": "Ananya likes dark chocolate."
+  },
+  {
+    "id": "f-rohan-vegan",
+    "kind": "fact",
+    "category": "preference",
+    "content": "Rohan is vegan."
+  },
+  {
+    "id": "f-atlas-what",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Atlas is the user's main work project at Ledgerly: a payments reconciliation service that matches bank settlement files against internal ledger entries."
+  },
+  {
+    "id": "f-atlas-stack",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Atlas is written in Go and uses PostgreSQL 15 and Kafka."
+  },
+  {
+    "id": "f-atlas-deadline",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Atlas is targeted to go live for all merchants by 2027-01-31."
+  },
+  {
+    "id": "f-atlas-team",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "The Atlas team has five engineers, including Neha and Vikram."
+  },
+  {
+    "id": "f-atlas-metric",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Atlas currently auto-matches 94% of transactions; the target is 99%."
+  },
+  {
+    "id": "f-atlas-oncall",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Atlas on-call rotates weekly, and the user is on call for the first week of January 2027."
+  },
+  {
+    "id": "f-atlas-standup",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "The Atlas team's daily standup is at 10:30 am."
+  },
+  {
+    "id": "f-ledgerly-infra",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Ledgerly runs its services on AWS EKS in the Mumbai region."
+  },
+  {
+    "id": "f-beacon-what",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Beacon is a work project that moves Ledgerly's alerting from PagerDuty to Grafana OnCall."
+  },
+  {
+    "id": "f-beacon-stack",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Beacon's alert rules are stored in PostgreSQL and deployed with Terraform."
+  },
+  {
+    "id": "f-beacon-owner",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "The user co-leads Beacon with Farhan from the SRE team."
+  },
+  {
+    "id": "f-kestrel-what",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Kestrel is the user's side project: a personal budgeting app that categorises transactions from bank SMS messages."
+  },
+  {
+    "id": "f-kestrel-stack",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Kestrel is built with Flutter and stores data locally in SQLite."
+  },
+  {
+    "id": "f-kestrel-users",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Kestrel has about 340 beta testers on the Play Store."
+  },
+  {
+    "id": "f-kestrel-license",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Kestrel will stay free and open source under the MIT license."
+  },
+  {
+    "id": "f-saffron-what",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Saffron is a weekend project the user is building with Rohan: a recipe recommender that suggests vegetarian Indian dishes from what is in the fridge."
+  },
+  {
+    "id": "f-saffron-stack",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Saffron uses Python, FastAPI and PostgreSQL with pgvector for embeddings."
+  },
+  {
+    "id": "f-saffron-status",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Saffron is paused until Rohan settles into the new job."
+  },
+  {
+    "id": "f-lumen-what",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Lumen is the appointment booking website the user built and maintains for Meera's dental clinic."
+  },
+  {
+    "id": "f-lumen-stack",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Lumen runs on Next.js and Supabase and sends WhatsApp reminders through Twilio."
+  },
+  {
+    "id": "f-lumen-domain",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "Lumen's domain renewal is due every March."
+  },
+  {
+    "id": "f-talk",
+    "kind": "fact",
+    "category": "project_fact",
+    "content": "The user's GopherCon India 2027 talk is about idempotent payment APIs."
+  },
+  {
+    "id": "e-joined-ledgerly",
+    "kind": "event",
+    "occurredAt": "2023-06-12",
+    "content": "The user joined Ledgerly as a senior backend engineer on 2023-06-12."
+  },
+  {
+    "id": "e-priya-manager",
+    "kind": "event",
+    "occurredAt": "2024-02-01",
+    "content": "Priya Nair became the user's manager on 2024-02-01."
+  },
+  {
+    "id": "e-perf-review",
+    "kind": "event",
+    "occurredAt": "2026-04-10",
+    "content": "The user received an 'exceeds expectations' rating in the annual performance review on 2026-04-10."
+  },
+  {
+    "id": "e-raise",
+    "kind": "event",
+    "occurredAt": "2026-04-15",
+    "content": "The user's salary went up by 18% in the appraisal on 2026-04-15."
+  },
+  {
+    "id": "e-atlas-kafka-incident",
+    "kind": "event",
+    "occurredAt": "2026-06-04",
+    "content": "On 2026-06-04 Atlas had a Kafka consumer lag incident that lasted 40 minutes."
+  },
+  {
+    "id": "e-atlas-outage",
+    "kind": "event",
+    "occurredAt": "2026-09-18",
+    "content": "On 2026-09-18 an Atlas outage created duplicate settlement matches for 3 hours; the user led the postmortem."
+  },
+  {
+    "id": "e-atlas-pilot",
+    "kind": "event",
+    "occurredAt": "2026-10-20",
+    "content": "Atlas went live for a pilot group of 20 merchants on 2026-10-20."
+  },
+  {
+    "id": "e-bengaluru-offsite",
+    "kind": "event",
+    "occurredAt": "2026-11-12",
+    "content": "The user travelled to Bengaluru on 2026-11-12 for an Atlas planning offsite."
+  },
+  {
+    "id": "e-promoted",
+    "kind": "event",
+    "occurredAt": "2026-11-25",
+    "content": "The user was promoted to engineering manager on 2026-11-25."
+  },
+  {
+    "id": "e-new-manager",
+    "kind": "event",
+    "occurredAt": "2026-12-01",
+    "content": "Starting 2026-12-01, the user reports to Arjun Mehta, director of engineering, instead of Priya Nair."
+  },
+  {
+    "id": "e-talk-accepted",
+    "kind": "event",
+    "occurredAt": "2026-12-02",
+    "content": "The user's talk proposal for GopherCon India 2027 was accepted on 2026-12-02."
+  },
+  {
+    "id": "e-first-hire",
+    "kind": "event",
+    "occurredAt": "2026-12-10",
+    "content": "On 2026-12-10 the user made their first external hire, Sana, a backend engineer who joins in January."
+  },
+  {
+    "id": "e-beacon-cutover",
+    "kind": "event",
+    "occurredAt": "2026-12-15",
+    "content": "Beacon's production cutover away from PagerDuty finished on 2026-12-15."
+  },
+  {
+    "id": "e-lumen-launch",
+    "kind": "event",
+    "occurredAt": "2025-11-03",
+    "content": "Lumen launched for Meera's clinic on 2025-11-03."
+  },
+  {
+    "id": "e-kestrel-beta",
+    "kind": "event",
+    "occurredAt": "2026-05-09",
+    "content": "The user released the Kestrel beta on the Play Store on 2026-05-09."
+  },
+  {
+    "id": "e-saffron-start",
+    "kind": "event",
+    "occurredAt": "2026-08-15",
+    "content": "The user and Rohan started building Saffron over a hackathon weekend on 2026-08-15."
+  },
+  {
+    "id": "e-moved-pune",
+    "kind": "event",
+    "occurredAt": "2025-05-20",
+    "content": "The user moved from Bengaluru to Pune on 2025-05-20."
+  },
+  {
+    "id": "e-car",
+    "kind": "event",
+    "occurredAt": "2025-08-30",
+    "content": "The user bought a Tata Nexon EV on 2025-08-30."
+  },
+  {
+    "id": "e-mf-redeem",
+    "kind": "event",
+    "occurredAt": "2026-02-20",
+    "content": "On 2026-02-20 the user redeemed 6 lakh rupees from mutual funds for the flat's down payment."
+  },
+  {
+    "id": "e-bought-flat",
+    "kind": "event",
+    "occurredAt": "2026-03-14",
+    "content": "The user bought a flat in Baner, Pune on 2026-03-14."
+  },
+  {
+    "id": "e-guitar",
+    "kind": "event",
+    "occurredAt": "2026-03-30",
+    "content": "The user bought a Yamaha F310 acoustic guitar on 2026-03-30."
+  },
+  {
+    "id": "e-moved-in",
+    "kind": "event",
+    "occurredAt": "2026-06-01",
+    "content": "The user's family moved into the new Baner flat on 2026-06-01."
+  },
+  {
+    "id": "e-ev-charger",
+    "kind": "event",
+    "occurredAt": "2026-06-20",
+    "content": "On 2026-06-20 the user installed a 7.2 kW EV charger in the Baner flat's parking spot."
+  },
+  {
+    "id": "e-laptop",
+    "kind": "event",
+    "occurredAt": "2026-07-22",
+    "content": "The user bought a MacBook Air M4 for personal projects on 2026-07-22."
+  },
+  {
+    "id": "e-iphone",
+    "kind": "event",
+    "occurredAt": "2026-10-03",
+    "content": "On 2026-10-03 the user switched from a Pixel 7 to an iPhone 16."
+  },
+  {
+    "id": "e-car-service",
+    "kind": "event",
+    "occurredAt": "2026-11-08",
+    "content": "The Nexon EV had its first-year service on 2026-11-08 and its 12V battery was replaced."
+  },
+  {
+    "id": "e-sip-increase",
+    "kind": "event",
+    "occurredAt": "2026-04-20",
+    "content": "On 2026-04-20 the user raised their monthly SIP from 15,000 to 25,000 rupees."
+  },
+  {
+    "id": "e-itr",
+    "kind": "event",
+    "occurredAt": "2026-07-28",
+    "content": "The user filed their income tax return for FY 2025-26 on 2026-07-28."
+  },
+  {
+    "id": "e-insurance-claim",
+    "kind": "event",
+    "occurredAt": "2026-08-10",
+    "content": "On 2026-08-10 the user filed a 1.2 lakh rupee claim under their parents' Star Health policy for their mother's hospital stay."
+  },
+  {
+    "id": "e-tax-refund",
+    "kind": "event",
+    "occurredAt": "2026-10-09",
+    "content": "The user received an income tax refund of 38,400 rupees on 2026-10-09."
+  },
+  {
+    "id": "e-loan-prepay",
+    "kind": "event",
+    "occurredAt": "2026-11-30",
+    "content": "On 2026-11-30 the user prepaid 2 lakh rupees on the home loan."
+  },
+  {
+    "id": "e-knee-physio",
+    "kind": "event",
+    "occurredAt": "2026-01-20",
+    "content": "The user started physiotherapy for left knee pain on 2026-01-20."
+  },
+  {
+    "id": "e-root-canal",
+    "kind": "event",
+    "occurredAt": "2026-02-10",
+    "content": "The user had a root canal on a lower molar on 2026-02-10."
+  },
+  {
+    "id": "e-sesame-reaction",
+    "kind": "event",
+    "occurredAt": "2026-05-30",
+    "content": "On 2026-05-30 the user had an allergic reaction after eating a burger bun with sesame seeds at a cafe."
+  },
+  {
+    "id": "e-vitd-june",
+    "kind": "event",
+    "occurredAt": "2026-06-08",
+    "content": "A blood test on 2026-06-08 showed the user's vitamin D at 12 ng/mL."
+  },
+  {
+    "id": "e-dental-cleaning",
+    "kind": "event",
+    "occurredAt": "2026-08-22",
+    "content": "The user had a routine dental cleaning on 2026-08-22."
+  },
+  {
+    "id": "e-flu-shot",
+    "kind": "event",
+    "occurredAt": "2026-10-05",
+    "content": "The user got a flu vaccine on 2026-10-05."
+  },
+  {
+    "id": "e-dermatologist",
+    "kind": "event",
+    "occurredAt": "2026-10-15",
+    "content": "On 2026-10-15 the user saw a dermatologist for eczema on their hands and was prescribed a steroid cream."
+  },
+  {
+    "id": "e-vitd-dec",
+    "kind": "event",
+    "occurredAt": "2026-12-06",
+    "content": "A blood test on 2026-12-06 showed the user's vitamin D at 18 ng/mL, still below normal."
+  },
+  {
+    "id": "e-kavya-turned-six",
+    "kind": "event",
+    "occurredAt": "2026-02-18",
+    "content": "Kavya turned six on 2026-02-18 and had a dinosaur-themed party."
+  },
+  {
+    "id": "e-biscuit-surgery",
+    "kind": "event",
+    "occurredAt": "2026-07-14",
+    "content": "Biscuit had surgery to remove a fatty lump on 2026-07-14."
+  },
+  {
+    "id": "e-mother-hospital",
+    "kind": "event",
+    "occurredAt": "2026-08-02",
+    "content": "The user's mother was hospitalised in Indore for three days from 2026-08-02 because of low blood sugar."
+  },
+  {
+    "id": "e-ananya-engaged",
+    "kind": "event",
+    "occurredAt": "2026-09-12",
+    "content": "Ananya got engaged to Daniel in Toronto on 2026-09-12."
+  },
+  {
+    "id": "e-father-cataract",
+    "kind": "event",
+    "occurredAt": "2026-10-27",
+    "content": "The user's father had cataract surgery on the right eye on 2026-10-27."
+  },
+  {
+    "id": "e-biscuit-vaccine",
+    "kind": "event",
+    "occurredAt": "2026-11-19",
+    "content": "Biscuit got the annual vaccinations at the vet on 2026-11-19 and was given a clean bill of health."
+  },
+  {
+    "id": "e-anniversary-dinner",
+    "kind": "event",
+    "occurredAt": "2026-11-29",
+    "content": "On 2026-11-29 the user and Meera celebrated their wedding anniversary with dinner at Malaka Spice in Koregaon Park."
+  },
+  {
+    "id": "e-rohan-job",
+    "kind": "event",
+    "occurredAt": "2026-12-01",
+    "content": "Rohan accepted a job at Zerodha on 2026-12-01 and joins in January 2027."
+  },
+  {
+    "id": "e-manali",
+    "kind": "event",
+    "occurredAt": "2025-06-10",
+    "content": "The user's family went on a week-long trip to Manali starting 2025-06-10."
+  },
+  {
+    "id": "e-goa",
+    "kind": "event",
+    "occurredAt": "2025-12-26",
+    "content": "The user's family went on a four-night beach holiday in Goa starting 2025-12-26."
+  },
+  {
+    "id": "e-japan",
+    "kind": "event",
+    "occurredAt": "2026-04-02",
+    "content": "The user and Meera started a 10-day trip to Tokyo and Kyoto on 2026-04-02."
+  },
+  {
+    "id": "e-toronto",
+    "kind": "event",
+    "occurredAt": "2026-09-10",
+    "content": "The user flew to Toronto on 2026-09-10 to visit Ananya for the engagement."
+  },
+  {
+    "id": "e-hanoi-booked",
+    "kind": "event",
+    "occurredAt": "2026-12-05",
+    "content": "On 2026-12-05 the user booked flights for a family trip to Hanoi from 2027-02-14 to 2027-02-21."
+  },
+  {
+    "id": "e-pune-half",
+    "kind": "event",
+    "occurredAt": "2025-12-14",
+    "content": "The user ran the Pune Half Marathon on 2025-12-14 in 2:05:40."
+  },
+  {
+    "id": "e-jlpt-n5",
+    "kind": "event",
+    "occurredAt": "2025-12-07",
+    "content": "The user passed the JLPT N5 Japanese exam taken on 2025-12-07."
+  },
+  {
+    "id": "e-mumbai-half",
+    "kind": "event",
+    "occurredAt": "2026-01-18",
+    "content": "The user ran the Mumbai Half Marathon on 2026-01-18 in 1:58:12, a personal best."
+  },
+  {
+    "id": "e-jlpt-n4",
+    "kind": "event",
+    "occurredAt": "2026-08-25",
+    "content": "On 2026-08-25 the user learned they had passed the JLPT N4 exam taken in July."
+  },
+  {
+    "id": "e-badminton-semis",
+    "kind": "event",
+    "occurredAt": "2026-09-27",
+    "content": "The user's doubles pair reached the semi-finals of the Ledgerly badminton tournament on 2026-09-27."
+  },
+  {
+    "id": "e-pune-10k",
+    "kind": "event",
+    "occurredAt": "2026-11-15",
+    "content": "The user ran a 10K race in Pune on 2026-11-15 in 52:30."
+  },
+  {
+    "id": "e-jlpt-n3-sat",
+    "kind": "event",
+    "occurredAt": "2026-12-06",
+    "content": "The user sat the JLPT N3 exam on 2026-12-06; results are expected in late January 2027."
+  },
+  {
+    "id": "e-books-21",
+    "kind": "event",
+    "occurredAt": "2026-12-18",
+    "content": "On 2026-12-18 the user finished reading Exhalation, their 21st book of 2026."
+  }
+]

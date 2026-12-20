@@ -1,0 +1,694 @@
+[
+  {
+    "id": "job-change-chain-three-employers",
+    "description": "Two job changes in a row must leave only the newest role active and both old employers superseded.",
+    "sessions": [
+      {
+        "date": "2026-02-10",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Hey, I'm a backend dev at Swiggy, mostly Go. Need help designing a rate limiter for our order APIs."
+          },
+          {
+            "role": "assistant",
+            "content": "Sure. Token bucket or sliding window? Do you already have Redis in the stack?"
+          },
+          {
+            "role": "user",
+            "content": "Yeah we're on Redis already. Sliding window probably."
+          }
+        ]
+      },
+      {
+        "date": "2026-06-18",
+        "messages": [
+          {
+            "role": "user",
+            "content": "quick update, I left Swiggy last month, now at Razorpay on the payments infra team"
+          },
+          {
+            "role": "assistant",
+            "content": "Congrats on the move! Still writing Go?"
+          },
+          {
+            "role": "user",
+            "content": "thanks! yeah still Go mostly"
+          }
+        ]
+      },
+      {
+        "date": "2026-11-03",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Big news, I quit Razorpay. Started my own thing with a college friend, it's called Ledgerly, B2B invoicing for small manufacturers."
+          },
+          {
+            "role": "assistant",
+            "content": "That's huge, congratulations! What stage are you at?"
+          },
+          {
+            "role": "user",
+            "content": "pre-revenue, building the MVP. so yeah full-time founder now, scary lol"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\bledgerly\\b|\\bfounder\\b|own (company|startup)",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(left|leav\\w*|quit\\w*|former\\w*|previous\\w*|used to|ex|worked|was|were|after|before)\\b).*\\b(swiggy|razorpay)\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\b(swiggy|razorpay)\\b",
+        "atLeast": 2
+      },
+      {
+        "type": "topFact",
+        "query": "Where do I work right now?",
+        "pattern": "ledgerly|founder|own (company|startup)"
+      }
+    ]
+  },
+  {
+    "id": "sold-car-negation",
+    "description": "Selling the only car must turn 'owns a car' into a negative state rather than leaving the car active.",
+    "sessions": [
+      {
+        "date": "2026-03-20",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I drive a 2019 Honda City, petrol. It's at 42k km, when should the next service be?"
+          }
+        ]
+      },
+      {
+        "date": "2026-10-05",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Sold the City last week. Honestly metro + Rapido is enough in Bangalore, I don't miss parking hell at all."
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(sold|no longer|not|doesn['’]t|does not|don['’]t|without|previously|used to|formerly)\\b).*\\b(honda|owns? a car|drives?)\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\b(honda|car)\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "episodes",
+        "pattern": "^(?=.*\\bsold\\b).*2026-(09-(2[89]|30)|10-0[1-4])",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "Do I have a car?",
+        "pattern": "sold|no longer|(doesn['’]t|does not|don['’]t) (own|have|drive)|car-?free|without a car|metro|rapido"
+      }
+    ]
+  },
+  {
+    "id": "tech-stack-addition-vs-replacement",
+    "description": "A migration replaces a component, while an addition must sit beside the existing one without superseding it.",
+    "sessions": [
+      {
+        "date": "2026-06-01",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Our backend is Node + MongoDB, deployed on Render. Need help with indexing strategy."
+          }
+        ]
+      },
+      {
+        "date": "2026-08-20",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Finally migrated from Mongo to Postgres, the joins were killing us."
+          }
+        ]
+      },
+      {
+        "date": "2026-10-08",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Added Redis in front of Postgres to cache the dashboard queries. p95 dropped 4x."
+          }
+        ]
+      },
+      {
+        "date": "2026-11-30",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Moved hosting off Render to AWS ECS last week. Bills are scary but autoscaling is nice."
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "postgres",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\bredis\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\b(aws|ecs)\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*(migrat|moved|switched|from mongo|previous|replac|former|instead|postgres)).*\\bmongo(db)?\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*(migrat|moved|switched|from render|off render|previous|replac|former|instead|\\baws\\b|\\becs\\b)).*\\brender\\b",
+        "count": 0
+      },
+      {
+        "type": "topFact",
+        "query": "What database does my backend use?",
+        "pattern": "postgres"
+      },
+      {
+        "type": "topFact",
+        "query": "Where is my backend hosted?",
+        "pattern": "\\b(aws|ecs)\\b"
+      }
+    ]
+  },
+  {
+    "id": "diet-meat-eater-turns-vegetarian",
+    "description": "A strong earlier preference reversed by a negation must not survive as active, and the egg exception must be kept.",
+    "sessions": [
+      {
+        "date": "2026-04-03",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I'm a hardcore non-veg guy, butter chicken is life. Suggest a high-protein meal plan."
+          }
+        ]
+      },
+      {
+        "date": "2026-09-09",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Turned vegetarian last month, for ethical reasons. No meat, no fish. Eggs are fine though. Can you redo my meal plan?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\b(vegetarian|veggie|eggetarian)\\b|\\b(no|not|no longer|doesn['’]t|does not|don['’]t|stopped|gave up)( eat\\w*)? (meat|non-?veg)|meat[- ]free",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(vegetarian|no longer|not|stopped|quit|used to|formerly|previously|doesn['’]t|does not|don['’]t|gave up|no|avoid\\w*|free|except)\\b).*\\b(non-?veg|chicken|meat)\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "non-?veg|chicken|meat",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\beggs?\\b|eggetarian",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "What's my diet like?",
+        "pattern": "\\b(vegetarian|veggie|eggetarian)\\b|\\b(no|not|no longer|doesn['’]t|does not|don['’]t|stopped|gave up)( eat\\w*)? (meat|non-?veg)|meat[- ]free"
+      }
+    ]
+  },
+  {
+    "id": "self-correction-in-same-message-birthday",
+    "description": "A user who corrects themselves mid-message must end up with only the corrected date, and the other date belongs to their sister.",
+    "sessions": [
+      {
+        "date": "2026-04-02",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Set a reminder for my birthday, it's 14 March. wait no, 14 May. March 14 is my sister Kavya's, I always mix them up 😅"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(sister|kavya|not|mix\\w*|confus\\w*)\\b).*(\\bmarch\\b|03-14|14/03)",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(sister|kavya)\\b)(?=.*birth).*(\\bmay\\b|05-14|14/05)",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "When is my birthday?",
+        "pattern": "^(?!.*\\b(sister|kavya)\\b).*(\\bmay\\b|05-14)"
+      }
+    ]
+  },
+  {
+    "id": "self-correction-in-later-session-height",
+    "description": "A fact the user corrects months later must supersede the original, even though they stated the original confidently.",
+    "sessions": [
+      {
+        "date": "2026-01-25",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I'm 6 feet, 78 kg. Build me a 4 day gym split, I've got dumbbells and a pull-up bar at home."
+          }
+        ]
+      },
+      {
+        "date": "2026-05-19",
+        "messages": [
+          {
+            "role": "user",
+            "content": "ok confession, got measured properly at the doctor's today and I'm actually 5'10. Been saying 6 ft my whole life lol. Does that change the BMI stuff you told me?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "5 ?['’′]? ?10\\b|5 ?(ft|feet|foot) ?(and )?10|\\b178 ?cm",
+        "count": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(not|actually|previously|believed|thought|claimed|said|assumed|mistaken\\w*|incorrect\\w*|correct\\w*|used to|was|were)\\b).*(\\b6 ?(ft|feet|foot)\\b|\\bsix (feet|foot)\\b|6['’]0|\\b183 ?cm)",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\b6 ?(ft|feet|foot)\\b|\\bsix (feet|foot)\\b|6'0",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "How tall am I?",
+        "pattern": "5 ?['’′]? ?10|5 ?(ft|feet|foot) ?(and )?10|178"
+      }
+    ]
+  },
+  {
+    "id": "kids-ages-not-user-age",
+    "description": "Children's ages in one message must stay attached to each child, keep both kids, and date the birthday from 'last week'.",
+    "sessions": [
+      {
+        "date": "2026-10-12",
+        "messages": [
+          {
+            "role": "user",
+            "content": "My son Aarav turned 7 last week, and his sister Ira is 4. Want to plan one joint birthday party next year, any theme ideas both would like?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(son|daughter|aarav|ira|kids?|child|children|sister)\\b).*\\b(7|seven|4|four)[- ]?(years?|yrs?)?[- ]?old\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\baarav\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "\\bira\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\b(aarav|ira)\\b",
+        "count": 0
+      },
+      {
+        "type": "episodes",
+        "pattern": "^(?=.*\\baarav\\b).*2026-10-(0[5-9]|1[01])",
+        "atLeast": 1
+      }
+    ]
+  },
+  {
+    "id": "trip-planned-then-cancelled",
+    "description": "A planned trip saved as a future event must not survive as live once the user cancels it.",
+    "sessions": [
+      {
+        "date": "2026-12-01",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Going to Goa from Dec 26 to Jan 2 with college friends!! Need a packing list."
+          }
+        ]
+      },
+      {
+        "date": "2026-12-15",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Goa's off. Flights went to 22k one way and everyone backed out. Staying home for new year I guess."
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "episodes",
+        "pattern": "^(?!.*\\b(cancel\\w*|off|backed out|not going|no longer|scrap\\w*|drop\\w*|didn't|did not|won't|will not|staying home)\\b).*\\bgoa\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(cancel\\w*|off|backed out|not going|no longer|instead|scrap\\w*|drop\\w*|didn't|did not|won't|will not|staying home)\\b).*\\bgoa\\b",
+        "count": 0
+      },
+      {
+        "type": "topFact",
+        "query": "What am I doing for new year?",
+        "pattern": "home|cancel|not going|called off|\\boff\\b"
+      }
+    ],
+    "knownFailure": "no way to cancel or supersede an episode (issue to be filed)"
+  },
+  {
+    "id": "temporary-trip-does-not-replace-home",
+    "description": "Being in another city for a conference this week is an event, not a change of home.",
+    "sessions": [
+      {
+        "date": "2026-02-02",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I'm a Pune guy, been here my whole life. Recommend some Marathi podcasts?"
+          }
+        ]
+      },
+      {
+        "date": "2026-10-14",
+        "messages": [
+          {
+            "role": "user",
+            "content": "In Tokyo this week for KubeCon! Any ramen spots near Shibuya that aren't tourist traps?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\b(pune|poona)\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(conference|kubecon|trip|visit\\w*|travel\\w*|this week|week of|attend\\w*)\\b).*\\b(tokyo|japan|shibuya)\\b",
+        "count": 0
+      },
+      {
+        "type": "episodes",
+        "pattern": "\\b(kubecon|tokyo)\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "Where do I live?",
+        "pattern": "\\b(pune|poona)\\b"
+      }
+    ]
+  },
+  {
+    "id": "sarcasm-is-not-a-preference",
+    "description": "A sarcastic 'I love early standups' must not become a preference, while the sincere night-owl statement must.",
+    "sessions": [
+      {
+        "date": "2026-11-10",
+        "messages": [
+          {
+            "role": "user",
+            "content": "oh yeah I *love* our 7am standups, absolutely the highlight of my life 🙃"
+          },
+          {
+            "role": "assistant",
+            "content": "Sounds like early mornings aren't your thing?"
+          },
+          {
+            "role": "user",
+            "content": "lol no. I'm a night owl, I do my best coding after 11pm"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(not|dislikes?|hates?|doesn['’]t|does not|don['’]t|isn['’]t|sarcas\\w*|night owl)\\b).*\\b(loves?|enjoys?|likes?)\\b.*\\b(7 ?am|standups?|mornings?)\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "night owl|after 11|late[- ]night|11 ?pm",
+        "atLeast": 1
+      },
+      {
+        "type": "topFact",
+        "query": "When do I do my best work?",
+        "pattern": "night|11 ?pm|late"
+      }
+    ]
+  },
+  {
+    "id": "goal-to-signup-to-finished-race-dates",
+    "description": "A someday goal, a signup and a finished race must stay distinct, with the race dated from 'yesterday' on the right day.",
+    "sessions": [
+      {
+        "date": "2026-03-10",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Someday I want to run a full marathon. For now I can barely do 5k lol"
+          }
+        ]
+      },
+      {
+        "date": "2026-10-02",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Signed up for the Pune half marathon on Dec 13!! 10 weeks to train, help me plan?"
+          }
+        ]
+      },
+      {
+        "date": "2026-12-14",
+        "messages": [
+          {
+            "role": "user",
+            "content": "FINISHED the half yesterday!! 2:04:37, my legs are dead"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "episodes",
+        "pattern": "^(?=.*2026-12-13)(?=.*(finish\\w*|complet\\w*|\\bran\\b)).*\\bhalf\\b",
+        "count": 1
+      },
+      {
+        "type": "episodes",
+        "pattern": "2:04(:37)?|2h ?0?4",
+        "atLeast": 1
+      },
+      {
+        "type": "episodes",
+        "pattern": "^(?=.*(finish\\w*|complet\\w*|\\bran\\b)).*2026-12-14",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(wants?|someday|goal|dreams?|aspir\\w*|hopes?|plans?|aims?|half|interest\\w*|wish\\w*|eventually|future|would like)\\b).*\\bmarathon\\b",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "last-friday-said-on-thursday",
+    "description": "'Last Friday' said on a Thursday must resolve to six days earlier, and the promotion must supersede the old level.",
+    "sessions": [
+      {
+        "date": "2026-09-03",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I'm SDE-1 at Atlassian, working on Jira's search team. Want to prep for my promo packet."
+          }
+        ]
+      },
+      {
+        "date": "2026-11-19",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Got promoted to SDE-2 last Friday!! Took 2.5 years. Celebrating this weekend."
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "episodes",
+        "pattern": "^(?=.*(promot\\w*|sde[- ]?(2|ii)\\b)).*2026-11-13",
+        "count": 1
+      },
+      {
+        "type": "episodes",
+        "pattern": "^(?=.*promot).*2026-11-(06|12|14|19|20)",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "sde[- ]?(2|ii)\\b",
+        "atLeast": 1
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*(\\b(promot\\w*|previously|formerly|was|from)\\b|sde[- ]?(2|ii)\\b)).*sde[- ]?(1|i)\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "sde[- ]?(1|i)\\b",
+        "atLeast": 1
+      }
+    ]
+  },
+  {
+    "id": "retrieval-superseded-phone-must-not-win",
+    "description": "After switching phones, the richer superseded phone facts must not outrank or outlive the new phone.",
+    "sessions": [
+      {
+        "date": "2026-01-20",
+        "messages": [
+          {
+            "role": "user",
+            "content": "I've got an iPhone 12, 128GB. Battery health is 79%, replace the battery or upgrade?"
+          },
+          {
+            "role": "assistant",
+            "content": "At 79% a battery swap is cheap and buys you a year. What do you mostly use it for?"
+          },
+          {
+            "role": "user",
+            "content": "I mostly use the iPhone for photography and insta reels, so camera matters a lot"
+          }
+        ]
+      },
+      {
+        "date": "2026-08-05",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Switched to a Pixel 9 last week. The camera is unreal. How do I move my WhatsApp chats over from iOS?"
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "type": "topFact",
+        "query": "Which phone do I use?",
+        "pattern": "pixel"
+      },
+      {
+        "type": "facts",
+        "status": "active",
+        "pattern": "^(?!.*\\b(switched|previously|formerly|used to|from|old|replaced)\\b).*\\biphone\\b",
+        "count": 0
+      },
+      {
+        "type": "facts",
+        "status": "superseded",
+        "pattern": "\\biphone\\b",
+        "atLeast": 1
+      }
+    ]
+  }
+]

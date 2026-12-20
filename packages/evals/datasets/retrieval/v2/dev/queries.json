@@ -1,0 +1,722 @@
+[
+  {
+    "id": "q-tahini",
+    "query": "Is hummus with tahini safe for me?",
+    "expected": [
+      "f-sesame"
+    ],
+    "tags": [
+      "indirect"
+    ]
+  },
+  {
+    "id": "q-dog-jerky",
+    "query": "Can I give the dog a bit of chicken jerky as a treat?",
+    "expected": [
+      "f-dog-allergy"
+    ],
+    "tags": [
+      "indirect",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-9am-slot",
+    "query": "Can I accept a sprint planning invite at 9 am?",
+    "expected": [
+      "f-no-early-meetings"
+    ],
+    "tags": [
+      "indirect"
+    ]
+  },
+  {
+    "id": "q-beer-outing",
+    "query": "Would a craft beer tasting be a good team outing for me to join?",
+    "expected": [
+      "f-alcohol"
+    ],
+    "tags": [
+      "indirect"
+    ]
+  },
+  {
+    "id": "q-boss",
+    "query": "Who's my boss these days?",
+    "expected": [
+      "e-new-manager"
+    ],
+    "tags": [
+      "paraphrase",
+      "recency"
+    ]
+  },
+  {
+    "id": "q-pet-breed",
+    "query": "What breed is our pet?",
+    "expected": [
+      "f-dog"
+    ],
+    "tags": [
+      "paraphrase"
+    ]
+  },
+  {
+    "id": "q-kid-study",
+    "query": "Where does my kid study?",
+    "expected": [
+      "f-kavya-school"
+    ],
+    "tags": [
+      "paraphrase"
+    ]
+  },
+  {
+    "id": "q-code-tool",
+    "query": "Which tool do I write code in?",
+    "expected": [
+      "f-editor"
+    ],
+    "tags": [
+      "paraphrase"
+    ]
+  },
+  {
+    "id": "q-spouse-job",
+    "query": "What does my spouse do for a living?",
+    "expected": [
+      "f-wife"
+    ],
+    "tags": [
+      "paraphrase"
+    ]
+  },
+  {
+    "id": "q-budget-app-ui",
+    "query": "Which framework is the budgeting app's mobile UI written in?",
+    "expected": [
+      "f-kestrel-what",
+      "f-kestrel-stack"
+    ],
+    "tags": [
+      "multi-hop",
+      "paraphrase"
+    ]
+  },
+  {
+    "id": "q-wife-bday-where",
+    "query": "Where was I on my wife's birthday this year?",
+    "expected": [
+      "f-meera-birthday",
+      "e-japan"
+    ],
+    "tags": [
+      "multi-hop",
+      "temporal",
+      "relative-date"
+    ]
+  },
+  {
+    "id": "q-passport-vietnam",
+    "query": "Is my passport valid long enough for the Vietnam trip?",
+    "expected": [
+      "f-passport",
+      "e-hanoi-booked"
+    ],
+    "tags": [
+      "multi-hop",
+      "temporal"
+    ]
+  },
+  {
+    "id": "q-zerodha-friend",
+    "query": "Which friend of mine just took a job at Zerodha, and what are they allergic to?",
+    "expected": [
+      "e-rohan-job",
+      "f-rohan-shellfish"
+    ],
+    "tags": [
+      "multi-hop",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-panna-cotta",
+    "query": "Can I order panna cotta for dessert?",
+    "expected": [
+      "f-gelatin",
+      "f-lactose"
+    ],
+    "tags": [
+      "multi-hop",
+      "indirect"
+    ]
+  },
+  {
+    "id": "q-blood-group",
+    "query": "What's my blood group?",
+    "expected": [],
+    "tags": [
+      "no-answer"
+    ]
+  },
+  {
+    "id": "q-gym",
+    "query": "Which gym am I a member of?",
+    "expected": [],
+    "tags": [
+      "no-answer",
+      "near-miss"
+    ]
+  },
+  {
+    "id": "q-brother",
+    "query": "What's my brother's name?",
+    "expected": [],
+    "tags": [
+      "no-answer",
+      "near-miss",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-delhi-half",
+    "query": "What was my time in the Delhi half marathon?",
+    "expected": [],
+    "tags": [
+      "no-answer",
+      "near-miss"
+    ]
+  },
+  {
+    "id": "q-my-dentist",
+    "query": "Who is my dentist?",
+    "expected": [],
+    "tags": [
+      "no-answer",
+      "near-miss",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-skiing",
+    "query": "When did I last go skiing?",
+    "expected": [],
+    "tags": [
+      "no-answer",
+      "near-miss"
+    ]
+  },
+  {
+    "id": "q-loan-last-month",
+    "query": "What did I do about the home loan last month?",
+    "expected": [
+      "e-loan-prepay"
+    ],
+    "tags": [
+      "temporal",
+      "relative-date"
+    ]
+  },
+  {
+    "id": "q-latest-dental",
+    "query": "What was my most recent dental visit?",
+    "expected": [
+      "e-dental-cleaning"
+    ],
+    "tags": [
+      "recency",
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-half-order",
+    "query": "Which half marathon did I run first, Pune or Mumbai?",
+    "expected": [
+      "e-pune-half",
+      "e-mumbai-half"
+    ],
+    "tags": [
+      "temporal",
+      "multi-hop"
+    ]
+  },
+  {
+    "id": "q-atlas-october",
+    "query": "What happened with Atlas in October?",
+    "expected": [
+      "e-atlas-pilot"
+    ],
+    "tags": [
+      "temporal",
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-bought-after-movein",
+    "query": "What did I buy after we moved into the new flat?",
+    "expected": [
+      "e-ev-charger",
+      "e-laptop",
+      "e-iphone",
+      "e-hanoi-booked"
+    ],
+    "tags": [
+      "temporal",
+      "aggregation"
+    ]
+  },
+  {
+    "id": "q-phone-now",
+    "query": "What phone am I using now?",
+    "expected": [
+      "e-iphone"
+    ],
+    "tags": [
+      "recency",
+      "superseded"
+    ]
+  },
+  {
+    "id": "q-biscuit-latest-vet",
+    "query": "How did Biscuit's latest vet visit go?",
+    "expected": [
+      "e-biscuit-vaccine"
+    ],
+    "tags": [
+      "recency",
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-two-weekends-ago",
+    "query": "What did I get done two weekends ago?",
+    "expected": [
+      "e-hanoi-booked",
+      "e-vitd-dec",
+      "e-jlpt-n3-sat"
+    ],
+    "tags": [
+      "temporal",
+      "relative-date",
+      "aggregation"
+    ]
+  },
+  {
+    "id": "q-sip-change",
+    "query": "How much do I invest each month and has that changed this year?",
+    "expected": [
+      "f-sip",
+      "e-sip-increase"
+    ],
+    "tags": [
+      "temporal",
+      "numeric",
+      "superseded"
+    ]
+  },
+  {
+    "id": "q-toronto-seat",
+    "query": "Which seat should I book on the flight to Toronto?",
+    "expected": [
+      "f-aisle-long"
+    ],
+    "tags": [
+      "distractor",
+      "indirect"
+    ]
+  },
+  {
+    "id": "q-atlas-db",
+    "query": "Which database does Atlas use?",
+    "expected": [
+      "f-atlas-stack"
+    ],
+    "tags": [
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-beacon-replaces",
+    "query": "What tool is Beacon replacing?",
+    "expected": [
+      "f-beacon-what"
+    ],
+    "tags": [
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-holiday-type",
+    "query": "What kind of holiday do I like?",
+    "expected": [
+      "f-beach"
+    ],
+    "tags": [
+      "distractor",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-sister-allergy",
+    "query": "What is my sister allergic to?",
+    "expected": [
+      "f-sister-peanut"
+    ],
+    "tags": [
+      "entity-disambiguation",
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-priya-teacher",
+    "query": "Which Priya teaches my daughter?",
+    "expected": [
+      "f-kavya-teacher"
+    ],
+    "tags": [
+      "entity-disambiguation",
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-meera-holiday",
+    "query": "What kind of trips does Meera enjoy?",
+    "expected": [
+      "f-meera-mountains"
+    ],
+    "tags": [
+      "entity-disambiguation",
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-avoid-ordering",
+    "query": "What should I avoid ordering when I eat out?",
+    "expected": [
+      "f-sesame",
+      "f-lactose",
+      "f-eggetarian",
+      "f-cilantro",
+      "f-gelatin",
+      "f-alcohol"
+    ],
+    "tags": [
+      "negation",
+      "aggregation",
+      "cross-category"
+    ]
+  },
+  {
+    "id": "q-movie-no",
+    "query": "What kind of movie should I not pick for movie night?",
+    "expected": [
+      "f-no-horror"
+    ],
+    "tags": [
+      "negation"
+    ]
+  },
+  {
+    "id": "q-language-no",
+    "query": "Which programming language would I rather not use?",
+    "expected": [
+      "f-lang-go"
+    ],
+    "tags": [
+      "negation",
+      "paraphrase"
+    ]
+  },
+  {
+    "id": "q-all-projects",
+    "query": "List every project I'm involved in, work and personal.",
+    "expected": [
+      "f-atlas-what",
+      "f-beacon-what",
+      "f-kestrel-what",
+      "f-saffron-what",
+      "f-lumen-what"
+    ],
+    "tags": [
+      "aggregation"
+    ]
+  },
+  {
+    "id": "q-health-issues",
+    "query": "What health issues do I deal with?",
+    "expected": [
+      "f-sesame",
+      "f-lactose",
+      "f-vitd",
+      "f-knee",
+      "f-glasses",
+      "e-dermatologist"
+    ],
+    "tags": [
+      "aggregation",
+      "cross-category"
+    ]
+  },
+  {
+    "id": "q-how-invest",
+    "query": "How do I invest my money?",
+    "expected": [
+      "f-sip",
+      "f-emergency-fund"
+    ],
+    "tags": [
+      "aggregation"
+    ]
+  },
+  {
+    "id": "q-monthly-outflows",
+    "query": "What fixed amounts go out of my account every month?",
+    "expected": [
+      "f-loan",
+      "f-sip"
+    ],
+    "tags": [
+      "aggregation",
+      "numeric",
+      "paraphrase"
+    ]
+  },
+  {
+    "id": "q-allergies",
+    "query": "allergies?",
+    "expected": [
+      "f-sesame",
+      "e-sesame-reaction"
+    ],
+    "tags": [
+      "vague",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-car",
+    "query": "car?",
+    "expected": [
+      "f-car",
+      "e-car",
+      "e-car-service",
+      "e-ev-charger"
+    ],
+    "tags": [
+      "vague",
+      "aggregation"
+    ]
+  },
+  {
+    "id": "q-taxes",
+    "query": "taxes",
+    "expected": [
+      "f-tax-regime",
+      "e-itr",
+      "e-tax-refund"
+    ],
+    "tags": [
+      "vague",
+      "aggregation"
+    ]
+  },
+  {
+    "id": "q-long-oncall",
+    "query": "ok so long day, sprint planning ran over again and Neha was asking about the holiday on-call roster, and honestly I couldn't remember when my own turn comes up for the reconciliation service, can you remind me?",
+    "expected": [
+      "f-atlas-oncall"
+    ],
+    "tags": [
+      "long-query",
+      "paraphrase",
+      "distractor"
+    ]
+  },
+  {
+    "id": "q-long-hanoi-dates",
+    "query": "we're heading somewhere over Kavya's birthday break, I booked it a couple of weeks back but I've totally forgotten the exact dates, when do we fly out and when do we come back?",
+    "expected": [
+      "e-hanoi-booked"
+    ],
+    "tags": [
+      "long-query",
+      "temporal"
+    ]
+  },
+  {
+    "id": "q-long-match-rate",
+    "query": "the team keeps asking me what our auto-match rate looks like these days for the reconciliation stuff and where we're trying to get it to, I know I had the number somewhere, what was it?",
+    "expected": [
+      "f-atlas-metric"
+    ],
+    "tags": [
+      "long-query",
+      "numeric",
+      "paraphrase"
+    ]
+  },
+  {
+    "id": "q-hi-wife-allergy",
+    "query": "Meri wife ko kis cheez se allergy hai?",
+    "expected": [
+      "f-meera-cats"
+    ],
+    "tags": [
+      "hinglish",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-hi-meeting-time",
+    "query": "Mujhe meetings kitne baje ke baad chahiye?",
+    "expected": [
+      "f-no-early-meetings"
+    ],
+    "tags": [
+      "hinglish"
+    ]
+  },
+  {
+    "id": "q-hi-school-bus",
+    "query": "Kavya ki school bus kitne baje aati hai?",
+    "expected": [
+      "f-kavya-bus"
+    ],
+    "tags": [
+      "hinglish",
+      "numeric"
+    ]
+  },
+  {
+    "id": "q-typo-atlas-team",
+    "query": "hw many engneers r on the atlas team",
+    "expected": [
+      "f-atlas-team"
+    ],
+    "tags": [
+      "typo",
+      "numeric"
+    ]
+  },
+  {
+    "id": "q-typo-leave",
+    "query": "how mny days of leev do i hav left",
+    "expected": [
+      "f-leave"
+    ],
+    "tags": [
+      "typo",
+      "numeric"
+    ]
+  },
+  {
+    "id": "q-typo-sesame",
+    "query": "is sesmae ok for me to eat",
+    "expected": [
+      "f-sesame"
+    ],
+    "tags": [
+      "typo"
+    ]
+  },
+  {
+    "id": "q-vitd-dose",
+    "query": "How many IU is my weekly vitamin D dose?",
+    "expected": [
+      "f-vitd"
+    ],
+    "tags": [
+      "numeric"
+    ]
+  },
+  {
+    "id": "q-flat-size",
+    "query": "How big is my flat in square feet?",
+    "expected": [
+      "f-flat"
+    ],
+    "tags": [
+      "numeric"
+    ]
+  },
+  {
+    "id": "q-tax-refund",
+    "query": "How much did I get back as an income tax refund?",
+    "expected": [
+      "e-tax-refund"
+    ],
+    "tags": [
+      "numeric"
+    ]
+  },
+  {
+    "id": "q-glasses-power",
+    "query": "What's the power of my glasses?",
+    "expected": [
+      "f-glasses"
+    ],
+    "tags": [
+      "numeric"
+    ]
+  },
+  {
+    "id": "q-reading-gap",
+    "query": "How many more books do I need to hit my reading goal this year?",
+    "expected": [
+      "f-reading-goal",
+      "e-books-21"
+    ],
+    "tags": [
+      "numeric",
+      "multi-hop"
+    ]
+  },
+  {
+    "id": "q-lunch-ananya",
+    "query": "I'm planning a lunch with Ananya, what should neither of us be served?",
+    "expected": [
+      "f-sesame",
+      "f-lactose",
+      "f-eggetarian",
+      "f-sister-peanut",
+      "f-cilantro",
+      "f-gelatin",
+      "f-alcohol"
+    ],
+    "tags": [
+      "cross-category",
+      "multi-hop",
+      "entity-disambiguation"
+    ]
+  },
+  {
+    "id": "q-kavya-party",
+    "query": "Help me plan Kavya's next birthday party.",
+    "expected": [
+      "f-kavya-birthday",
+      "e-kavya-turned-six",
+      "f-kavya-dinos",
+      "f-kavya-spice",
+      "e-hanoi-booked"
+    ],
+    "tags": [
+      "cross-category",
+      "aggregation"
+    ]
+  },
+  {
+    "id": "q-working-style",
+    "query": "What working style should I tell my new team I prefer?",
+    "expected": [
+      "f-async",
+      "f-no-early-meetings",
+      "f-notif",
+      "f-office-days"
+    ],
+    "tags": [
+      "cross-category",
+      "aggregation"
+    ]
+  }
+]
