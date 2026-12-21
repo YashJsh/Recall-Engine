@@ -26,9 +26,11 @@ export type SkippedSemanticFactReason =
 export interface SkippedSemanticFact {
   candidate: SemanticFactCandidate;
   reason: SkippedSemanticFactReason;
+  /** For duplicate_episode: the user's already saved episode for the same event. */
+  existingEpisodeId?: string;
 }
 
-/** Saves event episodes (and indexes them); returns null for a duplicate. */
+/** Saves event episodes (and indexes them), or returns the user's already saved episode for the same event. */
 export type EventEpisodeWriter = Pick<EpisodicMemory, "saveEvent">;
 
 export interface AutomaticSemanticMemoryResult {
@@ -136,14 +138,14 @@ export class AutomaticSemanticMemoryService {
         if (!(candidate.durability >= this.eventDurabilityThreshold)) {
           skipped.push({ candidate, reason: "low_durability" });
         } else {
-          const episode = await this.episodes.saveEvent(scope, {
+          const result = await this.episodes.saveEvent(scope, {
             content: candidate.content,
             occurredAt: candidate.occurredAt,
             sourceConversationId,
             sourceMessageId: candidate.sourceMessageId,
           });
-          if (episode) savedEpisodes.push(episode);
-          else skipped.push({ candidate, reason: "duplicate_episode" });
+          if (result.status === "saved") savedEpisodes.push(result.episode);
+          else skipped.push({ candidate, reason: "duplicate_episode", existingEpisodeId: result.existingEpisode.id });
         }
         continue;
       }

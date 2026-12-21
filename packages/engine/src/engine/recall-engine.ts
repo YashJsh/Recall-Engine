@@ -30,6 +30,7 @@ import { ConversationSummaryService, type SummaryGenerationInput, type SummaryGe
 import { LlmSummaryGenerator } from "../transcript/llm-summary-generator.js";
 import { RedisWorkingMemory } from "../working-memory/working-memory.js";
 import { EpisodicMemory, type EpisodeRecord } from "../episodic-memory/episodic-memory.js";
+import { LlmEpisodeComparator } from "../episodic-memory/episode-comparator.js";
 import { FastEmbedTextEmbedder, QdrantVectorIndex } from "../memory-index/vector-index.js";
 import { Identities } from "../identity/identities.js";
 import type {
@@ -39,6 +40,7 @@ import type {
   RecallConversation,
   RecallEpisode,
   RecallRetrievedEpisode,
+  RecallSaveEventResult,
   RecallConversationOverview,
   RecallAppendMessagesResult,
   RecallPendingExtractionResult,
@@ -97,7 +99,7 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
         ?? DEFAULT_EPISODE_COLLECTION,
       payloadFields: ["tenantId", "userId", "type"],
       embedder,
-    }));
+    }), options.episodeComparator ?? new LlmEpisodeComparator());
 
     const automaticMemory = new LazyAutomaticSemanticMemoryService(
       semanticMemory,
@@ -297,10 +299,12 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
       async list(scope, options): Promise<RecallEpisode[]> {
         return (await dependencies.episodicMemory.list(scope, options)).map(toPublicEpisode);
       },
-      async saveEvent(input): Promise<RecallEpisode | null> {
+      async saveEvent(input): Promise<RecallSaveEventResult> {
         const { scope, ...episodeInput } = input;
-        const episode = await dependencies.episodicMemory.saveEvent(scope, episodeInput);
-        return episode ? toPublicEpisode(episode) : null;
+        const result = await dependencies.episodicMemory.saveEvent(scope, episodeInput);
+        return result.status === "saved"
+          ? { status: "saved", episode: toPublicEpisode(result.episode) }
+          : { status: "duplicate", existingEpisode: toPublicEpisode(result.existingEpisode) };
       },
     },
     close() {

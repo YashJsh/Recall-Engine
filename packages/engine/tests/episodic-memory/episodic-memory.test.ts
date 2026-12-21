@@ -16,6 +16,7 @@ import type { SemanticFactCandidate } from "../../src/extraction/extractor.js";
 import { AutomaticSemanticMemoryService } from "../../src/extraction/extraction-service.js";
 import { SemanticMemory } from "../../src/semantic-memory/semantic-memory.js";
 import { ConversationSummaryService } from "../../src/transcript/summary-service.js";
+import type { EpisodeComparator, EpisodeComparison } from "../../src/episodic-memory/episode-comparator.js";
 import { InMemoryVectorIndex, type VectorIndex, type VectorPayload, type VectorPoint } from "../../src/memory-index/vector-index.js";
 import { HashingEmbedder } from "../support/hashing-embedder.js";
 
@@ -57,10 +58,31 @@ async function conversationWith(scope: ConversationScope, contents: string[]) {
   return { conversation, messages };
 }
 
-function services() {
-  const episodes = new EpisodicMemory(prisma, new InMemoryVectorIndex(embedder));
+function services(comparator?: EpisodeComparator) {
+  const episodes = new EpisodicMemory(prisma, new InMemoryVectorIndex(embedder), comparator);
   const facts = new SemanticMemory(prisma, new InMemoryVectorIndex(embedder));
   return { episodes, facts };
+}
+
+/** Stands in for the model: answers with `decide` and records what it was asked. */
+function fakeComparator(decide: (existingIds: string[]) => EpisodeComparison) {
+  const calls: Array<{ candidate: string; existing: string[] }> = [];
+  const comparator: EpisodeComparator = {
+    async compare(candidate, existingEpisodes) {
+      calls.push({ candidate: candidate.content, existing: existingEpisodes.map(({ content }) => content) });
+      return decide(existingEpisodes.map(({ id }) => id));
+    },
+  };
+  return { comparator, calls };
+}
+
+const same = (ids: string[]): EpisodeComparison => ({ action: "same", existingEpisodeId: ids[0]! });
+const different = (): EpisodeComparison => ({ action: "different", existingEpisodeId: null });
+const uncertain = (): EpisodeComparison => ({ action: "uncertain", existingEpisodeId: null });
+
+function savedEpisode(result: Awaited<ReturnType<EpisodicMemory["saveEvent"]>>) {
+  assert.equal(result.status, "saved");
+  return result.episode;
 }
 
 function eventFrom(conversationId: string, sourceMessageId: string, content: string, occurredAt: Date | null = null) {
@@ -108,15 +130,17 @@ describe("Event episodes from automatic extraction", () => {
       assert.deepEqual(first.skipped.map(({ reason }) => reason), ["low_durability"]);
       assert.deepEqual(second.savedEpisodes, []);
       assert.deepEqual(second.skipped.map(({ reason }) => reason), ["duplicate_episode", "low_durability"]);
+      assert.equal(second.skipped[0]?.existingEpisodeId, first.savedEpisodes[0]?.id);
       assert.equal((await episodes.retrieve(userScope(owner.scope), "marathon")).length, 1);
     } finally {
       await prisma.tenant.delete({ where: { id: owner.tenantId } });
     }
   });
 
-  it("saves the same event again when the user mentions it in a later turn of the same conversation", async () => {
+  it("skips an event the user mentions again in a later turn, citing the saved episode", async () => {
     const owner = await createOwner();
-    const { episodes, facts } = services();
+    const { comparator, calls } = fakeComparator(same);
+    const { episodes, facts } = services(comparator);
     const { conversation, messages } = await conversationWith(owner.scope, [
       "I won a marathon yesterday.", "Congratulations!", "Did I tell you I won a marathon?",
     ]);
@@ -140,9 +164,13 @@ describe("Event episodes from automatic extraction", () => {
       ]);
 
       assert.equal(first.savedEpisodes.length, 1);
-      assert.equal(second.savedEpisodes.length, 1);
-      assert.equal(second.savedEpisodes[0]?.sourceMessageId, messages[2]!.id);
-      assert.deepEqual(second.skipped, []);
+      assert.deepEqual(second.savedEpisodes, []);
+      assert.deepEqual(
+        second.skipped.map(({ reason, existingEpisodeId }) => ({ reason, existingEpisodeId })),
+        [{ reason: "duplicate_episode", existingEpisodeId: first.savedEpisodes[0]?.id }],
+      );
+      assert.deepEqual(calls, [{ candidate: "The user won a marathon.", existing: ["The user won a marathon."] }]);
+      assert.equal((await episodes.list(userScope(owner.scope))).length, 1);
     } finally {
       await prisma.tenant.delete({ where: { id: owner.tenantId } });
     }
@@ -229,15 +257,15 @@ describe("EpisodicMemory", () => {
     const { conversation, messages } = await conversationWith(owner.scope, ["I ran a marathon on Sunday."]);
     try {
       const occurredAt = new Date("2026-11-22T00:00:00Z");
-      const saved = await episodes.saveEvent(
+      const saved = savedEpisode(await episodes.saveEvent(
         userScope(owner.scope),
         eventFrom(conversation.id, messages[0]!.id, "  The user ran a marathon on 2026-11-22. ", occurredAt),
-      );
+      ));
 
       const [hit, ...rest] = await episodes.retrieve(userScope(owner.scope), "marathon");
 
       assert.equal(rest.length, 0);
-      assert.equal(hit?.episodeId, saved?.id);
+      assert.equal(hit?.episodeId, saved.id);
       assert.equal(hit?.content, "The user ran a marathon on 2026-11-22.");
       assert.equal(hit?.occurredAt?.toISOString(), occurredAt.toISOString());
       assert.equal(hit?.sourceMessageId, messages[0]!.id);
@@ -246,24 +274,26 @@ describe("EpisodicMemory", () => {
     }
   });
 
-  it("returns null for the same event from the same source message, ignoring case and spacing", async () => {
+  it("returns the saved episode for the same event from the same source message, ignoring case and spacing, without asking the comparator", async () => {
     const owner = await createOwner();
-    const { episodes } = services();
+    const { comparator, calls } = fakeComparator(different);
+    const { episodes } = services(comparator);
     const { conversation, messages } = await conversationWith(owner.scope, ["I ran a marathon."]);
     try {
       const input = eventFrom(conversation.id, messages[0]!.id, "The user ran a marathon.");
-      assert.ok(await episodes.saveEvent(userScope(owner.scope), input));
-      assert.equal(
+      const saved = savedEpisode(await episodes.saveEvent(userScope(owner.scope), input));
+      assert.deepEqual(
         await episodes.saveEvent(userScope(owner.scope), { ...input, content: "the user  RAN a marathon." }),
-        null,
+        { status: "duplicate", existingEpisode: saved },
       );
+      assert.deepEqual(calls, []);
       assert.equal((await episodes.list(userScope(owner.scope))).length, 1);
     } finally {
       await prisma.tenant.delete({ where: { id: owner.tenantId } });
     }
   });
 
-  it("saves the same event once per source message when it is mentioned in two messages of one conversation", async () => {
+  it("without a comparator, saves the same event once per source message", async () => {
     const owner = await createOwner();
     const { episodes } = services();
     const { conversation, messages } = await conversationWith(owner.scope, ["I ran a marathon.", "Nice!", "As I said, I ran a marathon."]);
@@ -277,12 +307,73 @@ describe("EpisodicMemory", () => {
         eventFrom(conversation.id, messages[2]!.id, "The user ran a marathon."),
       );
 
-      assert.ok(first);
-      assert.ok(second);
+      assert.equal(first.status, "saved");
+      assert.equal(second.status, "saved");
       assert.deepEqual(
         (await episodes.list(userScope(owner.scope))).map(({ sourceMessageId }) => sourceMessageId).sort(),
         [messages[0]!.id, messages[2]!.id].sort(),
       );
+    } finally {
+      await prisma.tenant.delete({ where: { id: owner.tenantId } });
+    }
+  });
+
+  it("returns the saved episode when the comparator confirms a similar episode from another message is the same event", async () => {
+    const owner = await createOwner();
+    const { comparator, calls } = fakeComparator(same);
+    const { episodes } = services(comparator);
+    const { conversation, messages } = await conversationWith(owner.scope, ["I passed my driving test today!", "Congrats!", "Since passing my driving test yesterday I drive everywhere."]);
+    try {
+      const saved = savedEpisode(await episodes.saveEvent(userScope(owner.scope), eventFrom(
+        conversation.id, messages[0]!.id, "The user passed their driving test on 2026-10-11.", new Date("2026-10-11"),
+      )));
+      const repeated = await episodes.saveEvent(userScope(owner.scope), eventFrom(
+        conversation.id, messages[2]!.id, "The user passed their driving test on 2026-10-12.", new Date("2026-10-12"),
+      ));
+
+      assert.deepEqual(repeated, { status: "duplicate", existingEpisode: saved });
+      assert.deepEqual(calls, [{
+        candidate: "The user passed their driving test on 2026-10-12.",
+        existing: ["The user passed their driving test on 2026-10-11."],
+      }]);
+      assert.equal((await episodes.list(userScope(owner.scope))).length, 1);
+    } finally {
+      await prisma.tenant.delete({ where: { id: owner.tenantId } });
+    }
+  });
+
+  it("saves the event when the comparator says it is different or is uncertain", async () => {
+    const owner = await createOwner();
+    const answers: Array<(ids: string[]) => EpisodeComparison> = [different, uncertain];
+    const { comparator, calls } = fakeComparator((ids) => answers[calls.length - 1]!(ids));
+    const { episodes } = services(comparator);
+    const { conversation, messages } = await conversationWith(owner.scope, ["I ran a marathon.", "Nice!", "I ran a marathon.", "Again?", "I ran a marathon."]);
+    try {
+      for (const index of [0, 2, 4]) {
+        assert.equal((await episodes.saveEvent(
+          userScope(owner.scope), eventFrom(conversation.id, messages[index]!.id, "The user ran a marathon."),
+        )).status, "saved");
+      }
+      assert.equal(calls.length, 2);
+      assert.equal((await episodes.list(userScope(owner.scope))).length, 3);
+    } finally {
+      await prisma.tenant.delete({ where: { id: owner.tenantId } });
+    }
+  });
+
+  it("does not ask the comparator about episodes dated more than 3 days apart, or one dated and one undated", async () => {
+    const owner = await createOwner();
+    const { comparator, calls } = fakeComparator(same);
+    const { episodes } = services(comparator);
+    const { conversation, messages } = await conversationWith(owner.scope, ["I ran a marathon.", "Nice!", "I ran a marathon.", "Again?", "I ran a marathon."]);
+    try {
+      const save = (index: number, occurredAt: Date | null) => episodes.saveEvent(
+        userScope(owner.scope), eventFrom(conversation.id, messages[index]!.id, "The user ran a marathon.", occurredAt),
+      );
+      assert.equal((await save(0, new Date("2026-10-01"))).status, "saved");
+      assert.equal((await save(2, new Date("2026-10-05"))).status, "saved");
+      assert.equal((await save(4, null)).status, "saved");
+      assert.deepEqual(calls, []);
     } finally {
       await prisma.tenant.delete({ where: { id: owner.tenantId } });
     }

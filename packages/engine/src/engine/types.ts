@@ -55,6 +55,23 @@ export interface RecallEventEpisodeInput {
   sourceMessageId: string;
 }
 
+/** A new episode, or the user's already saved episode for the same event (nothing new was saved). */
+export type RecallSaveEventResult =
+  | { status: "saved"; episode: RecallEpisode }
+  | { status: "duplicate"; existingEpisode: RecallEpisode };
+
+/** Decides whether a new event is the same real-world event as one of the user's similar saved episodes. */
+export interface RecallEpisodeComparator {
+  compare(
+    candidate: { content: string; occurredAt: Date | null },
+    existingEpisodes: Array<{ id: string; content: string; occurredAt: Date | null }>,
+  ): Promise<
+    | { action: "same"; existingEpisodeId: string }
+    | { action: "different"; existingEpisodeId: null }
+    | { action: "uncertain"; existingEpisodeId: null }
+  >;
+}
+
 export interface RecallRetrievedEpisode {
   episodeId: string;
   content: string;
@@ -231,6 +248,8 @@ export type RecallSkippedSemanticFactReason =
 export interface RecallSkippedSemanticFact {
   candidate: RecallSemanticFactCandidate;
   reason: RecallSkippedSemanticFactReason;
+  /** For duplicate_episode: the user's already saved episode for the same event. */
+  existingEpisodeId?: string;
 }
 
 export interface RecallAutomaticSemanticMemoryResult {
@@ -305,6 +324,11 @@ export interface RecallEngineOptions {
   semanticFactExtractor?: RecallSemanticFactExtractor;
   /** Bring your own model for comparing a new fact with similar saved ones. Defaults to the engine's LLM (RECALL_LLM_*). */
   semanticFactComparator?: RecallSemanticFactComparator;
+  /**
+   * Bring your own model for deciding whether a new event repeats one of the user's similar saved
+   * episodes. Defaults to the engine's LLM (RECALL_LLM_*).
+   */
+  episodeComparator?: RecallEpisodeComparator;
 }
 
 export interface RecallExtractionMessage {
@@ -465,12 +489,13 @@ export interface RecallEngine {
     /** The user's episodes, most recent first. */
     list(scope: RecallSemanticMemoryScope, options?: { limit?: number }): Promise<RecallEpisode[]>;
     /**
-     * Saves an event episode cited to a user message. Returns null when the same event from the
-     * same message was already saved.
+     * Saves an event episode cited to a user message, unless the user already has an episode for
+     * the same event (from any message): then nothing is saved and the existing episode is returned.
+     * Similar episodes dated within 3 days (or both undated) are checked by the episode comparator.
      */
     saveEvent(
       input: RecallEventEpisodeInput & { scope: RecallSemanticMemoryScope },
-    ): Promise<RecallEpisode | null>;
+    ): Promise<RecallSaveEventResult>;
   };
   close(): Promise<void>;
 }

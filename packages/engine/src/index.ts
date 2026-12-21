@@ -41,6 +41,8 @@ export type {
   RecallRetrievedSemanticMemory,
   RecallSemanticFactCandidate,
   RecallSemanticFactComparator,
+  RecallEpisodeComparator,
+  RecallSaveEventResult,
   RecallSemanticFactComparison,
   RecallSemanticFactExtractor,
   RecallSemanticMemoryCategory,
