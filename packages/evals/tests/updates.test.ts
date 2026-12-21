@@ -216,7 +216,12 @@ describe("updates eval", () => {
           return { action: "new" as const, existingMemoryId: null };
         },
       };
-      const definition = { ...updatesEval, engineOptions: { semanticFactExtractor: extractor, semanticFactComparator: comparator } };
+      // Never matches episodes, so event-twice stays a failing known failure.
+      const episodeComparator = { async compare() { return { action: "different" as const, existingEpisodeId: null }; } };
+      const definition = {
+        ...updatesEval,
+        engineOptions: { semanticFactExtractor: extractor, semanticFactComparator: comparator, episodeComparator },
+      };
 
       const { result } = await runEval(definition, { runs: 1, split: "dev", datasetsDir: join(root, "datasets"), resultsDir: join(root, "results") });
       assert.equal(result.dataset.version, "v1");

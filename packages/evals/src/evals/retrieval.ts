@@ -251,8 +251,8 @@ export const retrievalEval: EvalDefinition<RetrievalCase> = {
         const saved = await engine.episodicMemory.saveEvent({
           scope: userScope, content: memory.content, occurredAt: memory.occurredAt ? new Date(memory.occurredAt) : null, ...source,
         });
-        if (!saved) throw new Error(`episode ${memory.id} was not saved`);
-        datasetIdOf.set(saved.id, memory.id);
+        if (saved.status !== "saved") throw new Error(`episode ${memory.id} was not saved: it duplicates ${saved.existingEpisode.id}`);
+        datasetIdOf.set(saved.episode.id, memory.id);
       }
     }
     const toDatasetId = (id: string) => datasetIdOf.get(id) ?? id;

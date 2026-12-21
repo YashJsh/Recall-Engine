@@ -9,6 +9,7 @@ import {
   ConversationTurnOrderError,
   MessageTimestampError,
   RecallEngineConnectionError,
+  type RecallEpisodeComparator,
   type RecallSemanticFactComparator,
   type RecallSemanticFactExtractor,
   type RecallSemanticMemoryCategory,
@@ -315,21 +316,133 @@ describe("Recall Engine public API", () => {
         sourceMessageId: prepared.userMessage.id,
       };
 
-      const saved = await engine.episodicMemory.saveEvent(input);
+      const result = await engine.episodicMemory.saveEvent(input);
       const repeated = await engine.episodicMemory.saveEvent(input);
 
-      assert.equal(saved?.content, "The user moved to Berlin.");
-      assert.equal(saved?.occurredAt?.toISOString(), "2026-12-07T00:00:00.000Z");
-      assert.equal(repeated, null);
-      assert.deepEqual((await engine.episodicMemory.list(userScope)).map((e) => e.id), [saved?.id]);
+      assert.equal(result.status, "saved");
+      const saved = result.episode;
+      assert.equal(saved.content, "The user moved to Berlin.");
+      assert.equal(saved.occurredAt?.toISOString(), "2026-12-07T00:00:00.000Z");
+      assert.deepEqual(repeated, { status: "duplicate", existingEpisode: saved });
+      assert.deepEqual((await engine.episodicMemory.list(userScope)).map((e) => e.id), [saved.id]);
       assert.equal(
         (await engine.episodicMemory.retrieve(userScope, "Where does the user live now?", { scoreThreshold: 0 }))[0]?.episodeId,
-        saved?.id,
+        saved.id,
       );
       await assert.rejects(engine.episodicMemory.saveEvent({
         ...input,
         scope: { ...userScope, userId: randomUUID() },
       }));
+    } finally {
+      await engine.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
+
+  it("skips an event the user already has from another message, citing it, and still saves different or far-apart events", async () => {
+    // Stands in for the model: the half marathon mentions are one event; anything else is different.
+    const comparisons: Array<{ candidate: string; existing: string[] }> = [];
+    const episodeComparator: RecallEpisodeComparator = {
+      async compare(candidate, existingEpisodes) {
+        comparisons.push({ candidate: candidate.content, existing: existingEpisodes.map((e) => e.content) });
+        const match = existingEpisodes.find((e) => e.content.includes("half marathon"));
+        return candidate.content.includes("half marathon") && match
+          ? { action: "same", existingEpisodeId: match.id }
+          : { action: "different", existingEpisodeId: null };
+      },
+    };
+    const { extractor } = scriptedExtractor({
+      "I ran my first half marathon yesterday!": [{
+        content: "The user ran their first half marathon on 2026-11-01.", category: "profile", kind: "event",
+        occurredAt: new Date("2026-11-01T00:00:00Z"),
+      }],
+      "My legs are still sore from the half marathon I ran on Sunday.": [{
+        content: "The user ran a half marathon on 2026-10-31 and still has sore legs.", category: "profile", kind: "event",
+        occurredAt: new Date("2026-10-31T00:00:00Z"),
+      }],
+      "I ran a full marathon yesterday.": [{
+        content: "The user ran a full marathon on 2026-11-02.", category: "profile", kind: "event",
+        occurredAt: new Date("2026-11-02T00:00:00Z"),
+      }],
+    });
+    const engine = await connectRecallEngine({ semanticFactExtractor: extractor, episodeComparator });
+    const tenant = `episode-dedupe-test-${randomUUID()}`;
+    try {
+      const scope = await engine.identities.ensureScope({ tenant, userExternalId: "alice", sessionExternalId: "s1" });
+      const userScope = { tenantId: scope.tenantId, userId: scope.userId };
+      const extractFrom = async (content: string) => {
+        const conversation = await engine.conversations.create(scope);
+        await engine.conversations.appendMessages(scope, conversation.id, [{ role: "user", content }]);
+        const run = await engine.semanticMemory.processPendingExtractions(userScope);
+        assert.deepEqual(run.failed, []);
+        return { conversation, result: run.processed[0]!.result };
+      };
+
+      const first = await extractFrom("I ran my first half marathon yesterday!");
+      const repeat = await extractFrom("My legs are still sore from the half marathon I ran on Sunday.");
+      const full = await extractFrom("I ran a full marathon yesterday.");
+      const marathon = first.result.savedEpisodes[0]!;
+      // Directly saved: the same event long after is a separate occurrence, never compared.
+      const later = await engine.episodicMemory.saveEvent({
+        scope: userScope, content: "The user ran their first half marathon on 2026-11-01.",
+        occurredAt: new Date("2027-05-01T00:00:00Z"), sourceConversationId: repeat.conversation.id,
+        sourceMessageId: repeat.result.extracted[0]!.sourceMessageId,
+      });
+
+      assert.deepEqual(repeat.result.savedEpisodes, []);
+      assert.deepEqual(
+        repeat.result.skipped.map(({ reason, existingEpisodeId }) => ({ reason, existingEpisodeId })),
+        [{ reason: "duplicate_episode", existingEpisodeId: marathon.id }],
+      );
+      assert.deepEqual(full.result.savedEpisodes.map((e) => e.content), ["The user ran a full marathon on 2026-11-02."]);
+      assert.equal(later.status, "saved");
+      assert.deepEqual(comparisons.map(({ candidate }) => candidate), [
+        "The user ran a half marathon on 2026-10-31 and still has sore legs.",
+        "The user ran a full marathon on 2026-11-02.",
+      ]);
+      assert.deepEqual(
+        (await engine.episodicMemory.list(userScope)).map((e) => e.content).sort(),
+        [
+          "The user ran a full marathon on 2026-11-02.",
+          "The user ran their first half marathon on 2026-11-01.",
+          "The user ran their first half marathon on 2026-11-01.",
+        ],
+      );
+    } finally {
+      await engine.close();
+      await prisma.tenant.deleteMany({ where: { externalId: tenant } });
+    }
+  });
+
+  it("never treats another user's matching episode as a duplicate", async () => {
+    const comparisons: string[][] = [];
+    const episodeComparator: RecallEpisodeComparator = {
+      async compare(_candidate, existingEpisodes) {
+        comparisons.push(existingEpisodes.map((e) => e.id));
+        return { action: "same", existingEpisodeId: existingEpisodes[0]!.id };
+      },
+    };
+    const engine = await connectRecallEngine({ episodeComparator });
+    const tenant = `episode-dedupe-isolation-test-${randomUUID()}`;
+    try {
+      const saveFor = async (userExternalId: string) => {
+        const scope = await engine.identities.ensureScope({ tenant, userExternalId, sessionExternalId: "s1" });
+        const conversation = await engine.conversations.create(scope);
+        const { appended } = await engine.conversations.appendMessages(scope, conversation.id, [
+          { role: "user", content: "I passed my driving test today!" },
+        ]);
+        return engine.episodicMemory.saveEvent({
+          scope: { tenantId: scope.tenantId, userId: scope.userId },
+          content: "The user passed their driving test on 2026-10-11.",
+          occurredAt: new Date("2026-10-11T00:00:00Z"),
+          sourceConversationId: conversation.id,
+          sourceMessageId: appended[0]!.id,
+        });
+      };
+
+      assert.equal((await saveFor("alice")).status, "saved");
+      assert.equal((await saveFor("bob")).status, "saved");
+      assert.deepEqual(comparisons, []);
     } finally {
       await engine.close();
       await prisma.tenant.deleteMany({ where: { externalId: tenant } });
