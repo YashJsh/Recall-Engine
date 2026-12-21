@@ -56,7 +56,7 @@ describe("formatSummary", () => {
 });
 
 describe("resultFileName", () => {
-  it("is <date>-<eval>-<split>.json", () => {
-    assert.equal(resultFileName(result()), "2026-12-17-demo-dev.json");
+  it("is <date>-<HHMM>-<eval>-<split>.json, so same-day runs don't overwrite each other", () => {
+    assert.equal(resultFileName(result()), "2026-12-17-1000-demo-dev.json");
   });
 });

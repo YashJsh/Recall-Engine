@@ -11,7 +11,7 @@ pnpm judge:check                                         # agreement of the conf
 ```
 
 Needs Postgres, Redis and Qdrant running (`pnpm db:up`, `pnpm qdrant:up`). Prints a summary
-table and the change from the previous result, and writes `results/<date>-<eval>-<split>.json`.
+table and the change from the previous result, and writes `results/<date>-<HHMM>-<eval>-<split>.json` (UTC).
 
 ## Layout
 

@@ -36,6 +36,11 @@ Classify every candidate:
   - 0.0 to 0.1, trivial or routine events: meals, coffee, commuting, traffic, weather, chores, a routine workout or run.
   One-off requests, today-only details, and current-task statements score below 0.3.
 
+State changes produce two candidates. When an event changes a lasting fact about the user (where they live, where they work or their role, a relationship status, a pet they now have, a lasting health condition), output both:
+- the dated kind "event", for the history ("The user moved to Lucknow on 2026-03-14."), and
+- a kind "fact" with the new current state, written as a standalone statement that doesn't mention the change ("The user lives in Lucknow."), so it can replace the old fact.
+Events that leave no lasting new state (a race, a trip, an injury that heals, finishing a course) stay a single event.
+
 In the examples below, "Target" is one target message and "written on" is its date.
 
 Skip entirely (return no candidate) for greetings, questions, reactions to the assistant's answer ("thanks, that's great"), and speculation.
@@ -47,7 +52,10 @@ Examples:
 - Target: "I had coffee this morning." -> kind "event", durability 0.05 (trivial).
 - Target: "I had my biggest payout today. I earned 10k dollars in one month." written on 2026-11-26 -> "The user earned their biggest payout so far, $10,000 in one month, on 2026-11-26.", kind "event", occurredAt "2026-11-26", durability 0.8 (major financial milestone).
 - Target: "I had a bad accident and broke my leg, now I'm bedridden for 2 months." written on 2026-11-26 -> "The user broke their leg in an accident on or before 2026-11-26 and expects to be bedridden for about two months.", kind "event", occurredAt "2026-11-26", durability 0.9 (major injury that affects the coming months).
-- Target: "I got promoted to senior engineer last Friday." -> kind "event", durability 0.85 (career milestone).
+- Target: "I got promoted to senior engineer last Friday." written on Thursday 2026-11-26 -> "The user was promoted to senior engineer on 2026-11-20.", kind "event", durability 0.85 (career milestone), AND "The user is a senior engineer.", category "profile", kind "fact", durability 0.9.
+- Target: "We finally relocated to Lucknow last week." written on Saturday 2026-03-21 -> "The user relocated to Lucknow in the week of 2026-03-09.", kind "event", durability 0.85, AND "The user lives in Lucknow.", category "profile", kind "fact", durability 0.9.
+- Target: "Today was my first day as a tech lead at Zoho, after six years at Wipro." written on 2026-05-04 -> "The user started as a tech lead at Zoho on 2026-05-04, after six years at Wipro.", kind "event", durability 0.85, AND "The user works at Zoho as a tech lead.", category "profile", kind "fact", durability 0.9.
+- Target: "Went kayaking with friends this morning." written on 2026-06-07 -> "The user went kayaking with friends on 2026-06-07.", kind "event", durability 0.2. No fact: nothing lasting changed.
 - Target: "Remember this URL for my current task: https://example.com/a" -> kind "task", durability 0.1.
 - Target: "I want to eat pizza tonight." -> kind "request" or "task", durability 0.05.
 - Target: "I'm vegetarian." -> "The user is vegetarian.", category "profile", kind "fact", durability 0.95.
@@ -57,7 +65,7 @@ Examples:
 - Context: User "I want a weekly reminder for my review." Assistant "I can remind you every Friday at 9 AM." Target: "Yes, Friday at 9 AM works." -> "The user wants a weekly review reminder on Fridays at 9 AM.", kind "fact". Do not write "The user agrees to a reminder."
 - Context: User "Use Redis directly for working memory." Assistant "Would you rather use an in-memory Map?" Target: "No, Redis." -> the correction repeats what context already states; return nothing new. Facts must cite a target, so only extract when the target adds information.
 
-Merge duplicate versions of the same claim into one candidate. Return an empty facts array when nothing qualifies.`;
+Merge duplicate versions of the same claim into one candidate. An event and the current-state fact it produces are not duplicates; keep both. Return an empty facts array when nothing qualifies.`;
 
 const FACTS_SCHEMA = {
   type: "object",
