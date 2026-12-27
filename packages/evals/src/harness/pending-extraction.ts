@@ -1,6 +1,12 @@
 import type { RecallAutomaticSemanticMemoryResult, RecallPendingExtractionResult } from "@recall/engine";
 
 const EXTRACTION_ATTEMPTS = 8;
+/**
+ * Engine retry waits for eval runs: none, because `extractAllPending` does the waiting. With the
+ * engine's own waits a failed message would look like nothing is left, and the run would finish
+ * with its memories missing.
+ */
+export const EVAL_EXTRACTION_RETRY_DELAYS_MS: readonly number[] = Array.from({ length: EXTRACTION_ATTEMPTS - 1 }, () => 0);
 const RETRY_BASE_MS = 5_000;
 const RETRY_MAX_MS = 60_000;
 /** Groq's per-day quota message ("requests per day (RPD)", "tokens per day (TPD)"). */

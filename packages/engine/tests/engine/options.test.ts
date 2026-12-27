@@ -56,3 +56,15 @@ describe("readOptions retrieval settings", () => {
     assert.throws(() => readOptions({}), /RECALL_EPISODIC_MEMORY_TOP_K must be a positive integer/);
   });
 });
+
+describe("readOptions extraction retries", () => {
+  it("defaults to waits of 1, 2, 4 and 8 minutes", () => {
+    assert.deepEqual(readOptions({}).extractionRetryDelaysMs, [60_000, 120_000, 240_000, 480_000]);
+  });
+
+  it("accepts no retries and rejects invalid waits", () => {
+    assert.deepEqual(readOptions({ extractionRetryDelaysMs: [] }).extractionRetryDelaysMs, []);
+    assert.throws(() => readOptions({ extractionRetryDelaysMs: [-1] }), /extractionRetryDelaysMs/);
+    assert.throws(() => readOptions({ extractionRetryDelaysMs: [Number.NaN] }), /extractionRetryDelaysMs/);
+  });
+});

@@ -37,6 +37,17 @@ export interface PendingExtractionMessage {
   sequenceNo: number;
   content: string;
   createdAt: Date;
+  /** Tries before this one. */
+  extractionAttempts: number;
+}
+
+/** One run's hold on a message while it extracts it. */
+export interface ExtractionClaim {
+  messageId: string;
+  /** Also tells this claim apart from a later one, if this one runs out. */
+  claimedUntil: Date;
+  /** Which try this is, from 1. */
+  attempt: number;
 }
 
 export interface ListMessagesOptions {
@@ -87,10 +98,17 @@ const DEFAULT_PAGE_SIZE = 50;
 /** How far in the future a `createdAt` may be, to tolerate clock skew between client and server. */
 const CREATED_AT_FUTURE_TOLERANCE_MS = 60_000;
 const MAX_PAGE_SIZE = 200;
+/** Long enough for one batch's model calls; a run that dies frees its claims after this. */
+const EXTRACTION_CLAIM_MS = 2 * 60 * 1000;
+/** Waits before each retry of a failed extraction: 1, 2, 4 and 8 minutes. */
+export const DEFAULT_EXTRACTION_RETRY_DELAYS_MS: readonly number[] = [1, 2, 4, 8].map((minutes) => minutes * 60_000);
 
 /** Durable conversation and exact-message history, scoped to one tenant/user/session. */
 export class Transcript {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly extractionRetryDelaysMs: readonly number[] = DEFAULT_EXTRACTION_RETRY_DELAYS_MS,
+  ) {}
 
   createConversation(scope: ConversationScope, title?: string) {
     this.validateScope(scope);
@@ -236,15 +254,21 @@ export class Transcript {
     });
   }
 
+  /**
+   * Saves the reply to `userMessage` and, in the same transaction, marks that message pending
+   * extraction and claims it for the caller. So a turn is never saved without its extraction owed,
+   * and no other run can take the message while the caller extracts it.
+   */
   appendAssistantReplyAfter(
     scope: ConversationScope,
     conversationId: string,
-    previousSequenceNo: number,
+    userMessage: { id: string; sequenceNo: number },
     content: string,
   ) {
     this.validateScope(scope);
+    const previousSequenceNo = userMessage.sequenceNo;
     if (!Number.isInteger(previousSequenceNo) || previousSequenceNo < 1) {
-      throw new Error("previousSequenceNo must be a positive integer");
+      throw new Error("userMessage.sequenceNo must be a positive integer");
     }
     if (!content.trim()) throw new Error("message.content must not be empty");
 
@@ -261,7 +285,12 @@ export class Transcript {
       });
       if (advanced.count !== 1) throw new ConversationTurnOrderError();
 
-      return transaction.conversationMessage.create({
+      const claimedUntil = new Date(Date.now() + EXTRACTION_CLAIM_MS);
+      await transaction.conversationMessage.update({
+        where: { tenantId_conversationId_id: { tenantId: scope.tenantId, conversationId, id: userMessage.id } },
+        data: { pendingExtraction: true, extractionClaimedUntil: claimedUntil, extractionAttempts: 1, nextExtractionAt: null },
+      });
+      const assistantMessage = await transaction.conversationMessage.create({
         data: {
           tenantId: scope.tenantId,
           conversationId,
@@ -270,6 +299,8 @@ export class Transcript {
           content,
         },
       });
+      const extractionClaim: ExtractionClaim = { messageId: userMessage.id, claimedUntil, attempt: 1 };
+      return { assistantMessage, extractionClaim };
     });
   }
 
@@ -457,8 +488,9 @@ export class Transcript {
   }
 
   /**
-   * The user's messages pending extraction across all their sessions (pending extraction outlives
-   * the session that saved the message), oldest first. Skips messages another run has claimed.
+   * The user's messages due for extraction across all their sessions (pending extraction outlives
+   * the session that saved the message), oldest first. Skips messages another run has claimed,
+   * ones waiting for their next try, and ones out of tries.
    */
   listPendingExtractions(
     scope: MemoryScope,
@@ -470,37 +502,65 @@ export class Transcript {
         pendingExtraction: true,
         role: MessageRole.user,
         conversation: { userId: scope.userId },
-        OR: [{ extractionClaimedUntil: null }, { extractionClaimedUntil: { lt: new Date() } }],
+        ...this.dueForExtraction(new Date()),
         ...(options.excludeIds.length > 0 ? { id: { notIn: options.excludeIds } } : {}),
       },
       orderBy: [{ createdAt: "asc" }, { conversationId: "asc" }, { sequenceNo: "asc" }],
       take: options.limit,
-      select: { id: true, conversationId: true, sequenceNo: true, content: true, createdAt: true },
+      select: { id: true, conversationId: true, sequenceNo: true, content: true, createdAt: true, extractionAttempts: true },
     });
   }
 
-  /** Claims a pending message for `leaseMs`. False when it is no longer pending or another run holds it. */
-  async claimForExtraction(scope: MemoryScope, messageId: string, leaseMs: number): Promise<boolean> {
+  /**
+   * Claims a due message, counting a try. Null when it is no longer pending or due, or another run
+   * holds it. The claim runs out after EXTRACTION_CLAIM_MS, so a process that dies doesn't keep it.
+   */
+  async claimForExtraction(scope: MemoryScope, messageId: string): Promise<ExtractionClaim | null> {
     const now = new Date();
-    const { count } = await this.prisma.conversationMessage.updateMany({
+    const claimedUntil = new Date(now.getTime() + EXTRACTION_CLAIM_MS);
+    const [claimed] = await this.prisma.conversationMessage.updateManyAndReturn({
       where: {
         tenantId: scope.tenantId,
         id: messageId,
         pendingExtraction: true,
         conversation: { userId: scope.userId },
-        OR: [{ extractionClaimedUntil: null }, { extractionClaimedUntil: { lt: now } }],
+        ...this.dueForExtraction(now),
       },
-      data: { extractionClaimedUntil: new Date(now.getTime() + leaseMs) },
+      data: { extractionClaimedUntil: claimedUntil, extractionAttempts: { increment: 1 } },
+      select: { extractionAttempts: true },
     });
-    return count === 1;
+    return claimed ? { messageId, claimedUntil, attempt: claimed.extractionAttempts } : null;
   }
 
-  /** Gives up a claim without marking the message extracted, so the next run retries it. */
-  async releaseExtractionClaim(scope: MemoryScope, messageId: string): Promise<void> {
+  /**
+   * Ends a failed try: frees the claim and sets when the message is due again. After the last try
+   * it stays pending but is left alone. Does nothing if the claim ran out and another run took it.
+   */
+  async failExtraction(scope: MemoryScope, claim: ExtractionClaim): Promise<void> {
+    const delayMs = this.extractionRetryDelaysMs[claim.attempt - 1];
     await this.prisma.conversationMessage.updateMany({
-      where: { tenantId: scope.tenantId, id: messageId, conversation: { userId: scope.userId } },
-      data: { extractionClaimedUntil: null },
+      where: {
+        tenantId: scope.tenantId,
+        id: claim.messageId,
+        extractionClaimedUntil: claim.claimedUntil,
+        conversation: { userId: scope.userId },
+      },
+      data: {
+        extractionClaimedUntil: null,
+        nextExtractionAt: delayMs === undefined ? null : new Date(Date.now() + delayMs),
+      },
     });
+  }
+
+  /** Not claimed by a live run, past its retry wait, and not out of tries (the first plus one per wait). */
+  private dueForExtraction(now: Date) {
+    return {
+      extractionAttempts: { lte: this.extractionRetryDelaysMs.length },
+      AND: [
+        { OR: [{ extractionClaimedUntil: null }, { extractionClaimedUntil: { lt: now } }] },
+        { OR: [{ nextExtractionAt: null }, { nextExtractionAt: { lte: now } }] },
+      ],
+    };
   }
 
   /** Up to `limit` user and assistant messages just before `sequenceNo`, oldest first. */
@@ -537,7 +597,7 @@ export class Transcript {
   async markExtracted(scope: MemoryScope, messageId: string): Promise<void> {
     await this.prisma.conversationMessage.updateMany({
       where: { tenantId: scope.tenantId, id: messageId, conversation: { userId: scope.userId } },
-      data: { pendingExtraction: false, extractionClaimedUntil: null },
+      data: { pendingExtraction: false, extractionClaimedUntil: null, nextExtractionAt: null },
     });
   }
 

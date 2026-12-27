@@ -81,7 +81,7 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
 ## Step 3: `completeTurn` (after the AI answers)
 `ConversationTurnMemoryService.completeTurn` in `src/turn/conversation-turn.ts` runs these in order.
 
-1. **Save the assistant message** to Postgres (`Transcript.appendAssistantReplyAfter`).
+1. **Save the assistant message** to Postgres (`Transcript.appendAssistantReplyAfter`). The same transaction marks the user message pending extraction and claims it.
 2. **Extract** (`LlmSemanticFactExtractor`, `src/extraction/extractor.ts`; routing in `AutomaticSemanticMemoryService.extractAndSave`, `src/extraction/extraction-service.ts`):
    - Send the newest user message as the target (written now), plus up to 4 earlier messages as context, to the engine's LLM.
    - Pending extraction (`PendingExtractions`, `src/extraction/pending-extractions.ts`) uses the same path but sends a batch of pending user messages from one conversation (at most `EXTRACTION_BATCH_LIMIT`) as targets in one call. Each target carries the date it was written. Context comes from the stored transcript: up to 4 messages before the first target, plus the messages between targets.
@@ -96,7 +96,7 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
    - supersede: replace the old fact
 4. **Save** with `SemanticMemory.save`: it writes Postgres `SemanticMemory` (and marks the old fact superseded in the same transaction), then indexes it in Qdrant. If indexing fails, it throws `MemoryIndexError`; `reindex` repairs it.
 
-If extraction fails, the turn still completes: `completeTurn` returns `semanticMemory.status = "failed"`.
+If extraction fails, the turn still completes: `completeTurn` returns `semanticMemory.status = "failed"`. The message stays pending, and `processPendingExtractions` retries it after 1, 2, 4 and 8 minutes, then leaves it alone. The host has to call `processPendingExtractions`; nothing runs it automatically in the library.
 
 ## Where each layer gets written
 

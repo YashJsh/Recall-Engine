@@ -896,10 +896,10 @@ describe("Recall Engine public API", () => {
 
       const run = await engine.semanticMemory.processPendingExtractions(userScope);
 
-      assert.deepEqual(calls.map((call) => call.targets.length), [20, 5]);
+      assert.deepEqual(calls.map((call) => call.targets.length), [10, 10, 5]);
       // The second batch gets the 4 transcript messages just before it as context.
-      assert.deepEqual(calls[1]?.context, ["Pending message 17", "Pending message 18", "Pending message 19", "Pending message 20"]);
-      assert.deepEqual(run.processed.map((p) => p.messageIds.length), [20, 5]);
+      assert.deepEqual(calls[1]?.context, ["Pending message 7", "Pending message 8", "Pending message 9", "Pending message 10"]);
+      assert.deepEqual(run.processed.map((p) => p.messageIds.length), [10, 10, 5]);
       assert.deepEqual(run.failed, []);
     } finally {
       await engine.close();
@@ -907,38 +907,264 @@ describe("Recall Engine public API", () => {
     }
   });
 
-  it("reports a failed batch once, with all its messages left pending for the next run", async () => {
-    let failing = true;
-    const extractor: RecallSemanticFactExtractor = {
-      async extract() {
-        if (failing) throw new Error("LLM unavailable");
-        return [];
-      },
-    };
-    const engine = await connectRecallEngine({ semanticFactExtractor: extractor });
-    const tenant = `pending-batch-failure-test-${randomUUID()}`;
+  /** A fresh user and conversation on an engine with a scripted extractor; `run` cleans up after itself. */
+  async function withPendingUser(
+    options: Parameters<typeof connectRecallEngine>[0],
+    run: (context: {
+      engine: Awaited<ReturnType<typeof connectRecallEngine>>;
+      scope: { tenantId: string; userId: string; sessionId: string };
+      userScope: { tenantId: string; userId: string };
+      conversationId: string;
+    }) => Promise<void>,
+  ) {
+    const engine = await connectRecallEngine(options);
+    const tenant = `extraction-retry-test-${randomUUID()}`;
     try {
       const scope = await engine.identities.ensureScope({ tenant, userExternalId: "alice", sessionExternalId: "s1" });
-      const userScope = { tenantId: scope.tenantId, userId: scope.userId };
       const conversation = await engine.conversations.create(scope);
-      const { appended } = await engine.conversations.appendMessages(scope, conversation.id, [
-        { role: "user", content: "I'm learning Rust." },
-        { role: "user", content: "I live in Pune." },
-      ]);
-      const ids = appended.map((m) => m.id);
-
-      const failedRun = await engine.semanticMemory.processPendingExtractions(userScope);
-      failing = false;
-      const retry = await engine.semanticMemory.processPendingExtractions(userScope);
-
-      assert.deepEqual(failedRun, {
-        processed: [],
-        failed: [{ messageIds: ids, conversationId: conversation.id, error: "LLM unavailable" }],
+      await run({
+        engine, scope, userScope: { tenantId: scope.tenantId, userId: scope.userId }, conversationId: conversation.id,
       });
-      assert.deepEqual(retry.processed.map((p) => p.messageIds), [ids]);
     } finally {
       await engine.close();
       await prisma.tenant.deleteMany({ where: { externalId: tenant } });
     }
+  }
+
+  const extractionState = (id: string) => prisma.conversationMessage.findUniqueOrThrow({
+    where: { id },
+    select: { pendingExtraction: true, extractionClaimedUntil: true, extractionAttempts: true, nextExtractionAt: true },
+  });
+  /** Moves the message's next try to now, as if its wait had passed. */
+  const makeDue = (ids: string[]) => prisma.conversationMessage.updateMany({
+    where: { id: { in: ids } }, data: { nextExtractionAt: new Date(Date.now() - 1000) },
+  });
+
+  it("reports a failed batch once, leaves it alone until due, then retries its messages one at a time", async () => {
+    const calls: string[][] = [];
+    const extractor: RecallSemanticFactExtractor = {
+      async extract({ messages, targets }) {
+        const contents = targets.map(({ id }) => messages.find((m) => m.id === id)!.content);
+        calls.push(contents);
+        if (contents.includes("Bad message.")) throw new Error("LLM unavailable");
+        return [];
+      },
+    };
+    await withPendingUser({ semanticFactExtractor: extractor }, async ({ engine, scope, userScope, conversationId }) => {
+      const { appended } = await engine.conversations.appendMessages(scope, conversationId, [
+        { role: "user", content: "Bad message." },
+        { role: "user", content: "I live in Pune." },
+      ]);
+      const [bad, good] = appended.map((m) => m.id) as [string, string];
+
+      const before = Date.now();
+      const failedRun = await engine.semanticMemory.processPendingExtractions(userScope);
+      const tooEarly = await engine.semanticMemory.processPendingExtractions(userScope);
+
+      assert.deepEqual(failedRun, {
+        processed: [],
+        failed: [{ messageIds: [bad, good], conversationId, error: "LLM unavailable" }],
+      });
+      assert.deepEqual(tooEarly, { processed: [], failed: [] });
+      const waiting = await extractionState(bad);
+      assert.equal(waiting.pendingExtraction, true);
+      assert.equal(waiting.extractionClaimedUntil, null);
+      const wait = waiting.nextExtractionAt!.getTime() - before;
+      assert.ok(wait >= 60_000 && wait < 90_000, `first retry should wait about 1 min, waits ${wait} ms`);
+
+      await makeDue([bad, good]);
+      const retry = await engine.semanticMemory.processPendingExtractions(userScope);
+
+      assert.deepEqual(calls, [["Bad message.", "I live in Pune."], ["Bad message."], ["I live in Pune."]]);
+      assert.deepEqual(retry.processed.map((p) => p.messageIds), [[good]]);
+      assert.deepEqual(retry.failed.map((f) => f.messageIds), [[bad]]);
+      assert.equal((await extractionState(good)).pendingExtraction, false);
+    });
+  });
+
+  it("retries only the message whose memory failed to save, and finishes the rest of the batch", async () => {
+    const { extractor, calls } = scriptedExtractor({
+      "I live in Pune.": [{ content: "The user lives in Pune.", category: "profile", kind: "fact" }],
+      "Yes, Pune city.": [{ content: "The user lives in Pune city.", category: "profile", kind: "fact" }],
+      "I'm vegetarian.": [{ content: "The user is vegetarian.", category: "preference", kind: "fact" }],
+    });
+    let failing = true;
+    const comparator: RecallSemanticFactComparator = {
+      async compare(candidate) {
+        if (failing && candidate.content.includes("Pune city")) throw new Error("Comparison unavailable");
+        return { action: "new", existingMemoryId: null };
+      },
+    };
+    await withPendingUser({ semanticFactExtractor: extractor, semanticFactComparator: comparator }, async ({ engine, scope, userScope, conversationId }) => {
+      const { appended } = await engine.conversations.appendMessages(scope, conversationId, [
+        { role: "user", content: "I live in Pune." },
+        { role: "user", content: "Yes, Pune city." },
+        { role: "user", content: "I'm vegetarian." },
+        { role: "user", content: "Thanks!" },
+      ]);
+      const [pune, city, vegetarian, thanks] = appended.map((m) => m.id) as [string, string, string, string];
+
+      const first = await engine.semanticMemory.processPendingExtractions(userScope);
+
+      assert.deepEqual(first.processed.map((p) => p.messageIds), [[pune, vegetarian, thanks]]);
+      assert.deepEqual(first.processed[0]?.result.saved.map((f) => f.content), ["The user lives in Pune.", "The user is vegetarian."]);
+      assert.deepEqual(first.failed, [{ messageIds: [city], conversationId, error: "Comparison unavailable" }]);
+      assert.deepEqual(
+        await Promise.all([pune, city, vegetarian, thanks].map(async (id) => (await extractionState(id)).pendingExtraction)),
+        [false, true, false, false],
+      );
+
+      failing = false;
+      await makeDue([city]);
+      const { appended: later } = await engine.conversations.appendMessages(scope, conversationId, [{ role: "user", content: "One more thing." }]);
+      const second = await engine.semanticMemory.processPendingExtractions(userScope);
+
+      assert.deepEqual(calls.slice(1).map((call) => call.targets), [["Yes, Pune city."], ["One more thing."]]);
+      assert.deepEqual(second.processed.map((p) => p.messageIds), [[city], [later[0]!.id]]);
+      assert.deepEqual(second.failed, []);
+    });
+  });
+
+  it("waits 1, 2, 4 and 8 minutes between tries, then gives up", async () => {
+    let calls = 0;
+    const extractor: RecallSemanticFactExtractor = {
+      async extract() {
+        calls += 1;
+        throw new Error("LLM unavailable");
+      },
+    };
+    await withPendingUser({ semanticFactExtractor: extractor }, async ({ engine, scope, userScope, conversationId }) => {
+      const { appended } = await engine.conversations.appendMessages(scope, conversationId, [{ role: "user", content: "I live in Pune." }]);
+      const id = appended[0]!.id;
+      const waits: Array<number | null> = [];
+      for (let attempt = 1; attempt <= 5; attempt += 1) {
+        const before = Date.now();
+        await engine.semanticMemory.processPendingExtractions(userScope);
+        const { nextExtractionAt } = await extractionState(id);
+        waits.push(nextExtractionAt && Math.floor((nextExtractionAt.getTime() - before) / 60_000));
+        await makeDue([id]);
+      }
+      const afterLimit = await engine.semanticMemory.processPendingExtractions(userScope);
+
+      assert.deepEqual(waits, [1, 2, 4, 8, null]);
+      assert.deepEqual(afterLimit, { processed: [], failed: [] });
+      assert.equal(calls, 5);
+      const { pendingExtraction, extractionAttempts } = await extractionState(id);
+      assert.deepEqual({ pendingExtraction, extractionAttempts }, { pendingExtraction: true, extractionAttempts: 5 });
+    });
+  });
+
+  it("counts a try whose process died, so a message that crashes it also hits the limit", async () => {
+    const { extractor, calls } = scriptedExtractor({});
+    await withPendingUser({ semanticFactExtractor: extractor }, async ({ engine, scope, userScope, conversationId }) => {
+      const { appended } = await engine.conversations.appendMessages(scope, conversationId, [
+        { role: "user", content: "Died once." },
+        { role: "user", content: "Died every time." },
+      ]);
+      const [once, always] = appended.map((m) => m.id) as [string, string];
+      // What a dead process leaves behind: a claim that has run out, with its try already counted.
+      const expired = new Date(Date.now() - 1000);
+      await prisma.conversationMessage.update({ where: { id: once }, data: { extractionClaimedUntil: expired, extractionAttempts: 1 } });
+      await prisma.conversationMessage.update({ where: { id: always }, data: { extractionClaimedUntil: expired, extractionAttempts: 5 } });
+
+      await engine.semanticMemory.processPendingExtractions(userScope);
+
+      assert.deepEqual(calls.map((call) => call.targets), [["Died once."]]);
+      assert.equal((await extractionState(once)).extractionAttempts, 2);
+    });
+  });
+
+  it("retries a message whose extraction failed in completeTurn", async () => {
+    let failing = true;
+    const { extractor: scripted } = scriptedExtractor({
+      "I live in Pune.": [{ content: "The user lives in Pune.", category: "profile", kind: "fact" }],
+    });
+    const extractor: RecallSemanticFactExtractor = {
+      async extract(input) {
+        if (failing) throw new Error("LLM unavailable");
+        return scripted.extract(input);
+      },
+    };
+    await withPendingUser({ semanticFactExtractor: extractor }, async ({ engine, scope, userScope, conversationId }) => {
+      const preparedTurn = await engine.conversations.prepareTurn({
+        scope, conversationId, systemPrompt: "Answer clearly.", userMessage: "I live in Pune.",
+      });
+      const id = preparedTurn.userMessage.id;
+      assert.equal((await extractionState(id)).pendingExtraction, false, "not pending while the reply is being written");
+
+      const completed = await engine.conversations.completeTurn({ scope, preparedTurn, assistantContent: "Nice city." });
+      const tooEarly = await engine.semanticMemory.processPendingExtractions(userScope);
+      failing = false;
+      await makeDue([id]);
+      const retry = await engine.semanticMemory.processPendingExtractions(userScope);
+
+      assert.deepEqual(completed.semanticMemory, { status: "failed", error: "LLM unavailable" });
+      assert.deepEqual(tooEarly, { processed: [], failed: [] });
+      assert.deepEqual(retry.processed.map((p) => p.result.saved.map((f) => [f.content, f.sourceMessageId])), [
+        [["The user lives in Pune.", id]],
+      ]);
+      assert.equal((await extractionState(id)).pendingExtraction, false);
+    });
+  });
+
+  it("extracts a turn once when a pending run overlaps completeTurn", async () => {
+    let calls = 0;
+    let overlapping: unknown;
+    let runPending!: () => Promise<unknown>;
+    const extractor: RecallSemanticFactExtractor = {
+      async extract() {
+        calls += 1;
+        if (calls === 1) overlapping = await runPending();
+        return [];
+      },
+    };
+    await withPendingUser({ semanticFactExtractor: extractor }, async ({ engine, scope, userScope, conversationId }) => {
+      runPending = () => engine.semanticMemory.processPendingExtractions(userScope);
+      const preparedTurn = await engine.conversations.prepareTurn({
+        scope, conversationId, systemPrompt: "Answer clearly.", userMessage: "I live in Pune.",
+      });
+
+      const completed = await engine.conversations.completeTurn({ scope, preparedTurn, assistantContent: "Nice city." });
+      const after = await runPending();
+
+      assert.equal(completed.semanticMemory.status, "success");
+      assert.deepEqual(overlapping, { processed: [], failed: [] });
+      assert.deepEqual(after, { processed: [], failed: [] });
+      assert.equal(calls, 1);
+    });
+  });
+
+  it("doesn't free a claim another run took over after this run's claim ran out", async () => {
+    let id = "";
+    const theirClaim = new Date(Date.now() + 60_000);
+    const extractor: RecallSemanticFactExtractor = {
+      async extract() {
+        await prisma.conversationMessage.update({ where: { id }, data: { extractionClaimedUntil: theirClaim } });
+        throw new Error("Too slow");
+      },
+    };
+    await withPendingUser({ semanticFactExtractor: extractor }, async ({ engine, scope, userScope, conversationId }) => {
+      const { appended } = await engine.conversations.appendMessages(scope, conversationId, [{ role: "user", content: "I live in Pune." }]);
+      id = appended[0]!.id;
+
+      await engine.semanticMemory.processPendingExtractions(userScope);
+
+      assert.deepEqual((await extractionState(id)).extractionClaimedUntil, theirClaim);
+    });
+  });
+
+  it("uses the configured retry waits", async () => {
+    let calls = 0;
+    const extractor: RecallSemanticFactExtractor = {
+      async extract() {
+        calls += 1;
+        throw new Error("LLM unavailable");
+      },
+    };
+    await withPendingUser({ semanticFactExtractor: extractor, extractionRetryDelaysMs: [0] }, async ({ engine, scope, userScope, conversationId }) => {
+      await engine.conversations.appendMessages(scope, conversationId, [{ role: "user", content: "I live in Pune." }]);
+      for (let run = 0; run < 3; run += 1) await engine.semanticMemory.processPendingExtractions(userScope);
+      assert.equal(calls, 2, "one wait means one retry");
+    });
   });
 });

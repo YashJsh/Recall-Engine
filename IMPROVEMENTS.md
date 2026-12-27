@@ -154,7 +154,7 @@ Run the same conversations through single-target and multi-target extraction. Co
 Known gaps left for this evaluation:
 
 - **Citations to the wrong target.** The code checks only that a candidate cites *some* target in the batch, not the right one. A true fact can be saved pointing at the wrong message. Count how often this happens. If it's frequent, add a guard such as asking the model for a short exact quote from the source and checking it's really in the cited message.
-- **No size limit on context.** A batch sends every message between its first and last target. Long assistant replies or big gaps can make the prompt too large. The batch then fails, stays pending, and fails again on every run. If the eval or real use shows this, cut long context messages and close a batch early once a text budget is reached.
+- **No size limit on context.** A batch sends every message between its first and last target. Long assistant replies or big gaps can make the prompt too large. The batch then fails, and its messages are retried one at a time until they run out of tries. If the eval or real use shows this, cut long context messages and close a batch early once a text budget is reached.
 - **Batches smaller than they could be.** Pending messages are read 50 at a time across all conversations and grouped only within that read. Interleaved backlogs (e.g. startup catch-up after several sessions died) give more, smaller batches than needed. Reading one conversation at a time would fill batches to the cap.
 
 ## 12. MCP tools left out of v1
@@ -167,3 +167,19 @@ Known gaps left for this evaluation:
 - Conversation browsing, transcript reads, and summary versions.
 - Forget or delete memories. This needs a policy on who may delete, and whether to delete for real or mark as superseded.
 - Transcript dedupe beyond the per-conversation content hash, if agents re-send old messages more often than expected.
+
+## 13. Keep late extraction retries from undoing newer facts
+
+**Status:** Deferred. Found while adding extraction retries (#50); reasoned from the code, not reproduced yet.
+
+### Current behavior and risk
+
+A failed message waits before its retry (1, 2, 4, then 8 minutes), and newer messages are extracted meanwhile. So facts can be saved out of order: "I live in Pune" fails and waits, "I moved to Goa" is saved, then the Pune retry runs. The fact comparator isn't told when each fact was said, so it may treat Pune as the update and supersede Goa, leaving an outdated fact active.
+
+### Proposed improvement
+
+Compare the dates of the source messages before superseding: a fact from an older message must not replace one from a newer message. Cover it with a test that retries an old message after a newer one has been saved.
+
+### Related: the claim covers a whole batch, the timeout one call
+
+One LLM request may take up to 60 seconds, but a batch makes several (one extraction, then comparisons) under a single 2-minute claim. Several slow calls could outlast the claim, and another run could extract the same messages again. Real batches of 10 took 18 to 35 seconds. If this shows up, renew the claim while the batch is running.

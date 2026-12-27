@@ -197,7 +197,7 @@ claude mcp add recall --scope user \
   - `recall({ query, limit? })` searches facts and past events.
   - `list_episodes({ limit? })` lists recent events, newest first.
 - Each session starts already knowing you: the server instructions carry your profile and preference facts (newest first, up to 20 facts / about 500 tokens), read once when the client connects. Facts learned mid-session show up in the next session; `recall` finds them sooner. This only affects MCP sessions, not apps that use the engine directly.
-- Pending extraction also runs once at startup, catching up on messages an earlier session saved but didn't extract (e.g. it was closed mid-way). On shutdown the server waits up to 10 s for a running extraction.
+- Pending extraction also runs once at startup, catching up on messages an earlier session saved but didn't extract (e.g. it was closed mid-way). On shutdown the server waits up to 10 s for a running extraction. A failed message waits 1, 2, 4, then 8 minutes between tries, and is retried by the first run after its wait.
 - Logs go to stderr. If PostgreSQL, Redis, or Qdrant is down, the server exits with a message saying how to start them.
 
 To read the Memory Lab demo's memory, use its identity: `-e RECALL_TENANT=recall-engine-next-demo -e RECALL_USER=recall-engine-next-demo-user`.
@@ -231,6 +231,8 @@ Set these as environment variables, or pass the matching option to `connectRecal
 | `RECALL_SEMANTIC_MEMORY_DURABILITY_THRESHOLD` | 0.7 | Minimum durability to save a fact |
 | `RECALL_EPISODIC_MEMORY_TOP_K` / `_SCORE_THRESHOLD` | 3 / 0.6 | Episode recall |
 | `RECALL_EPISODIC_MEMORY_EVENT_DURABILITY_THRESHOLD` | 0.3 | Minimum durability to save an event |
+
+Option only: `extractionRetryDelaysMs`, the waits before each retry of a failed extraction (default 1, 2, 4 and 8 minutes). `completeTurn` leaves a message pending when its extraction fails; call `semanticMemory.processPendingExtractions` regularly to retry it.
 
 ## Project layout
 

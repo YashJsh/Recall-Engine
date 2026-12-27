@@ -1,4 +1,5 @@
 import { connectRecallEngine, type RecallEngine, type RecallEngineOptions, type RecallMemoryScope } from "@recall/engine";
+import { EVAL_EXTRACTION_RETRY_DELAYS_MS } from "../harness/pending-extraction.js";
 import pg from "pg";
 
 export const EVAL_TENANT_PREFIX = "eval-";
@@ -46,6 +47,7 @@ export async function openIsolatedRun(tenant: string, engineOptions: EvalEngineO
   assertEvalCollection(EVAL_EPISODE_COLLECTION);
 
   const engine = await connectRecallEngine({
+    extractionRetryDelaysMs: EVAL_EXTRACTION_RETRY_DELAYS_MS,
     ...engineOptions,
     qdrantCollection: EVAL_FACT_COLLECTION,
     qdrantEpisodeCollection: EVAL_EPISODE_COLLECTION,

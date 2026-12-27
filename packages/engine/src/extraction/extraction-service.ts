@@ -64,6 +64,12 @@ export interface ExtractAndSaveOptions {
    * written now. Messages after the last target are ignored.
    */
   targets?: ExtractionTarget[];
+  /**
+   * Called when comparing or saving one memory fails, with the message it came from; the rest are
+   * still saved. Without it, the first such error is thrown. A failed model call always throws,
+   * because then nothing is known about any target.
+   */
+  onSaveError?: (sourceMessageId: string, error: unknown) => void;
 }
 
 const CONFIRMATION_ONLY_PATTERN = /^(?:the\s+)?user\s+(?:agrees?|agreed|confirms?|confirmed|says?\s+yes|said\s+yes)\b/i;
@@ -125,14 +131,14 @@ export class AutomaticSemanticMemoryService {
     const supersededMemoryIds: string[] = [];
     const seenFacts = new Set<string>();
 
-    for (const candidate of extracted) {
+    const saveCandidate = async (candidate: SemanticFactCandidate): Promise<void> => {
       if (!targetIds.has(candidate.sourceMessageId)) {
         skipped.push({ candidate, reason: "unsupported_source" });
-        continue;
+        return;
       }
       if (!candidate.content.trim() || !CATEGORIES.includes(candidate.category as SemanticMemoryCategoryType)) {
         skipped.push({ candidate, reason: "invalid_candidate" });
-        continue;
+        return;
       }
       if (candidate.kind === "event" && this.episodes) {
         if (!(candidate.durability >= this.eventDurabilityThreshold)) {
@@ -147,25 +153,25 @@ export class AutomaticSemanticMemoryService {
           if (result.status === "saved") savedEpisodes.push(result.episode);
           else skipped.push({ candidate, reason: "duplicate_episode", existingEpisodeId: result.existingEpisode.id });
         }
-        continue;
+        return;
       }
       if (candidate.kind !== "fact") {
         skipped.push({ candidate, reason: "not_a_fact" });
-        continue;
+        return;
       }
       if (!(candidate.durability >= this.durabilityThreshold)) {
         skipped.push({ candidate, reason: "low_durability" });
-        continue;
+        return;
       }
       if (CONFIRMATION_ONLY_PATTERN.test(candidate.content.trim())) {
         skipped.push({ candidate, reason: "confirmation_only" });
-        continue;
+        return;
       }
 
       const dedupeKey = normalizeMemoryText(candidate.content);
       if (seenFacts.has(dedupeKey)) {
         skipped.push({ candidate, reason: "duplicate_in_batch" });
-        continue;
+        return;
       }
       seenFacts.add(dedupeKey);
 
@@ -176,11 +182,11 @@ export class AutomaticSemanticMemoryService {
           const comparison = await this.comparator.compare(candidate, similarFacts);
           if (comparison.action === "same") {
             skipped.push({ candidate, reason: "same_as_existing" });
-            continue;
+            return;
           }
           if (comparison.action === "uncertain") {
             skipped.push({ candidate, reason: "uncertain_comparison" });
-            continue;
+            return;
           }
           if (comparison.action === "update") supersedesMemoryId = comparison.existingMemoryId;
         }
@@ -195,6 +201,15 @@ export class AutomaticSemanticMemoryService {
       });
       if (supersedesMemoryId) supersededMemoryIds.push(supersedesMemoryId);
       saved.push(record);
+    };
+
+    for (const candidate of extracted) {
+      try {
+        await saveCandidate(candidate);
+      } catch (error) {
+        if (!options.onSaveError) throw error;
+        options.onSaveError(candidate.sourceMessageId, error);
+      }
     }
 
     return { extracted, saved, savedEpisodes, skipped, supersededMemoryIds };
