@@ -1,4 +1,5 @@
 import type { WorkingMemoryOptions } from "../working-memory/working-memory.js";
+import { DEFAULT_EXTRACTION_RETRY_DELAYS_MS } from "../transcript/transcript.js";
 import type { RecallEngineOptions } from "./types.js";
 
 const DEFAULT_CONTEXT_INPUT_TOKEN_BUDGET = 12_000;
@@ -10,6 +11,7 @@ const DEFAULT_SEMANTIC_MEMORY_DURABILITY_THRESHOLD = 0.7;
 const DEFAULT_EPISODIC_MEMORY_EVENT_DURABILITY_THRESHOLD = 0.3;
 const DEFAULT_EPISODIC_MEMORY_TOP_K = 3;
 const DEFAULT_EPISODIC_MEMORY_SCORE_THRESHOLD = 0.6;
+const MAX_EXTRACTION_RETRY_DELAY_MS = 365 * 24 * 60 * 60 * 1000;
 
 /** How many memories to retrieve and how relevant they must be. */
 export interface RetrievalSettings {
@@ -24,6 +26,7 @@ export interface ResolvedRecallEngineOptions {
   semanticDurabilityThreshold: number;
   eventDurabilityThreshold: number;
   episodeRetrieval: RetrievalSettings;
+  extractionRetryDelaysMs: readonly number[];
 }
 
 /** Resolves each option from the explicit value, then its environment variable, then the default. */
@@ -66,7 +69,15 @@ export function readOptions(options: RecallEngineOptions): ResolvedRecallEngineO
       "RECALL_EPISODIC_MEMORY",
       { limit: DEFAULT_EPISODIC_MEMORY_TOP_K, scoreThreshold: DEFAULT_EPISODIC_MEMORY_SCORE_THRESHOLD },
     ),
+    extractionRetryDelaysMs: retryDelays(options.extractionRetryDelaysMs ?? DEFAULT_EXTRACTION_RETRY_DELAYS_MS),
   };
+}
+
+function retryDelays(delays: readonly number[]): readonly number[] {
+  if (!delays.every((delay) => Number.isFinite(delay) && delay >= 0 && delay <= MAX_EXTRACTION_RETRY_DELAY_MS)) {
+    throw new Error("extractionRetryDelaysMs must be waits in milliseconds, from 0 to one year");
+  }
+  return [...delays];
 }
 
 /** Resolves a top-k and score threshold pair from `<envPrefix>_TOP_K` and `<envPrefix>_SCORE_THRESHOLD`. */

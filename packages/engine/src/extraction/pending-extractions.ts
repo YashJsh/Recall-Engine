@@ -1,24 +1,23 @@
 import type { MemoryScope } from "../memory-index/memory-scope.js";
-import type { PendingExtractionMessage, Transcript } from "../transcript/transcript.js";
+import type { ExtractionClaim, PendingExtractionMessage, Transcript } from "../transcript/transcript.js";
 import type { SemanticMemoryTurnExtractor } from "../turn/conversation-turn.js";
 import { EXTRACTION_CONTEXT_LIMIT, type AutomaticSemanticMemoryResult } from "./extraction-service.js";
 
 /** Pending messages fetched per database read. */
 const FETCH_SIZE = 50;
 /** Most target messages in one extraction model call. */
-export const EXTRACTION_BATCH_LIMIT = 20;
-/** Long enough for one batch's model calls; a run that dies frees its claims after this. */
-const CLAIM_LEASE_MS = 5 * 60 * 1000;
+export const EXTRACTION_BATCH_LIMIT = 10;
 
 export interface ProcessedPendingExtraction {
-  /** The batch's messages, extracted together in one model call. */
+  /** The batch's finished messages, extracted together in one model call. */
   messageIds: string[];
   conversationId: string;
+  /** For the whole batch, so it can include memories of a message that is in `failed`. */
   result: AutomaticSemanticMemoryResult;
 }
 
 export interface FailedPendingExtraction {
-  /** The batch's messages; they stay pending. */
+  /** They stay pending until they run out of tries. */
   messageIds: string[];
   conversationId: string;
   error: string;
@@ -26,7 +25,7 @@ export interface FailedPendingExtraction {
 
 export interface PendingExtractionResult {
   processed: ProcessedPendingExtraction[];
-  /** One entry per failed batch. Still pending: the next run retries them. */
+  /** One entry per failed model call, or per message whose memories weren't all saved. Retried after their wait. */
   failed: FailedPendingExtraction[];
 }
 
@@ -40,7 +39,11 @@ export interface PendingExtractionResult {
  *   extract the same message twice.
  * - Messages are marked only after their memories are saved, so nothing is lost if the process
  *   exits mid-way: claims expire and a later run extracts them again, where comparison and episode
- *   dedupe catch the repeats. A failed batch leaves all its messages pending.
+ *   dedupe catch the repeats.
+ * - A failed model call leaves the whole batch pending. When only a memory fails to save, just the
+ *   message it came from stays pending.
+ * - Failed messages are retried after a growing wait, one message per model call so a bad one can't
+ *   hold back the rest, up to a limit of tries.
  */
 export class PendingExtractions {
   constructor(
@@ -62,22 +65,36 @@ export class PendingExtractions {
 
       for (const unclaimed of batches(pending)) {
         const batch: PendingExtractionMessage[] = [];
+        const claims: ExtractionClaim[] = [];
         for (const message of unclaimed) {
-          if (await this.transcript.claimForExtraction(scope, message.id, CLAIM_LEASE_MS)) batch.push(message);
-          else passedOver.push(message.id);
+          const claim = await this.transcript.claimForExtraction(scope, message.id);
+          if (!claim) {
+            passedOver.push(message.id);
+            continue;
+          }
+          batch.push(message);
+          claims.push(claim);
         }
         if (batch.length === 0) continue;
         const conversationId = batch[0]!.conversationId;
         const messageIds = batch.map(({ id }) => id);
+        const saveErrors = new Map<string, unknown>();
         try {
-          const result = await this.extractBatch(scope, conversationId, batch);
-          for (const messageId of messageIds) await this.transcript.markExtracted(scope, messageId);
-          processed.push({ messageIds, conversationId, result });
+          const result = await this.extractBatch(scope, conversationId, batch, saveErrors);
+          const finished = messageIds.filter((id) => !saveErrors.has(id));
+          for (const messageId of finished) await this.transcript.markExtracted(scope, messageId);
+          if (finished.length > 0) processed.push({ messageIds: finished, conversationId, result });
+          for (const claim of claims) {
+            if (!saveErrors.has(claim.messageId)) continue;
+            failed.push({ messageIds: [claim.messageId], conversationId, error: errorMessage(saveErrors.get(claim.messageId)) });
+            passedOver.push(claim.messageId);
+            await this.transcript.failExtraction(scope, claim).catch(() => undefined);
+          }
         } catch (error) {
-          failed.push({ messageIds, conversationId, error: error instanceof Error ? error.message : String(error) });
-          for (const messageId of messageIds) {
-            passedOver.push(messageId);
-            await this.transcript.releaseExtractionClaim(scope, messageId).catch(() => undefined);
+          failed.push({ messageIds, conversationId, error: errorMessage(error) });
+          for (const claim of claims) {
+            passedOver.push(claim.messageId);
+            await this.transcript.failExtraction(scope, claim).catch(() => undefined);
           }
         }
       }
@@ -88,6 +105,8 @@ export class PendingExtractions {
     scope: MemoryScope,
     conversationId: string,
     batch: PendingExtractionMessage[],
+    /** Filled with the first error of each message whose memories weren't all saved. */
+    saveErrors: Map<string, unknown>,
   ): Promise<AutomaticSemanticMemoryResult> {
     const first = batch[0]!;
     const last = batch.at(-1)!;
@@ -98,11 +117,21 @@ export class PendingExtractions {
     return this.extractor.extractAndSave(scope, conversationId, messages, {
       // Catch-up can run days later; "yesterday" means the day before the message was written.
       targets: batch.map(({ id, createdAt }) => ({ id, writtenAt: createdAt })),
+      onSaveError: (messageId, error) => {
+        if (!saveErrors.has(messageId)) saveErrors.set(messageId, error);
+      },
     });
   }
 }
 
-/** Groups pending messages by conversation, in transcript order, chunked to the batch limit. */
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Groups pending messages by conversation, in transcript order, chunked to the batch limit. A
+ * message that was tried before gets a batch of its own.
+ */
 function batches(pending: PendingExtractionMessage[]): PendingExtractionMessage[][] {
   const byConversation = new Map<string, PendingExtractionMessage[]>();
   for (const message of pending) {
@@ -113,8 +142,17 @@ function batches(pending: PendingExtractionMessage[]): PendingExtractionMessage[
   return [...byConversation.values()].flatMap((group) => {
     group.sort((a, b) => a.sequenceNo - b.sequenceNo);
     const chunks: PendingExtractionMessage[][] = [];
-    for (let start = 0; start < group.length; start += EXTRACTION_BATCH_LIMIT) {
-      chunks.push(group.slice(start, start + EXTRACTION_BATCH_LIMIT));
+    let open: PendingExtractionMessage[] | undefined;
+    for (const message of group) {
+      if (message.extractionAttempts > 0) {
+        chunks.push([message]);
+        open = undefined;
+      } else if (open && open.length < EXTRACTION_BATCH_LIMIT) {
+        open.push(message);
+      } else {
+        open = [message];
+        chunks.push(open);
+      }
     }
     return chunks;
   });

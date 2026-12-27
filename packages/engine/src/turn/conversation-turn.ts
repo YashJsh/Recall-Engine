@@ -149,20 +149,20 @@ export class ConversationTurnMemoryService {
       throw new PreparedConversationTurnError();
     }
 
-    const assistantMessage = await this.transcript.appendAssistantReplyAfter(
+    const { assistantMessage, extractionClaim } = await this.transcript.appendAssistantReplyAfter(
       scope,
       preparedTurn.conversationId,
-      persistedUserMessage.sequenceNo,
+      persistedUserMessage,
       assistantContent,
     );
 
+    const extractionScope: SemanticMemoryScope = {
+      tenantId: scope.tenantId,
+      userId: scope.userId,
+    };
     let semanticMemory: SemanticMemoryTurnOutcome;
     try {
       const messages = await this.loadExtractionContext(scope, preparedTurn.conversationId, persistedUserMessage);
-      const extractionScope: SemanticMemoryScope = {
-        tenantId: scope.tenantId,
-        userId: scope.userId,
-      };
       const result = await this.semanticMemoryExtractor.extractAndSave(
         extractionScope,
         preparedTurn.conversationId,
@@ -175,6 +175,12 @@ export class ConversationTurnMemoryService {
         error: error instanceof Error ? error.message : String(error),
       };
     }
+    // The reply is saved and the outcome is known, so a failed update here must not fail the turn:
+    // the claim runs out and a pending extraction run tries the message again.
+    await (semanticMemory.status === "success"
+      ? this.transcript.markExtracted(extractionScope, extractionClaim.messageId)
+      : this.transcript.failExtraction(extractionScope, extractionClaim)
+    ).catch(() => undefined);
 
     return { assistantMessage, semanticMemory };
   }

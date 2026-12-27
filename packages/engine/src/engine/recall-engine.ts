@@ -81,7 +81,7 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
     await prisma.$queryRaw`SELECT 1`;
     redis = await connectRedis(options.redisUrl, CLIENT_NAME);
 
-    const transcript = new Transcript(prisma);
+    const transcript = new Transcript(prisma, config.extractionRetryDelaysMs);
     const embedder = new FastEmbedTextEmbedder();
     const qdrantUrl = options.qdrantUrl ?? process.env.QDRANT_URL;
     const factIndex = new QdrantVectorIndex({

@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { describe, it } from "node:test";
 import {
   createChatClient,
@@ -76,6 +78,26 @@ describe("createChatClient", () => {
 
     await assert.rejects(client.chat.completions.create(request), { status: 403 });
   });
+
+  for (const [name, startsReply] of [["never replies", false], ["stops midway through its reply", true]] as const) {
+    it(`gives up when the server ${name}`, async () => {
+      const server = createServer((_request, response) => {
+        if (startsReply) response.write('{"choices": [');
+      });
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      try {
+        const client = createChatClient({
+          baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, apiKey: "k", timeoutMs: 200,
+        });
+        await assert.rejects(client.chat.completions.create(request), {
+          name: "LlmRequestError", status: 408, message: "LLM request timed out after 0.2s",
+        });
+      } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+      }
+    });
+  }
 });
 
 describe("parseJsonReply", () => {

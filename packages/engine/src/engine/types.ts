@@ -318,6 +318,11 @@ export interface RecallEngineOptions {
    */
   episodicMemoryScoreThreshold?: number;
   /**
+   * Waits before each retry of a message whose extraction failed, in milliseconds; after the last
+   * one the message is left alone. Defaults to 1, 2, 4 and 8 minutes. `[]` means no retries.
+   */
+  extractionRetryDelaysMs?: readonly number[];
+  /**
    * Bring your own model for fact extraction (also used by `completeTurn`). Defaults to the engine's
    * LLM extractor, configured by RECALL_LLM_BASE_URL, RECALL_LLM_API_KEY and RECALL_LLM_MODEL.
    */
@@ -374,10 +379,14 @@ export interface RecallSemanticFactComparator {
 export interface RecallPendingExtractionResult {
   /**
    * One entry per batch: pending messages of one conversation (at most EXTRACTION_BATCH_LIMIT),
-   * extracted in one model call.
+   * extracted in one model call. `messageIds` are the finished ones; `result` covers the whole batch.
    */
   processed: Array<{ messageIds: string[]; conversationId: string; result: RecallAutomaticSemanticMemoryResult }>;
-  /** One entry per failed batch; its messages stay pending and the next run retries them. */
+  /**
+   * One entry per failed model call (its whole batch), or per message whose memories weren't all
+   * saved. They stay pending, and a run after their wait (`extractionRetryDelaysMs`) retries them
+   * one at a time, until they run out of tries.
+   */
   failed: Array<{ messageIds: string[]; conversationId: string; error: string }>;
 }
 
@@ -396,6 +405,11 @@ export interface RecallEngine {
     /** The scope's conversations, most recent activity first. */
     list(scope: RecallMemoryScope): Promise<RecallConversationOverview[]>;
     prepareTurn(input: PrepareTurnInput): Promise<RecallPreparedTurn>;
+    /**
+     * Saves the reply, then extracts memories from the user's message. If extraction fails, the turn
+     * still completes with `semanticMemory.status` "failed", and the message is left pending for
+     * `processPendingExtractions` to retry.
+     */
     completeTurn(input: CompleteTurnInput): Promise<RecallCompletedTurn>;
     /**
      * Saves messages from a client that runs its own model, in order, with no model call. Skips any
@@ -471,12 +485,13 @@ export interface RecallEngine {
       messages: Array<{ id: string; role: "user" | "assistant"; content: string }>,
     ): Promise<RecallAutomaticSemanticMemoryResult>;
     /**
-     * Extracts the user's pending extractions: user messages saved by `appendMessages`, in any of
-     * the user's sessions, not yet extracted. Same rules as `completeTurn`, but a conversation's
+     * Extracts the user's pending extractions that are due: user messages in any of the user's
+     * sessions that were saved by `appendMessages`, or whose extraction failed in `completeTurn`. Same rules as `completeTurn`, but a conversation's
      * pending messages are extracted in batches (at most EXTRACTION_BATCH_LIMIT per model call), each memory citing its
      * own message. Relative dates resolve against when each message was saved. Each message is
-     * claimed first, so overlapping runs never extract it twice. A failed batch stays pending for
-     * the next run. With nothing pending it does nothing.
+     * claimed first, so overlapping runs don't extract it twice. A failed message stays pending and is
+     * retried by a later run, once its wait (`extractionRetryDelaysMs`) is over. With nothing due it
+     * does nothing.
      */
     processPendingExtractions(scope: RecallSemanticMemoryScope): Promise<RecallPendingExtractionResult>;
   };

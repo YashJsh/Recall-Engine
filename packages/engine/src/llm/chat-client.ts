@@ -6,6 +6,11 @@
 
 export const DEFAULT_LLM_BASE_URL = "https://bedrock-mantle.us-east-1.api.aws/v1";
 export const DEFAULT_LLM_MODEL = "openai.gpt-oss-120b";
+/**
+ * Longest one request may take, reply included. Must stay under the extraction claim (2 minutes):
+ * past that, another run may take the messages a stuck request is still working on.
+ */
+const LLM_TIMEOUT_MS = 60_000;
 
 export interface ChatCompletionRequest {
   model: string;
@@ -25,7 +30,7 @@ export interface ChatClient {
 
 /**
  * A failed LLM request. `status` is the HTTP status, so callers that retry rate limits (status 429,
- * like the eval harness) treat it the same as an SDK error.
+ * like the eval harness) treat it the same as an SDK error. A request that timed out has status 408.
  */
 export class LlmRequestError extends Error {
   constructor(message: string, readonly status: number, readonly retryAfterMs?: number) {
@@ -54,29 +59,43 @@ export function llmSettingsFromEnv(purpose: string, env: NodeJS.ProcessEnv = pro
   };
 }
 
-export function createChatClient(options: { baseUrl: string; apiKey: string; fetch?: typeof fetch }): ChatClient {
+export function createChatClient(options: {
+  baseUrl: string;
+  apiKey: string;
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+}): ChatClient {
   const url = `${options.baseUrl.replace(/\/+$/, "")}/chat/completions`;
   const fetchImpl = options.fetch ?? fetch;
+  const timeoutMs = options.timeoutMs ?? LLM_TIMEOUT_MS;
   return {
     chat: {
       completions: {
         async create(request) {
-          const response = await fetchImpl(url, {
-            method: "POST",
-            headers: { "content-type": "application/json", authorization: `Bearer ${options.apiKey}` },
-            body: JSON.stringify(request),
-          });
-          if (!response.ok) {
-            const detail = (await response.text()).slice(0, 500);
-            throw new LlmRequestError(
-              `LLM request failed with HTTP ${response.status}: ${detail}`,
-              response.status,
-              parseRetryAfter(response.headers.get("retry-after")),
-            );
+          // Covers reading the reply too, not just waiting for it to start.
+          const signal = AbortSignal.timeout(timeoutMs);
+          try {
+            const response = await fetchImpl(url, {
+              method: "POST",
+              headers: { "content-type": "application/json", authorization: `Bearer ${options.apiKey}` },
+              body: JSON.stringify(request),
+              signal,
+            });
+            if (!response.ok) {
+              const detail = (await response.text()).slice(0, 500);
+              throw new LlmRequestError(
+                `LLM request failed with HTTP ${response.status}: ${detail}`,
+                response.status,
+                parseRetryAfter(response.headers.get("retry-after")),
+              );
+            }
+            const body = await response.json() as Partial<ChatCompletionResponse>;
+            if (!Array.isArray(body.choices)) throw new LlmRequestError("LLM response has no choices", response.status);
+            return { choices: body.choices };
+          } catch (error) {
+            if (!signal.aborted || error instanceof LlmRequestError) throw error;
+            throw new LlmRequestError(`LLM request timed out after ${timeoutMs / 1000}s`, 408);
           }
-          const body = await response.json() as Partial<ChatCompletionResponse>;
-          if (!Array.isArray(body.choices)) throw new LlmRequestError("LLM response has no choices", response.status);
-          return { choices: body.choices };
         },
       },
     },
