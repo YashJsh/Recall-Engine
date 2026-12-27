@@ -41,12 +41,16 @@ The engine operation (`saveTurnAndRecall`) for a conversation whose model runs e
 _Avoid_: Sync turn (that is the MCP tool), import, upload
 
 **Sync turn**:
-The MCP tool `sync_turn`: a save turn and recall, then a background pending extraction run. The agent calls it at the start of every user message.
+The MCP tool `sync_turn`: a save turn and recall. The extraction worker picks up the saved messages later. The agent calls it at the start of every user message.
 _Avoid_: Using it for the engine operation
 
 **Pending extraction**:
-A user message saved without a model call (by a save turn and recall, or `appendMessages` directly) whose facts and events haven't been extracted yet, and the later pass that extracts it: in the background after each sync turn, and on startup for messages an earlier process left behind. It follows the same rules as a conversation turn, except that a capped batch of pending messages from one conversation is extracted in one model call, and each memory cites its own message. A message stops being pending only after its memories are saved, so nothing is lost if the process exits mid-way. A conversation turn's message is pending too while `completeTurn` extracts it, so a failed one is picked up by a later pass. Each try claims the message first. If the model call fails, the whole batch stays pending; if only a memory fails to save, just its message does. A failed message is retried on its own after a growing wait (1, 2, 4, then 8 minutes); after the last try it stays pending but is left alone.
+A user message saved without a model call (by a save turn and recall, or `appendMessages` directly) whose facts and events haven't been extracted yet, and the later pass that extracts it: in the background by the extraction worker, or when the host runs it. It follows the same rules as a conversation turn, except that a capped batch of pending messages from one conversation is extracted in one model call, and each memory cites its own message. A message stops being pending only after its memories are saved, so nothing is lost if the process exits mid-way. A conversation turn's message is pending too while `completeTurn` extracts it, so a failed one is picked up by a later pass. Each try claims the message first. If the model call fails, the whole batch stays pending; if only a memory fails to save, just its message does. A failed message is retried on its own after a growing wait (1, 2, 4, then 8 minutes); after the last try it stays pending but is left alone.
 _Avoid_: Queue, job
+
+**Extraction worker**:
+The background loop that runs pending extraction for due messages: at once when started, then a few seconds after each run finishes. A host application starts it explicitly, for every user or for one; the MCP server runs one for its own user.
+_Avoid_: Cron, scheduler
 
 **Memory scope**:
 The tenant, user, and, where applicable, session that define whose memory an operation may access.

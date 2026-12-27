@@ -12,6 +12,8 @@ import {
 } from "../turn/conversation-turn.js";
 import { SaveTurnAndRecall } from "../turn/save-turn-and-recall.js";
 import { PendingExtractions } from "../extraction/pending-extractions.js";
+import { ExtractionWorker } from "../extraction/extraction-worker.js";
+import { assertMemoryScope } from "../memory-index/memory-scope.js";
 import {
   Transcript,
   type ConversationScope,
@@ -43,6 +45,7 @@ import type {
   RecallSaveEventResult,
   RecallConversationOverview,
   RecallAppendMessagesResult,
+  RecallExtractionWorker,
   RecallPendingExtractionResult,
   RecallSaveTurnAndRecallResult,
   RecallConversationMessage,
@@ -172,6 +175,8 @@ interface EngineDependencies {
 
 function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
   let closePromise: Promise<void> | undefined;
+  /** Not yet told to stop. */
+  const workers = new Set<ExtractionWorker>();
 
   return {
     identities: {
@@ -307,8 +312,24 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
           : { status: "duplicate", existingEpisode: toPublicEpisode(result.existingEpisode) };
       },
     },
+    startExtractionWorker({ scope, pollMs, log } = {}): RecallExtractionWorker {
+      if (closePromise) throw new Error("The engine is closed");
+      if (scope) assertMemoryScope(scope);
+      const users = scope && [{ tenantId: scope.tenantId, userId: scope.userId }];
+      const worker = new ExtractionWorker({
+        listUsers: async () => users ?? dependencies.transcript.listUsersDueForExtraction(),
+        process: (user, signal) => dependencies.pendingExtractions.process(user, signal),
+      }, { ...(pollMs === undefined ? {} : { pollMs }), ...(log ? { log } : {}) });
+      workers.add(worker);
+      return {
+        stop(timeoutMs) {
+          workers.delete(worker);
+          return worker.stop(timeoutMs);
+        },
+      };
+    },
     close() {
-      closePromise ??= dependencies.close();
+      closePromise ??= Promise.all([...workers].map((worker) => worker.stop())).then(() => dependencies.close());
       return closePromise;
     },
   };

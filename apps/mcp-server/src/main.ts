@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { userInfo } from "node:os";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { connectRecallEngine, RecallEngineConnectionError, type RecallEngine } from "@recall/engine";
-import { BackgroundExtraction } from "./background-extraction.js";
 import { createRecallMcpServer } from "./server.js";
 
 /** How long shutdown waits for a running extraction; what doesn't finish is caught up next start. */
@@ -54,8 +53,9 @@ export async function main(repoRoot: string): Promise<void> {
     process.exit(1);
   }
 
-  const extraction = new BackgroundExtraction(engine, { tenantId: scope.tenantId, userId: scope.userId }, log);
-  const server = await createRecallMcpServer(engine, { scope, log, extraction });
+  const server = await createRecallMcpServer(engine, { scope, log });
+  // Also catches up on messages an earlier process left pending. Only ever this user's.
+  const extraction = engine.startExtractionWorker({ scope: { tenantId: scope.tenantId, userId: scope.userId }, log });
 
   let shuttingDown = false;
   const shutdown = async (reason: string) => {
@@ -66,7 +66,7 @@ export async function main(repoRoot: string): Promise<void> {
     // never delays a normal exit.
     setTimeout(() => process.exit(process.exitCode ?? 0), EXTRACTION_SHUTDOWN_TIMEOUT_MS + 5_000).unref();
     await server.close().catch(() => undefined);
-    if (!await extraction.close(EXTRACTION_SHUTDOWN_TIMEOUT_MS)) {
+    if (!await extraction.stop(EXTRACTION_SHUTDOWN_TIMEOUT_MS)) {
       log("extraction still running at shutdown; the rest stays pending for the next start");
     }
     await engine.close().catch((error: unknown) => {

@@ -390,6 +390,23 @@ export interface RecallPendingExtractionResult {
   failed: Array<{ messageIds: string[]; conversationId: string; error: string }>;
 }
 
+export interface RecallExtractionWorkerOptions {
+  /** Process only this user. Without it, every user in the database with due pending messages. */
+  scope?: RecallSemanticMemoryScope;
+  /** Wait after each run finishes, in milliseconds. Defaults to 5 seconds. */
+  pollMs?: number;
+  /** Receives what each run extracted, and failures. Defaults to stderr. */
+  log?: (message: string) => void;
+}
+
+export interface RecallExtractionWorker {
+  /**
+   * Stops polling and waits for the model call in progress to finish and save, up to `timeoutMs`
+   * (default 10 seconds). Returns false on timeout. Messages not finished stay pending.
+   */
+  stop(timeoutMs?: number): Promise<boolean>;
+}
+
 export type RecallSemanticMemoryRetrievalOptions = RecallRetrievalOptions;
 
 export interface RecallEngine {
@@ -408,7 +425,7 @@ export interface RecallEngine {
     /**
      * Saves the reply, then extracts memories from the user's message. If extraction fails, the turn
      * still completes with `semanticMemory.status` "failed", and the message is left pending for
-     * `processPendingExtractions` to retry.
+     * the extraction worker or `processPendingExtractions` to retry.
      */
     completeTurn(input: CompleteTurnInput): Promise<RecallCompletedTurn>;
     /**
@@ -512,5 +529,14 @@ export interface RecallEngine {
       input: RecallEventEpisodeInput & { scope: RecallSemanticMemoryScope },
     ): Promise<RecallSaveEventResult>;
   };
+  /**
+   * Starts a background worker that runs `processPendingExtractions` at once, then again `pollMs`
+   * after each run finishes. It picks up new pending messages and retries failed ones once due.
+   * Off unless you call this. Needs a process that keeps running (not a serverless function), and
+   * keeps it running until stopped. Several workers, in one process or many, can run together: each
+   * message is claimed first.
+   */
+  startExtractionWorker(options?: RecallExtractionWorkerOptions): RecallExtractionWorker;
+  /** Stops any extraction workers (waiting up to 10 seconds for them), then disconnects. */
   close(): Promise<void>;
 }

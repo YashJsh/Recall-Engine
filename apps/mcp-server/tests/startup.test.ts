@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import type { AddressInfo } from "node:net";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
+import { connectRecallEngine } from "@recall/engine";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { Pool } from "pg";
@@ -71,6 +75,58 @@ describe("Recall MCP server startup", () => {
       await rm(launchFolder, { recursive: true, force: true });
     }
     assert.match(stderr, /shutting down \(stdin closed\)/);
+  });
+
+  it("extracts its own user's messages by polling, new and left over, and never another user's", async () => {
+    const tenant = `mcp-worker-test-${randomUUID()}`;
+    // Stands in for the LLM API: every message has nothing worth saving.
+    const llm = createServer((request, response) => {
+      request.resume();
+      response.setHeader("content-type", "application/json");
+      response.end(JSON.stringify({ choices: [{ message: { content: '{"facts":[]}' }, finish_reason: "stop" }] }));
+    });
+    await new Promise<void>((resolve) => llm.listen(0, "127.0.0.1", resolve));
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    const engine = await connectRecallEngine();
+    const client = new Client({ name: "recall-mcp-worker-test", version: "0.0.0" });
+    const pending = async () => (await pool.query(
+      `SELECT m."content" FROM "ConversationMessage" m JOIN "Tenant" t ON t."id" = m."tenantId"
+       WHERE t."externalId" = $1 AND m."pendingExtraction"`, [tenant],
+    )).rows.map((row) => row.content as string).sort();
+    const untilPending = async (expected: string[]) => {
+      const deadline = Date.now() + 20_000;
+      while (JSON.stringify(await pending()) !== JSON.stringify(expected)) {
+        assert.ok(Date.now() < deadline, `still pending: ${await pending()}`);
+        await sleep(50);
+      }
+    };
+
+    try {
+      for (const user of ["owner", "other"]) {
+        const scope = await engine.identities.ensureScope({ tenant, userExternalId: user, sessionExternalId: "earlier" });
+        const conversation = await engine.conversations.create(scope);
+        await engine.conversations.appendMessages(scope, conversation.id, [{ role: "user", content: `Left over from ${user}.` }]);
+      }
+      await client.connect(new StdioClientTransport({
+        command: process.execPath,
+        args: [serverEntry],
+        env: {
+          ...process.env, RECALL_TENANT: tenant, RECALL_USER: "owner",
+          RECALL_LLM_BASE_URL: `http://127.0.0.1:${(llm.address() as AddressInfo).port}`, RECALL_LLM_API_KEY: "test",
+        } as Record<string, string>,
+        stderr: "ignore",
+      }));
+      await untilPending(["Left over from other."]);
+
+      await client.callTool({ name: "sync_turn", arguments: { messages: [{ role: "user", content: "A new one." }] } });
+      await untilPending(["Left over from other."]);
+    } finally {
+      await client.close();
+      await engine.close();
+      llm.close();
+      await pool.query('DELETE FROM "Tenant" WHERE "externalId" = $1', [tenant]);
+      await pool.end();
+    }
   });
 
   for (const stop of ["stdin", "SIGTERM"] as const) {

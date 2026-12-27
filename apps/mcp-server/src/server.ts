@@ -10,19 +10,12 @@ import type {
   RecallSemanticMemoryFact,
   RecallSemanticMemoryScope,
 } from "@recall/engine";
-import { BackgroundExtraction } from "./background-extraction.js";
 
 export interface RecallMcpServerConfig {
   /** Whose memory this server reads. Fixed at startup; tools never take identity arguments. */
   scope: RecallMemoryScope;
   /** Receives tool failures (unprefixed). Defaults to stderr, because stdout belongs to the MCP protocol. */
   log?: (message: string) => void;
-  /**
-   * Runs pending extraction for this user. The server starts it once at creation (catch-up for
-   * messages an earlier process left pending) and after each `sync_turn`. Pass one to wait for
-   * it on shutdown; defaults to a new one for the scope's user.
-   */
-  extraction?: BackgroundExtraction;
 }
 
 const SERVER_INFO = { name: "recall", version: "0.1.0" };
@@ -46,7 +39,8 @@ const PROFILE_CHARACTER_BUDGET = 2_000;
  * Builds the Recall MCP server for one memory scope. The instructions carry the user's profile,
  * read once here, so every session starts already knowing the user. Transport-agnostic: the caller connects it
  * to stdio, an in-memory transport in tests, or anything else. Each tool maps directly to engine
- * calls; the server holds no memory logic.
+ * calls; the server holds no memory logic. `sync_turn` only saves messages: the caller runs an
+ * extraction worker to turn them into memories.
  */
 export async function createRecallMcpServer(
   engine: RecallEngine,
@@ -57,8 +51,6 @@ export async function createRecallMcpServer(
   const log = config.log ?? ((message: string) => process.stderr.write(`recall-mcp: ${message}\n`));
   const instructions = await buildInstructions(engine, userScope, log);
   const server = new McpServer(SERVER_INFO, { instructions });
-  const extraction = config.extraction ?? new BackgroundExtraction(engine, userScope, log);
-  extraction.start();
 
   server.registerTool(
     "recall",
@@ -128,8 +120,6 @@ export async function createRecallMcpServer(
     },
     ({ messages }) => runTool("sync_turn", log, async () => {
       const result = await engine.conversations.saveTurnAndRecall(scope, await sessionConversationId(), messages);
-      // Not awaited: the agent gets its memories now; extraction saves new ones in the background.
-      extraction.start();
       return `${formatSyncSummary(result.appended.length, result.skipped.length)}\n\n`
         + formatRecall(result.semanticMemories, result.episodes);
     }),

@@ -511,6 +511,17 @@ export class Transcript {
     });
   }
 
+  /** Every user with at least one message due for extraction. */
+  listUsersDueForExtraction(): Promise<MemoryScope[]> {
+    return this.prisma.conversation.findMany({
+      where: {
+        messages: { some: { pendingExtraction: true, role: MessageRole.user, ...this.dueForExtraction(new Date()) } },
+      },
+      distinct: ["tenantId", "userId"],
+      select: { tenantId: true, userId: true },
+    });
+  }
+
   /**
    * Claims a due message, counting a try. Null when it is no longer pending or due, or another run
    * holds it. The claim runs out after EXTRACTION_CLAIM_MS, so a process that dies doesn't keep it.

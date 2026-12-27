@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
 import { createClient } from "redis";
+import { setTimeout as sleep } from "node:timers/promises";
 import { createPostgresClient } from "../../src/infrastructure/postgres-client.js";
+import { Transcript } from "../../src/transcript/transcript.js";
 import {
   connectRecallEngine,
   ConversationPromptPreparationError,
@@ -1165,6 +1167,136 @@ describe("Recall Engine public API", () => {
       await engine.conversations.appendMessages(scope, conversationId, [{ role: "user", content: "I live in Pune." }]);
       for (let run = 0; run < 3; run += 1) await engine.semanticMemory.processPendingExtractions(userScope);
       assert.equal(calls, 2, "one wait means one retry");
+    });
+  });
+
+  // Every worker here is limited to its test user: one without a scope would extract the pending
+  // messages of real users in the same database.
+  async function untilExtracted(ids: string[]): Promise<void> {
+    const deadline = Date.now() + 10_000;
+    while (await prisma.conversationMessage.count({ where: { id: { in: ids }, pendingExtraction: true } }) > 0) {
+      assert.ok(Date.now() < deadline, "timed out waiting for extraction");
+      await sleep(10);
+    }
+  }
+
+  it("extracts nothing in the background until the worker is started, then picks up new messages itself", async () => {
+    const { extractor, calls } = scriptedExtractor({
+      "I'm vegetarian.": [{ content: "The user is vegetarian.", category: "preference", kind: "fact" }],
+    });
+    await withPendingUser({ semanticFactExtractor: extractor }, async ({ engine, scope, userScope, conversationId }) => {
+      const first = await engine.conversations.appendMessages(scope, conversationId, [{ role: "user", content: "I'm vegetarian." }]);
+      await sleep(200);
+      assert.equal(calls.length, 0);
+
+      const worker = engine.startExtractionWorker({ scope: userScope, pollMs: 20, log: () => undefined });
+      await untilExtracted(first.appended.map((m) => m.id));
+      const second = await engine.conversations.appendMessages(scope, conversationId, [{ role: "user", content: "Thanks." }]);
+      await untilExtracted(second.appended.map((m) => m.id));
+      assert.equal(await worker.stop(), true);
+
+      assert.deepEqual(calls.map((call) => call.targets), [["I'm vegetarian."], ["Thanks."]]);
+      assert.deepEqual((await engine.semanticMemory.listProfile(userScope)).map((f) => f.content), ["The user is vegetarian."]);
+    });
+  });
+
+  it("retries a failed extraction from a later poll once it is due", async () => {
+    const triedAt: number[] = [];
+    const extractor: RecallSemanticFactExtractor = {
+      async extract() {
+        triedAt.push(Date.now());
+        if (triedAt.length === 1) throw new Error("LLM unavailable");
+        return [];
+      },
+    };
+    await withPendingUser({ semanticFactExtractor: extractor, extractionRetryDelaysMs: [300] }, async ({ engine, scope, userScope, conversationId }) => {
+      const { appended } = await engine.conversations.appendMessages(scope, conversationId, [{ role: "user", content: "I live in Pune." }]);
+      const logs: string[] = [];
+      const worker = engine.startExtractionWorker({ scope: userScope, pollMs: 20, log: (message) => logs.push(message) });
+      await untilExtracted([appended[0]!.id]);
+      await worker.stop();
+
+      assert.equal(triedAt.length, 2);
+      assert.ok(triedAt[1]! - triedAt[0]! >= 300, "polls before the wait is over leave it alone");
+      assert.match(logs[0]!, /extraction failed for 1 message of user .*, left pending: LLM unavailable/);
+    });
+  });
+
+  it("limits a worker with a scope to that user, and lists every user with due messages without one", async () => {
+    const { extractor, calls } = scriptedExtractor({});
+    await withPendingUser({ semanticFactExtractor: extractor }, async ({ engine, scope, userScope, conversationId }) => {
+      const tenant = await prisma.tenant.findUniqueOrThrow({ where: { id: scope.tenantId } });
+      const bob = await engine.identities.ensureScope({ tenant: tenant.externalId!, userExternalId: "bob", sessionExternalId: "s1" });
+      const bobConversation = await engine.conversations.create(bob);
+      const alices = await engine.conversations.appendMessages(scope, conversationId, [
+        { role: "user", content: "I'm Alice." }, { role: "user", content: "I live in Pune." },
+      ]);
+      const bobs = await engine.conversations.appendMessages(bob, bobConversation.id, [{ role: "user", content: "I'm Bob." }]);
+      const transcript = new Transcript(prisma);
+      const dueUsers = async () => (await transcript.listUsersDueForExtraction())
+        .filter((user) => user.tenantId === scope.tenantId).map((user) => user.userId).sort();
+      assert.deepEqual(await dueUsers(), [scope.userId, bob.userId].sort());
+
+      const worker = engine.startExtractionWorker({ scope: userScope, pollMs: 20, log: () => undefined });
+      await untilExtracted(alices.appended.map((m) => m.id));
+      await sleep(100);
+      await worker.stop();
+
+      assert.deepEqual(calls.map((call) => call.targets), [["I'm Alice.", "I live in Pune."]]);
+      assert.deepEqual(await dueUsers(), [bob.userId]);
+      await prisma.conversationMessage.update({
+        where: { id: bobs.appended[0]!.id }, data: { nextExtractionAt: new Date(Date.now() + 60_000) },
+      });
+      assert.deepEqual(await dueUsers(), [], "waiting for its retry, so not due");
+    });
+  });
+
+  it("extracts each message once when two workers run together", async () => {
+    const { extractor, calls } = scriptedExtractor({});
+    await withPendingUser({ semanticFactExtractor: extractor }, async ({ engine, scope, userScope, conversationId }) => {
+      const second = await connectRecallEngine({ semanticFactExtractor: extractor });
+      try {
+        const options = { scope: userScope, pollMs: 1, log: () => undefined };
+        const workers = [engine.startExtractionWorker(options), second.startExtractionWorker(options)];
+        const contents = Array.from({ length: 15 }, (_, i) => `Message ${i + 1}.`);
+        const ids: string[] = [];
+        for (const content of contents) {
+          const { appended } = await engine.conversations.appendMessages(scope, conversationId, [{ role: "user", content }]);
+          ids.push(appended[0]!.id);
+        }
+        await untilExtracted(ids);
+        await Promise.all(workers.map((worker) => worker.stop()));
+        assert.deepEqual(calls.flatMap((call) => call.targets).sort(), contents.sort());
+      } finally {
+        await second.close();
+      }
+    });
+  });
+
+  it("finishes the current batch when the engine closes and leaves the rest pending", async () => {
+    let started!: () => void;
+    const firstCall = new Promise<void>((resolve) => { started = resolve; });
+    let calls = 0;
+    const extractor: RecallSemanticFactExtractor = {
+      async extract() {
+        calls += 1;
+        started();
+        await sleep(100);
+        return [];
+      },
+    };
+    await withPendingUser({ semanticFactExtractor: extractor }, async ({ engine, scope, userScope, conversationId }) => {
+      const { appended } = await engine.conversations.appendMessages(scope, conversationId,
+        Array.from({ length: 12 }, (_, i) => ({ role: "user" as const, content: `Message ${i + 1}.` })));
+      engine.startExtractionWorker({ scope: userScope, pollMs: 1, log: () => undefined });
+      await firstCall;
+      await engine.close();
+
+      assert.equal(calls, 1);
+      const states = await Promise.all(appended.map((m) => extractionState(m.id)));
+      assert.deepEqual(states.map((s) => s.pendingExtraction), [...Array(10).fill(false), true, true]);
+      assert.deepEqual(states.slice(10).map((s) => s.extractionAttempts), [0, 0], "never claimed, so due right away next time");
+      assert.throws(() => engine.startExtractionWorker({ scope: userScope }), /engine is closed/);
     });
   });
 });

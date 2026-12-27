@@ -96,7 +96,7 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
    - supersede: replace the old fact
 4. **Save** with `SemanticMemory.save`: it writes Postgres `SemanticMemory` (and marks the old fact superseded in the same transaction), then indexes it in Qdrant. If indexing fails, it throws `MemoryIndexError`; `reindex` repairs it.
 
-If extraction fails, the turn still completes: `completeTurn` returns `semanticMemory.status = "failed"`. The message stays pending, and `processPendingExtractions` retries it after 1, 2, 4 and 8 minutes, then leaves it alone. The host has to call `processPendingExtractions`; nothing runs it automatically in the library.
+If extraction fails, the turn still completes: `completeTurn` returns `semanticMemory.status = "failed"`. The message stays pending, and is retried after 1, 2, 4 and 8 minutes, then left alone. The retries come from the extraction worker (`ExtractionWorker`, `src/extraction/extraction-worker.ts`): `recall.startExtractionWorker()` polls for due messages every 5 seconds. It is off unless the host starts it (the MCP server does, for its own user). A host that can't keep a process running calls `processPendingExtractions` itself.
 
 ## Where each layer gets written
 

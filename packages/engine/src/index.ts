@@ -24,6 +24,8 @@ export type {
   RecallEventEpisodeInput,
   RecallExtractionMessage,
   RecallExtractionTarget,
+  RecallExtractionWorker,
+  RecallExtractionWorkerOptions,
   RecallPendingExtractionResult,
   RecallRetrievedEpisode,
   RecallConversationMessage,
