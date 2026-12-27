@@ -176,9 +176,22 @@ const completed = await recall.conversations.completeTurn({
 await recall.close();                                // on shutdown
 ```
 
+Retry failed extractions, and extract messages saved by `appendMessages` or `saveTurnAndRecall`, with the background worker:
+
+```ts
+const worker = recall.startExtractionWorker();       // all users; { scope } limits it to one
+await worker.stop();                                 // optional: recall.close() stops it too
+```
+
+- Off unless you start it. It polls PostgreSQL at once, then 5 seconds (`pollMs`) after each run finishes. An empty poll is one cheap indexed query.
+- It needs a process that keeps running, such as a server or a worker script. In serverless functions, call `semanticMemory.processPendingExtractions(scope)` on a schedule instead.
+- Several workers can run at once, in one process or many: each message is claimed first.
+- `stop(timeoutMs)` waits for the model call in progress (default 10 seconds). Unfinished messages stay pending.
+- It logs to stderr; pass `log` to change that.
+
 Get the `scope` from your own IDs with `recall.identities.ensureScope({ tenant, userExternalId, sessionExternalId })`. It creates the rows on first use and returns the same scope every time after.
 
-Other operations: `recall.conversations.appendMessages` and `saveTurnAndRecall` (save messages and return relevant memories, for clients that run their own model; no extraction, see the MCP section), `recall.workingMemory.*` (task notes), `recall.semanticMemory.*` (retrieve, getById, listProfile, saveFact, extractAndSave, processPendingExtractions), and `recall.episodicMemory.*` (retrieve, list, saveEvent).
+Other operations: `recall.conversations.appendMessages` and `saveTurnAndRecall` (save messages and return relevant memories, for clients that run their own model; they stay pending until the worker extracts them), `recall.workingMemory.*` (task notes), `recall.semanticMemory.*` (retrieve, getById, listProfile, saveFact, extractAndSave, processPendingExtractions), and `recall.episodicMemory.*` (retrieve, list, saveEvent).
 
 ### Use it from Claude Code (MCP)
 
@@ -193,11 +206,11 @@ claude mcp add recall --scope user \
 - `RECALL_TENANT` (default `local`) and `RECALL_USER` (default: your OS username) choose whose memory it uses. Use the same values in every client (Claude Code, Cursor, Claude Desktop) to share one memory.
 - The server reads the repo's root `.env` itself, wherever the client launches it from. Variables set in the client config win.
 - Tools (none takes an identity):
-  - `sync_turn({ messages })`: the agent calls it at the start of every user message with up to 20 recent messages, ending with the user's new one. It saves them to one transcript conversation per MCP session (messages already saved are skipped) and returns memories relevant to the new message. New facts and events are extracted in the background after it returns (pending extraction), so they show up in later turns and sessions.
+  - `sync_turn({ messages })`: the agent calls it at the start of every user message with up to 20 recent messages, ending with the user's new one. It saves them to one transcript conversation per MCP session (messages already saved are skipped) and returns memories relevant to the new message. The extraction worker saves new facts and events in the background (it polls every 5 seconds), so they show up in later turns and sessions.
   - `recall({ query, limit? })` searches facts and past events.
   - `list_episodes({ limit? })` lists recent events, newest first.
 - Each session starts already knowing you: the server instructions carry your profile and preference facts (newest first, up to 20 facts / about 500 tokens), read once when the client connects. Facts learned mid-session show up in the next session; `recall` finds them sooner. This only affects MCP sessions, not apps that use the engine directly.
-- Pending extraction also runs once at startup, catching up on messages an earlier session saved but didn't extract (e.g. it was closed mid-way). On shutdown the server waits up to 10 s for a running extraction. A failed message waits 1, 2, 4, then 8 minutes between tries, and is retried by the first run after its wait.
+- The worker only processes this user's messages. Its first poll is at startup, catching up on messages an earlier session saved but didn't extract (e.g. it was closed mid-way). On shutdown the server waits up to 10 s for a running extraction. A failed message waits 1, 2, 4, then 8 minutes between tries, and is retried by the first poll after its wait.
 - Logs go to stderr. If PostgreSQL, Redis, or Qdrant is down, the server exits with a message saying how to start them.
 
 To read the Memory Lab demo's memory, use its identity: `-e RECALL_TENANT=recall-engine-next-demo -e RECALL_USER=recall-engine-next-demo-user`.
@@ -232,7 +245,7 @@ Set these as environment variables, or pass the matching option to `connectRecal
 | `RECALL_EPISODIC_MEMORY_TOP_K` / `_SCORE_THRESHOLD` | 3 / 0.6 | Episode recall |
 | `RECALL_EPISODIC_MEMORY_EVENT_DURABILITY_THRESHOLD` | 0.3 | Minimum durability to save an event |
 
-Option only: `extractionRetryDelaysMs`, the waits before each retry of a failed extraction (default 1, 2, 4 and 8 minutes). `completeTurn` leaves a message pending when its extraction fails; call `semanticMemory.processPendingExtractions` regularly to retry it.
+Option only: `extractionRetryDelaysMs`, the waits before each retry of a failed extraction (default 1, 2, 4 and 8 minutes). `completeTurn` leaves a message pending when its extraction fails; the extraction worker (`startExtractionWorker`) retries it, or call `semanticMemory.processPendingExtractions` yourself.
 
 ## Project layout
 

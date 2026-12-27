@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import {
@@ -11,7 +12,6 @@ import {
   type RecallSemanticMemoryCategory,
 } from "@recall/engine";
 import { Pool } from "pg";
-import { BackgroundExtraction } from "../src/background-extraction.js";
 import { createRecallMcpServer } from "../src/server.js";
 
 // Used only to delete the test tenants afterwards; the engine has no tenant deletion API.
@@ -19,14 +19,11 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const tenant = `mcp-server-test-${randomUUID()}`;
 let engine: RecallEngine;
 const clients: Client[] = [];
-const extractions: BackgroundExtraction[] = [];
 
-/** What the scripted extractor returns for each user message, and an optional gate it waits on. */
+/** What the scripted extractor returns for each user message. */
 const extractionScript = new Map<string, Array<{ content: string; category: RecallSemanticMemoryCategory }>>();
-let extractionGate: Promise<void> | undefined;
 const scriptedExtractor: RecallSemanticFactExtractor = {
   async extract({ messages, targets }) {
-    await extractionGate;
     const targetIds = new Set(targets.map((target) => target.id));
     return messages.filter((message) => targetIds.has(message.id)).flatMap((target) =>
       (extractionScript.get(target.content) ?? []).map((fact) => ({
@@ -35,27 +32,38 @@ const scriptedExtractor: RecallSemanticFactExtractor = {
   },
 };
 
-/** A connected client, plus the server's background extraction so tests can wait for it. */
-async function connectSession(
-  scope: RecallMemoryScope,
-  serverEngine: RecallEngine = engine,
-): Promise<{ client: Client; extraction: BackgroundExtraction }> {
-  const userScope = { tenantId: scope.tenantId, userId: scope.userId };
-  const extraction = new BackgroundExtraction(serverEngine, userScope, () => undefined);
-  extractions.push(extraction);
-  const server = await createRecallMcpServer(serverEngine, { scope, extraction });
-  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  const client = new Client({ name: "recall-mcp-test", version: "0.0.0" });
-  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
-  clients.push(client);
-  return { client, extraction };
-}
-
 async function connectClient(
   scope: RecallMemoryScope,
   serverEngine: RecallEngine = engine,
 ): Promise<Client> {
-  return (await connectSession(scope, serverEngine)).client;
+  const server = await createRecallMcpServer(serverEngine, { scope });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: "recall-mcp-test", version: "0.0.0" });
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+  clients.push(client);
+  return client;
+}
+
+/** Runs the user's extraction worker, as main does, until none of their messages is pending. */
+async function extractPending(scope: RecallMemoryScope): Promise<void> {
+  const worker = engine.startExtractionWorker({
+    scope: { tenantId: scope.tenantId, userId: scope.userId }, pollMs: 20, log: () => undefined,
+  });
+  try {
+    const deadline = Date.now() + 10_000;
+    for (;;) {
+      const { rows } = await pool.query(
+        `SELECT 1 FROM "ConversationMessage" m JOIN "Conversation" c ON c."id" = m."conversationId"
+         WHERE c."tenantId" = $1 AND c."userId" = $2 AND m."pendingExtraction"`,
+        [scope.tenantId, scope.userId],
+      );
+      if (rows.length === 0) return;
+      assert.ok(Date.now() < deadline, "timed out waiting for extraction");
+      await sleep(20);
+    }
+  } finally {
+    await worker.stop();
+  }
 }
 
 function scopeFor(userExternalId: string): Promise<RecallMemoryScope> {
@@ -102,7 +110,6 @@ before(async () => {
 });
 
 after(async () => {
-  await Promise.all(extractions.map((extraction) => extraction.idle()));
   await Promise.all(clients.map((client) => client.close()));
   await engine?.close();
   await pool.query('DELETE FROM "Tenant" WHERE "externalId" = $1', [tenant]);
@@ -335,48 +342,22 @@ describe("Recall MCP server", () => {
     assert.equal((await engine.conversations.list(scope)).length, conversationsBefore, "nothing was saved");
   });
 
-  it("returns from sync_turn before extraction finishes, and a later session recalls the fact", async () => {
+  it("saves messages without extracting them, and a later session recalls the fact once the worker has", async () => {
     const scope = await scopeFor("extraction-user");
     extractionScript.set("I'm learning Rust these days.", [{ content: "The user is learning Rust.", category: "profile" }]);
-    let openGate!: () => void;
-    extractionGate = new Promise((resolve) => { openGate = resolve; });
-    const { client, extraction } = await connectSession(scope);
+    const client = await connectClient(scope);
 
-    try {
-      const synced = await client.callTool({ name: "sync_turn", arguments: { messages: [
-        { role: "user", content: "I'm learning Rust these days." },
-      ] } });
-      assert.match(textOf(synced), /^Saved 1 new message\./);
-      assert.doesNotMatch(textOf(synced), /learning Rust/, "extraction is still waiting at the gate");
-    } finally {
-      openGate();
-      extractionGate = undefined;
-    }
-    await extraction.idle();
+    const synced = await client.callTool({ name: "sync_turn", arguments: { messages: [
+      { role: "user", content: "I'm learning Rust these days." },
+    ] } });
+    assert.match(textOf(synced), /^Saved 1 new message\./);
+    assert.doesNotMatch(textOf(synced), /learning Rust/);
+    await extractPending(scope);
 
-    const later = await connectClient(await engine.identities.ensureScope({
-      tenant, userExternalId: "extraction-user", sessionExternalId: randomUUID(),
-    }));
+    const later = await connectClient(await scopeFor("extraction-user"));
     const recalled = await later.callTool({ name: "sync_turn", arguments: { messages: [
       { role: "user", content: "Which programming language am I learning?" },
     ] } });
     assert.match(textOf(recalled), /- \[profile\] The user is learning Rust\./);
-  });
-
-  it("extracts messages left pending by an earlier process when a session starts", async () => {
-    const scope = await scopeFor("catch-up-user");
-    extractionScript.set("My favourite editor is Helix.", [{ content: "The user's favourite editor is Helix.", category: "preference" }]);
-    const conversation = await engine.conversations.create(scope);
-    await engine.conversations.appendMessages(scope, conversation.id, [
-      { role: "user", content: "My favourite editor is Helix." },
-    ]);
-
-    const { client, extraction } = await connectSession(await engine.identities.ensureScope({
-      tenant, userExternalId: "catch-up-user", sessionExternalId: randomUUID(),
-    }));
-    await extraction.idle();
-
-    const recalled = await client.callTool({ name: "recall", arguments: { query: "favourite editor" } });
-    assert.match(textOf(recalled), /- \[preference\] The user's favourite editor is Helix\./);
   });
 });

@@ -51,7 +51,8 @@ export class PendingExtractions {
     private readonly extractor: SemanticMemoryTurnExtractor,
   ) {}
 
-  async process(scope: MemoryScope): Promise<PendingExtractionResult> {
+  /** Once `signal` aborts, the current batch finishes and the rest stays pending. */
+  async process(scope: MemoryScope, signal?: AbortSignal): Promise<PendingExtractionResult> {
     const processed: ProcessedPendingExtraction[] = [];
     const failed: FailedPendingExtraction[] = [];
     /** Failed here, or claimed by another run: not fetched again in this run. */
@@ -64,6 +65,7 @@ export class PendingExtractions {
       if (pending.length === 0) return { processed, failed };
 
       for (const unclaimed of batches(pending)) {
+        if (signal?.aborted) return { processed, failed };
         const batch: PendingExtractionMessage[] = [];
         const claims: ExtractionClaim[] = [];
         for (const message of unclaimed) {

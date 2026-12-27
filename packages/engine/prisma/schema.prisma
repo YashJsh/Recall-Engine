@@ -1,6 +1,7 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
@@ -111,7 +112,8 @@ model ConversationMessage {
 
   @@unique([tenantId, conversationId, sequenceNo])
   @@unique([tenantId, conversationId, id])
-  @@index([tenantId, pendingExtraction])
+  /// Only pending messages, so the extraction worker's polls stay cheap however long the transcript gets.
+  @@index([tenantId, conversationId], map: "ConversationMessage_pendingExtraction_idx", where: { pendingExtraction: true })
 }
 
 model ConversationSummary {
