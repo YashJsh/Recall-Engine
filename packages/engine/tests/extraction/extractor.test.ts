@@ -185,22 +185,16 @@ describe("LlmSemanticFactExtractor", () => {
 
     await assert.rejects(
       extractorReturning(partial, undefined, "length").extract(single("user-1", "I live in Pune.")),
-      /cut off at the output token limit/,
+      /cut off at the model's output limit/,
     );
   });
 
-  it("gives the model more output room as the batch grows", async () => {
-    const caps: number[] = [];
-    const extractor = extractorReturning(emptyFacts, (params) => { caps.push(params.max_completion_tokens ?? 0); });
-    const batch = (size: number): ExtractionInput => ({
-      messages: Array.from({ length: size }, (_, i) => ({ id: `user-${i}`, role: "user" as const, content: `Message ${i}` })),
-      targets: Array.from({ length: size }, (_, i) => ({ id: `user-${i}`, writtenAt: new Date("2026-11-25T10:00:00Z") })),
-    });
+  it("sends no output token limit", async () => {
+    let sent: CreateParams | undefined;
+    await extractorReturning(emptyFacts, (params) => { sent = params; }).extract(single("user-1", "I live in Pune."));
 
-    await extractor.extract(batch(1));
-    await extractor.extract(batch(10));
-    await extractor.extract(batch(40));
-
-    assert.deepEqual(caps, [1300, 4000, 8192]);
+    assert.ok(sent);
+    assert.equal("max_completion_tokens" in sent, false);
+    assert.equal("max_tokens" in sent, false);
   });
 });

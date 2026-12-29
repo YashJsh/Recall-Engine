@@ -26,7 +26,6 @@ export class LlmSummaryGenerator implements SummaryGenerator {
     const completion = await this.client.chat.completions.create({
       model: this.model,
       temperature: 0.2,
-      max_completion_tokens: 1024,
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         {
@@ -41,7 +40,7 @@ export class LlmSummaryGenerator implements SummaryGenerator {
     const choice = completion.choices[0];
     // A cut-off summary would silently drop the rest of the history it replaces.
     if (choice?.finish_reason === "length") {
-      throw new Error("Summary was cut off at the output token limit before finishing");
+      throw new Error("Summary was cut off at the model's output limit before finishing");
     }
     const summary = choice?.message?.content;
     if (typeof summary !== "string" || !summary.trim()) {

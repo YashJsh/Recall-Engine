@@ -12,10 +12,14 @@ export const DEFAULT_LLM_MODEL = "openai.gpt-oss-120b";
  */
 const LLM_TIMEOUT_MS = 60_000;
 
+/**
+ * There is deliberately no output token limit: a reasoning model's hidden thinking counts against it,
+ * so a tight limit cuts off some answers and loses the memories in them. The provider's own default
+ * still applies (8192 for Bedrock's gpt-oss-120b, measured), and LLM_TIMEOUT_MS bounds a slow reply.
+ */
 export interface ChatCompletionRequest {
   model: string;
   temperature?: number;
-  max_completion_tokens?: number;
   messages: Array<{ role: "system" | "user" | "assistant"; content: string }>;
 }
 

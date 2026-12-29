@@ -1,14 +1,6 @@
 import { createChatClient, DEFAULT_LLM_MODEL, jsonReplyInstruction, llmSettingsFromEnv, parseJsonReply, type ChatClient } from "../llm/chat-client.js";
 import { SemanticMemoryCategory, type SemanticMemoryCategory as SemanticMemoryCategoryType } from "../generated/prisma/enums.js";
 
-/**
- * Output budget: the model's hidden reasoning counts against it too, and both grow with the number
- * of targets (~1.1k tokens for one target, ~2k for ten in our eval). Base + per-target leaves about
- * 2x headroom; the ceiling bounds a runaway answer.
- */
-const OUTPUT_TOKENS_BASE = 1000;
-const OUTPUT_TOKENS_PER_TARGET = 300;
-const OUTPUT_TOKENS_MAX = 8192;
 const CATEGORIES = Object.values(SemanticMemoryCategory);
 
 const KINDS = ["fact", "event", "task", "request"] as const;
@@ -185,7 +177,6 @@ export class LlmSemanticFactExtractor {
     const completion = await this.client.chat.completions.create({
       model: this.model,
       temperature: 0.1,
-      max_completion_tokens: Math.min(OUTPUT_TOKENS_BASE + OUTPUT_TOKENS_PER_TARGET * targets.length, OUTPUT_TOKENS_MAX),
       messages: [
         { role: "system", content: `${SYSTEM_PROMPT}\n\n${jsonReplyInstruction(FACTS_SCHEMA)}` },
         { role: "user", content: JSON.stringify({ messages: requestMessages }) },
@@ -196,7 +187,7 @@ export class LlmSemanticFactExtractor {
     // A cut-off answer can still be valid JSON with only some of the facts. Treating it as complete
     // would mark every target extracted and lose the rest, so fail and let the caller retry.
     if (choice?.finish_reason === "length") {
-      throw new Error("Extraction was cut off at the output token limit before finishing");
+      throw new Error("Extraction was cut off at the model's output limit before finishing");
     }
     const response = choice?.message?.content;
     if (typeof response !== "string" || !response.trim()) throw new Error("The LLM returned an empty extraction response");

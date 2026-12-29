@@ -56,7 +56,6 @@ export class LlmEpisodeComparator implements EpisodeComparator {
     const completion = await client.chat.completions.create({
       model,
       temperature: 0,
-      max_completion_tokens: 512,
       messages: [
         {
           role: "system",
@@ -89,7 +88,7 @@ ${jsonReplyInstruction(COMPARISON_SCHEMA)}`,
 
     const choice = completion.choices[0];
     if (choice?.finish_reason === "length") {
-      throw new Error("Episode comparison was cut off at the output token limit before finishing");
+      throw new Error("Episode comparison was cut off at the model's output limit before finishing");
     }
     const response = choice?.message?.content;
     if (typeof response !== "string" || !response.trim()) {
