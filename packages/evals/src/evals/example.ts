@@ -31,7 +31,7 @@ export const exampleEval: EvalDefinition<ExampleCase> = {
       const fact = await engine.semanticMemory.saveFact({
         scope: userScope,
         content: testCase.fact,
-        category: "profile",
+        category: "identity_personal_life",
         sourceConversationId: conversation.id,
         sourceMessageId: message.id,
       });

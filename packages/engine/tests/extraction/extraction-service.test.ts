@@ -47,10 +47,11 @@ describe("AutomaticSemanticMemoryService", () => {
     ];
     const fact: SemanticFactCandidate = {
       content: "The user wants to use Redis directly for working memory.",
-      category: SemanticMemoryCategory.preference,
+      category: SemanticMemoryCategory.preferences_beliefs,
       kind: "fact",
       durability: 0.9,
       occurredAt: null,
+      validUntil: new Date("2099-01-26T00:00:00Z"),
       sourceMessageId: owner.sourceMessageId,
     };
     const service = new AutomaticSemanticMemoryService(
@@ -58,7 +59,7 @@ describe("AutomaticSemanticMemoryService", () => {
         fact,
         {
           content: "The user agrees to use Redis for working memory.",
-          category: SemanticMemoryCategory.preference,
+          category: SemanticMemoryCategory.preferences_beliefs,
           kind: "fact",
           durability: 0.9,
           occurredAt: null,
@@ -76,6 +77,7 @@ describe("AutomaticSemanticMemoryService", () => {
       assert.equal(result.saved.length, 1);
       assert.equal(result.saved[0]?.content, fact.content);
       assert.equal(result.saved[0]?.sourceMessage.id, owner.sourceMessageId);
+      assert.equal(result.saved[0]?.validUntil?.toISOString(), "2099-01-26T00:00:00.000Z");
       assert.deepEqual(result.skipped.map(({ reason }) => reason), [
         "confirmation_only",
         "duplicate_in_batch",
@@ -95,7 +97,7 @@ describe("AutomaticSemanticMemoryService", () => {
     const service = new AutomaticSemanticMemoryService(
       { extract: async () => [{
         content: "The user likes hiking.",
-        category: SemanticMemoryCategory.profile,
+        category: SemanticMemoryCategory.identity_personal_life,
         kind: "fact",
         durability: 0.9,
         occurredAt: null,
@@ -122,7 +124,7 @@ describe("AutomaticSemanticMemoryService", () => {
     ];
     const candidate = (content: string, kind: SemanticFactCandidate["kind"], durability: number): SemanticFactCandidate => ({
       content,
-      category: SemanticMemoryCategory.preference,
+      category: SemanticMemoryCategory.preferences_beliefs,
       kind,
       durability,
       occurredAt: null,

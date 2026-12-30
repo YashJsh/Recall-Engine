@@ -6,6 +6,7 @@ Measures how well Recall remembers (see #26). Private; not published.
 pnpm eval:<name> [--runs 3] [--split dev|heldout|all]   # example, retrieval, extraction, updates
 pnpm test:evals                                          # harness unit + integration tests
 pnpm eval:<name> --dataset-version v2                  # run another dataset version (evals are pinned to v1)
+pnpm eval:<name> --cases id,id                          # only these cases; saved in results/partial, never compared with full runs
 pnpm --filter @recall/evals dataset:release <eval>/v<N>  # freeze a dataset version
 pnpm judge:check                                         # agreement of the configured judge with hand labels
 ```
@@ -27,9 +28,10 @@ table and the change from the previous result, and writes `results/<date>-<HHMM>
   - `extraction`: replays each labeled message through the real pipeline (`appendMessages` at midday
     UTC on the case's `writtenAt`, then `processPendingExtractions`), one user per case, and scores
     what was saved from the target message: precision, recall, F1 (exact text match, else the judge),
-    kind/category/date accuracy over matched pairs, and skip accuracy. Labels marked `optional` are
+    kind/category/date accuracy over matched pairs, and skip accuracy. Category is not
+    scored while the datasets use the old three categories. Labels marked `optional` are
     neither a miss when absent nor junk when present. 3 runs by default; `--verdicts` prints every
-    judge verdict for hand-checking. Needs `RECALL_LLM_API_KEY` (extractor) and `EVAL_JUDGE_API_KEY` (judge).
+    judge verdict for hand-checking. `--concurrency 5` runs five cases at once. Needs `RECALL_LLM_API_KEY` (extractor) and `EVAL_JUDGE_API_KEY` (judge).
   - `updates`: replays scripted scenarios (dated sessions days apart, one conversation each) through
     the real pipeline, one user per scenario, extracting after each session. Then code checks through
     the public API: how many active or superseded facts (`semanticMemory.getById` on every fact saved)

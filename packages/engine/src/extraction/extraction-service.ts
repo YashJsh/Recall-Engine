@@ -197,6 +197,7 @@ export class AutomaticSemanticMemoryService {
         category: candidate.category,
         sourceConversationId,
         sourceMessageId: candidate.sourceMessageId,
+        validUntil: candidate.validUntil ?? null,
         ...(supersedesMemoryId ? { supersedesMemoryId } : {}),
       });
       if (supersedesMemoryId) supersededMemoryIds.push(supersedesMemoryId);

@@ -158,7 +158,7 @@ describe("Recall Engine public API", () => {
       const savedFact = await engine.semanticMemory.saveFact({
         scope: { tenantId: scope.tenantId, userId: scope.userId },
         content: "The user prefers Redis for working memory.",
-        category: "preference",
+        category: "preferences_beliefs",
         sourceConversationId: conversation.id,
         sourceMessageId: messages[0]!.id,
       });
@@ -355,15 +355,15 @@ describe("Recall Engine public API", () => {
     };
     const { extractor } = scriptedExtractor({
       "I ran my first half marathon yesterday!": [{
-        content: "The user ran their first half marathon on 2026-11-01.", category: "profile", kind: "event",
+        content: "The user ran their first half marathon on 2026-11-01.", category: "identity_personal_life", kind: "event",
         occurredAt: new Date("2026-11-01T00:00:00Z"),
       }],
       "My legs are still sore from the half marathon I ran on Sunday.": [{
-        content: "The user ran a half marathon on 2026-10-31 and still has sore legs.", category: "profile", kind: "event",
+        content: "The user ran a half marathon on 2026-10-31 and still has sore legs.", category: "identity_personal_life", kind: "event",
         occurredAt: new Date("2026-10-31T00:00:00Z"),
       }],
       "I ran a full marathon yesterday.": [{
-        content: "The user ran a full marathon on 2026-11-02.", category: "profile", kind: "event",
+        content: "The user ran a full marathon on 2026-11-02.", category: "identity_personal_life", kind: "event",
         occurredAt: new Date("2026-11-02T00:00:00Z"),
       }],
     });
@@ -474,20 +474,20 @@ describe("Recall Engine public API", () => {
         }
         return saved;
       };
-      const [oldCity] = await saveFacts(scope, [{ content: "The user lives in Paris.", category: "profile" }]);
+      const [oldCity] = await saveFacts(scope, [{ content: "The user lives in Paris.", category: "identity_personal_life" }]);
       await saveFacts(scope, [
-        { content: "The user prefers short answers.", category: "preference" },
-        { content: "The project uses Postgres.", category: "project_fact" },
-        { content: "The user lives in Berlin.", category: "profile", supersedesMemoryId: oldCity!.id },
+        { content: "The user prefers short answers.", category: "preferences_beliefs" },
+        { content: "The project uses Postgres.", category: "projects_instructions" },
+        { content: "The user lives in Berlin.", category: "identity_personal_life", supersedesMemoryId: oldCity!.id },
       ]);
-      await saveFacts(otherScope, [{ content: "Bob likes tea.", category: "preference" }]);
+      await saveFacts(otherScope, [{ content: "Bob likes tea.", category: "preferences_beliefs" }]);
       const userScope = { tenantId: scope.tenantId, userId: scope.userId };
 
       const profile = await engine.semanticMemory.listProfile(userScope);
       const limited = await engine.semanticMemory.listProfile(userScope, { limit: 1 });
 
-      assert.deepEqual(profile.map((fact) => fact.content), ["The user lives in Berlin.", "The user prefers short answers."]);
-      assert.deepEqual(profile.map((fact) => fact.category), ["profile", "preference"]);
+      assert.deepEqual(profile.map((fact) => fact.content), ["The user lives in Berlin.", "The project uses Postgres.", "The user prefers short answers."]);
+      assert.deepEqual(profile.map((fact) => fact.category), ["identity_personal_life", "projects_instructions", "preferences_beliefs"]);
       assert.deepEqual(limited.map((fact) => fact.content), ["The user lives in Berlin."]);
     } finally {
       await engine.close();
@@ -558,7 +558,7 @@ describe("Recall Engine public API", () => {
           if (!content.includes("promoted yesterday")) return [];
           const day = new Date(writtenAt.toISOString().slice(0, 10));
           return [{
-            content: "The user got promoted.", category: "profile" as const, kind: "event" as const,
+            content: "The user got promoted.", category: "identity_personal_life" as const, kind: "event" as const,
             durability: 0.9, occurredAt: new Date(day.getTime() - DAY_MS), sourceMessageId: id,
           }];
         });
@@ -663,7 +663,7 @@ describe("Recall Engine public API", () => {
         userMessage: "I'm vegetarian, and I adopted a dog named Modi in March.",
       });
       const source = { sourceConversationId: earlier.id, sourceMessageId: prepared.userMessage.id };
-      await engine.semanticMemory.saveFact({ scope: userScope, content: "The user is vegetarian.", category: "preference", ...source });
+      await engine.semanticMemory.saveFact({ scope: userScope, content: "The user is vegetarian.", category: "preferences_beliefs", ...source });
       await engine.episodicMemory.saveEvent({
         scope: userScope, content: "The user adopted a dog named Modi.", occurredAt: new Date("2026-03-10T00:00:00Z"), ...source,
       });
@@ -690,9 +690,9 @@ describe("Recall Engine public API", () => {
 
   it("extracts pending synced user messages into cited facts and episodes, once", async () => {
     const { extractor, calls, currentDates } = scriptedExtractor({
-      "I'm learning Rust these days.": [{ content: "The user is learning Rust.", category: "profile", kind: "fact" }],
+      "I'm learning Rust these days.": [{ content: "The user is learning Rust.", category: "identity_personal_life", kind: "fact" }],
       "I ran a half marathon on 2026-12-01.": [{
-        content: "The user ran a half marathon.", category: "profile", kind: "event",
+        content: "The user ran a half marathon.", category: "identity_personal_life", kind: "event",
         occurredAt: new Date("2026-12-01T00:00:00Z"),
       }],
     });
@@ -737,10 +737,10 @@ describe("Recall Engine public API", () => {
   it("processes only the scope user's pending messages, comparing facts as the turn flow does", async () => {
     const { extractor } = scriptedExtractor({
       "I moved from Go to Rust for my side projects.": [
-        { content: "The user writes side projects in Rust.", category: "profile", kind: "fact" },
+        { content: "The user writes side projects in Rust.", category: "identity_personal_life", kind: "fact" },
       ],
-      "As I said, I'm vegetarian.": [{ content: "The user is vegetarian.", category: "preference", kind: "fact" }],
-      "I live in Pune.": [{ content: "The user lives in Pune.", category: "profile", kind: "fact" }],
+      "As I said, I'm vegetarian.": [{ content: "The user is vegetarian.", category: "preferences_beliefs", kind: "fact" }],
+      "I live in Pune.": [{ content: "The user lives in Pune.", category: "identity_personal_life", kind: "fact" }],
     });
     // Rust updates the Go fact; vegetarian repeats the saved one.
     const comparator: RecallSemanticFactComparator = {
@@ -769,9 +769,9 @@ describe("Recall Engine public API", () => {
       });
       const source = { sourceConversationId: earlier.id, sourceMessageId: prepared.userMessage.id };
       const go = await engine.semanticMemory.saveFact({
-        scope: aliceUser, content: "The user writes side projects in Go.", category: "profile", ...source,
+        scope: aliceUser, content: "The user writes side projects in Go.", category: "identity_personal_life", ...source,
       });
-      await engine.semanticMemory.saveFact({ scope: aliceUser, content: "The user is vegetarian.", category: "preference", ...source });
+      await engine.semanticMemory.saveFact({ scope: aliceUser, content: "The user is vegetarian.", category: "preferences_beliefs", ...source });
       const aliceConversation = await engine.conversations.create(alice);
       const bobConversation = await engine.conversations.create(bob);
       await engine.conversations.appendMessages(alice, aliceConversation.id, [
@@ -837,14 +837,14 @@ describe("Recall Engine public API", () => {
         const byContent = (text: string) => messages.find((m) => m.content === text)?.id ?? "";
         assert.deepEqual(targets.map((t) => t.id), [byContent("I'm vegetarian."), byContent("I adopted a dog named Modi on 2026-12-02.")]);
         return [
-          { content: "The user is vegetarian.", category: "preference", kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: byContent("I'm vegetarian.") },
+          { content: "The user is vegetarian.", category: "preferences_beliefs", kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: byContent("I'm vegetarian.") },
           {
-            content: "The user adopted a dog named Modi.", category: "profile", kind: "event", durability: 0.8,
+            content: "The user adopted a dog named Modi.", category: "identity_personal_life", kind: "event", durability: 0.8,
             occurredAt: new Date("2026-12-02T00:00:00Z"), sourceMessageId: byContent("I adopted a dog named Modi on 2026-12-02."),
           },
           // Cites a message already extracted by the turn flow: outside this batch.
-          { content: "The user lives in Pune.", category: "profile", kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: outsideId },
-          { content: "The user likes tea.", category: "preference", kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: "made-up-id" },
+          { content: "The user lives in Pune.", category: "identity_personal_life", kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: outsideId },
+          { content: "The user likes tea.", category: "preferences_beliefs", kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: "made-up-id" },
         ];
       },
     };
@@ -986,9 +986,9 @@ describe("Recall Engine public API", () => {
 
   it("retries only the message whose memory failed to save, and finishes the rest of the batch", async () => {
     const { extractor, calls } = scriptedExtractor({
-      "I live in Pune.": [{ content: "The user lives in Pune.", category: "profile", kind: "fact" }],
-      "Yes, Pune city.": [{ content: "The user lives in Pune city.", category: "profile", kind: "fact" }],
-      "I'm vegetarian.": [{ content: "The user is vegetarian.", category: "preference", kind: "fact" }],
+      "I live in Pune.": [{ content: "The user lives in Pune.", category: "identity_personal_life", kind: "fact" }],
+      "Yes, Pune city.": [{ content: "The user lives in Pune city.", category: "identity_personal_life", kind: "fact" }],
+      "I'm vegetarian.": [{ content: "The user is vegetarian.", category: "preferences_beliefs", kind: "fact" }],
     });
     let failing = true;
     const comparator: RecallSemanticFactComparator = {
@@ -1079,7 +1079,7 @@ describe("Recall Engine public API", () => {
   it("retries a message whose extraction failed in completeTurn", async () => {
     let failing = true;
     const { extractor: scripted } = scriptedExtractor({
-      "I live in Pune.": [{ content: "The user lives in Pune.", category: "profile", kind: "fact" }],
+      "I live in Pune.": [{ content: "The user lives in Pune.", category: "identity_personal_life", kind: "fact" }],
     });
     const extractor: RecallSemanticFactExtractor = {
       async extract(input) {
@@ -1182,7 +1182,7 @@ describe("Recall Engine public API", () => {
 
   it("extracts nothing in the background until the worker is started, then picks up new messages itself", async () => {
     const { extractor, calls } = scriptedExtractor({
-      "I'm vegetarian.": [{ content: "The user is vegetarian.", category: "preference", kind: "fact" }],
+      "I'm vegetarian.": [{ content: "The user is vegetarian.", category: "preferences_beliefs", kind: "fact" }],
     });
     await withPendingUser({ semanticFactExtractor: extractor }, async ({ engine, scope, userScope, conversationId }) => {
       const first = await engine.conversations.appendMessages(scope, conversationId, [{ role: "user", content: "I'm vegetarian." }]);

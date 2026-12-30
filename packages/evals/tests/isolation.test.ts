@@ -35,7 +35,7 @@ describe("isolation", () => {
       { role: "user", content: "I keep bees on my balcony." },
     ]);
     await run.engine.semanticMemory.saveFact({
-      scope: userScope, content: "The user keeps bees.", category: "profile",
+      scope: userScope, content: "The user keeps bees.", category: "identity_personal_life",
       sourceConversationId: conversation.id, sourceMessageId: appended[0]!.id,
     });
     assert.equal(await tenantExists(tenant), true);

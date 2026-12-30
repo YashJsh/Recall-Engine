@@ -100,7 +100,7 @@ sequenceDiagram
   Host->>RE: completeTurn(answer)
   RE->>PG: save answer (transcript)
   RE->>X: newest user message (+4 earlier as context, + today's date)
-  X-->>RE: candidates {kind, durability, occurredAt}
+  X-->>RE: candidates {kind, durability, occurredAt, validUntil}
   RE->>RE: write gate (routing)
   RE->>PG: save facts / episodes
   RE->>QD: index vectors
@@ -209,7 +209,7 @@ claude mcp add recall --scope user \
   - `sync_turn({ messages })`: the agent calls it at the start of every user message with up to 20 recent messages, ending with the user's new one. It saves them to one transcript conversation per MCP session (messages already saved are skipped) and returns memories relevant to the new message. The extraction worker saves new facts and events in the background (it polls every 5 seconds), so they show up in later turns and sessions.
   - `recall({ query, limit? })` searches facts and past events.
   - `list_episodes({ limit? })` lists recent events, newest first.
-- Each session starts already knowing you: the server instructions carry your profile and preference facts (newest first, up to 20 facts / about 500 tokens), read once when the client connects. Facts learned mid-session show up in the next session; `recall` finds them sooner. This only affects MCP sessions, not apps that use the engine directly.
+- Each session starts already knowing you: the server instructions carry your facts (every category, newest first, up to 20 facts / about 500 tokens), read once when the client connects. Facts learned mid-session show up in the next session; `recall` finds them sooner. This only affects MCP sessions, not apps that use the engine directly.
 - The worker only processes this user's messages. Its first poll is at startup, catching up on messages an earlier session saved but didn't extract (e.g. it was closed mid-way). On shutdown the server waits up to 10 s for a running extraction. A failed message waits 1, 2, 4, then 8 minutes between tries, and is retried by the first poll after its wait.
 - Logs go to stderr. If PostgreSQL, Redis, or Qdrant is down, the server exits with a message saying how to start them.
 
@@ -261,6 +261,7 @@ packages/engine/                   @recall/engine, the library
     semantic-memory/               facts: save, supersede, retrieve, compare
     episodic-memory/               episodes: save events, retrieve, list
     working-memory/                Redis task notes
+    prompts/                       LLM prompts, one file each
     memory-index/                  vector index, verified retrieval, shared scope/source checks
     infrastructure/                PostgreSQL and Redis clients
     generated/                     Prisma client (generated)

@@ -1,5 +1,11 @@
 export type RecallMessageRole = "system" | "user" | "assistant" | "tool";
-export type RecallSemanticMemoryCategory = "preference" | "profile" | "project_fact";
+export type RecallSemanticMemoryCategory =
+  | "identity_personal_life"
+  | "relationships_social_life"
+  | "career_education"
+  | "goals_aspirations"
+  | "preferences_beliefs"
+  | "projects_instructions";
 export type RecallSemanticMemoryStatus = "active" | "superseded";
 export type RecallPromptRole = RecallMessageRole;
 
@@ -43,6 +49,8 @@ export interface RecallEpisode {
   sourceConversationId: string;
   /** The user message the event came from. */
   sourceMessageId: string;
+  /** When the user said it: the source message's time. */
+  statedAt: Date;
   createdAt: Date;
 }
 
@@ -199,6 +207,10 @@ export interface RecallSemanticMemoryFact {
   sourceConversationId: string;
   sourceMessageId: string;
   supersedesMemoryId: string | null;
+  /** When the user said it: the source message's time. */
+  statedAt: Date;
+  /** The last day the fact is true (UTC), or null. After it, the fact is kept but no longer recalled. */
+  validUntil: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -208,6 +220,8 @@ export interface RecallSemanticMemoryFactInput {
   category: RecallSemanticMemoryCategory;
   sourceConversationId: string;
   sourceMessageId: string;
+  /** The last day the fact is true (UTC). After it, the fact is kept but no longer recalled. */
+  validUntil?: Date | null;
   supersedesMemoryId?: string;
 }
 
@@ -231,6 +245,8 @@ export interface RecallSemanticFactCandidate {
   durability: number;
   /** Events only: the date it happened, or null. */
   occurredAt: Date | null;
+  /** Facts only: the last day it is true (UTC), when the user gave an end. */
+  validUntil?: Date | null;
   sourceMessageId: string;
 }
 
@@ -489,7 +505,7 @@ export interface RecallEngine {
     ): Promise<RecallRetrievedSemanticMemory[]>;
     getById(scope: RecallSemanticMemoryScope, memoryId: string): Promise<RecallSemanticMemoryFact | null>;
     /**
-     * The user's active `profile` and `preference` facts, most recent first. `limit` defaults to 20
+     * The user's active facts that are still valid, of every category, most recent first. `limit` defaults to 20
      * (max 100). For host-built prompts that should always know who the user is.
      */
     listProfile(scope: RecallSemanticMemoryScope, options?: { limit?: number }): Promise<RecallSemanticMemoryFact[]>;

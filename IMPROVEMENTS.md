@@ -183,3 +183,16 @@ Compare the dates of the source messages before superseding: a fact from an olde
 ### Related: the claim covers a whole batch, the timeout one call
 
 One LLM request may take up to 60 seconds, but a batch makes several (one extraction, then comparisons) under a single 2-minute claim. Several slow calls could outlast the claim, and another run could extract the same messages again. Real batches of 10 took 18 to 35 seconds. If this shows up, renew the claim while the batch is running.
+
+## 14. Recover messages that ran out of extraction tries
+
+**Status:** Deferred. Known limit of the extraction retries (#50, #51).
+
+### Current behavior and risk
+
+A message is tried 5 times: once, then after 1, 2, 4 and 8 minutes. If every try fails, it stays saved and pending, but nothing tries it again. So an LLM outage longer than about 15 minutes, or a wrong API key, leaves the messages from that time without memories even after the problem is fixed. The only sign is the failure lines in the log. The text itself isn't lost.
+
+### Proposed improvement
+
+- Add a way to list messages that are out of tries, and to reset them so the worker picks them up again.
+- Don't use up tries when the whole LLM is failing (outage, bad key, rate limit), only when one message is the problem. Or add longer waits at the end, such as 1 hour and 1 day.

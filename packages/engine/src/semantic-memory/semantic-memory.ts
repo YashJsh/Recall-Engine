@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
-import { SemanticMemoryCategory, SemanticMemoryStatus } from "../generated/prisma/enums.js";
+import { SemanticMemoryStatus, type SemanticMemoryCategory } from "../generated/prisma/enums.js";
 import type { VectorIndex } from "../memory-index/vector-index.js";
 import { assertMemoryScope, findOwnedUserMessage, isUuid, type MemoryScope } from "../memory-index/memory-scope.js";
 import {
@@ -16,7 +16,8 @@ const semanticMemoryInclude = {
 const DEFAULT_RETRIEVAL_LIMIT = 5;
 const DEFAULT_PROFILE_LIMIT = 20;
 const MAX_PROFILE_LIMIT = 100;
-const PROFILE_CATEGORIES = [SemanticMemoryCategory.profile, SemanticMemoryCategory.preference];
+/** Most hits one index query may return. */
+const MAX_INDEX_LIMIT = 100;
 
 export type SemanticMemoryScope = MemoryScope;
 
@@ -25,6 +26,8 @@ export interface CreateSemanticMemoryInput {
   category: SemanticMemoryCategory;
   sourceConversationId: string;
   sourceMessageId: string;
+  /** The last day the fact is true (UTC). After it, the fact is kept but no longer used. */
+  validUntil?: Date | null;
   supersedesMemoryId?: string;
 }
 
@@ -93,24 +96,31 @@ export class SemanticMemory {
     await this.writeIndex(fact);
   }
 
-  /** Active facts for the query, best match first, verified against PostgreSQL. */
+  /** Active facts for the query that are still valid today, best match first, verified against PostgreSQL. */
   async retrieve(
     scope: SemanticMemoryScope,
     queryText: string,
     options: SemanticMemoryRetrievalOptions = {},
   ): Promise<RetrievedSemanticMemory[]> {
     assertMemoryScope(scope);
+    const limit = options.limit ?? DEFAULT_RETRIEVAL_LIMIT;
+    const today = startOfTodayUtc();
+    // The index doesn't know about expiry, so ask for enough extra hits that expired facts can't crowd out valid ones.
+    const expired = await this.prisma.semanticMemory.count({
+      where: { tenantId: scope.tenantId, userId: scope.userId, status: SemanticMemoryStatus.active, validUntil: { lt: today } },
+    });
     const hits = await retrieveVerified(
       this.index,
       queryText,
       { tenantId: scope.tenantId, userId: scope.userId, status: SemanticMemoryStatus.active },
-      { ...options, defaultLimit: DEFAULT_RETRIEVAL_LIMIT },
+      { ...options, limit: Math.max(limit, Math.min(limit + expired, MAX_INDEX_LIMIT)), defaultLimit: DEFAULT_RETRIEVAL_LIMIT },
       async (id) => {
         const fact = await this.getById(scope, id);
-        return fact?.status === SemanticMemoryStatus.active ? fact : null;
+        if (fact?.status !== SemanticMemoryStatus.active) return null;
+        return fact.validUntil === null || fact.validUntil >= today ? fact : null;
       },
     );
-    return hits.map(({ record, score }) => ({
+    return hits.slice(0, limit).map(({ record, score }) => ({
       semanticMemoryId: record.id,
       content: record.content,
       category: record.category,
@@ -120,7 +130,7 @@ export class SemanticMemory {
     }));
   }
 
-  /** The user's active profile and preference facts, most recent first. */
+  /** The user's active facts that are still valid today, of every category, most recent first. */
   listProfile(scope: SemanticMemoryScope, options: { limit?: number } = {}): Promise<SemanticMemoryRecord[]> {
     assertMemoryScope(scope);
     const limit = options.limit ?? DEFAULT_PROFILE_LIMIT;
@@ -132,7 +142,7 @@ export class SemanticMemory {
         tenantId: scope.tenantId,
         userId: scope.userId,
         status: SemanticMemoryStatus.active,
-        category: { in: PROFILE_CATEGORIES },
+        OR: [{ validUntil: null }, { validUntil: { gte: startOfTodayUtc() } }],
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: limit,
@@ -197,6 +207,8 @@ export class SemanticMemory {
           category: input.category,
           sourceConversationId: input.sourceConversationId,
           sourceMessageId: input.sourceMessageId,
+          statedAt: source.createdAt,
+          validUntil: input.validUntil ?? null,
           supersedesMemoryId: input.supersedesMemoryId,
         },
         include: semanticMemoryInclude,
@@ -216,6 +228,12 @@ export class SemanticMemory {
       include: semanticMemoryInclude,
     });
   }
+}
+
+/** A fact is valid through its whole last day, so only days before today have expired. */
+function startOfTodayUtc(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
 /** Formats retrieved facts as reference data, never as additional model instructions. */

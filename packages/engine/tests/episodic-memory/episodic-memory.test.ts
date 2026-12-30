@@ -101,7 +101,7 @@ describe("Event episodes from automatic extraction", () => {
     const { conversation, messages } = await conversationWith(owner.scope, ["I won a marathon yesterday and I'm vegetarian."]);
     const source = messages[0]!;
     const candidate = (content: string, kind: SemanticFactCandidate["kind"], durability: number, occurredAt: Date | null = null): SemanticFactCandidate => ({
-      content, category: SemanticMemoryCategory.profile, kind, durability, occurredAt, sourceMessageId: source.id,
+      content, category: SemanticMemoryCategory.identity_personal_life, kind, durability, occurredAt, sourceMessageId: source.id,
     });
     const marathonDate = new Date("2026-11-24T00:00:00Z");
     const service = new AutomaticSemanticMemoryService(
@@ -147,7 +147,7 @@ describe("Event episodes from automatic extraction", () => {
     let target = messages[0]!;
     const service = new AutomaticSemanticMemoryService(
       { extract: async () => [{
-        content: "The user won a marathon.", category: SemanticMemoryCategory.profile,
+        content: "The user won a marathon.", category: SemanticMemoryCategory.identity_personal_life,
         kind: "event", durability: 0.6, occurredAt: null, sourceMessageId: target.id,
       }] },
       facts,
@@ -181,7 +181,7 @@ describe("Event episodes from automatic extraction", () => {
     const { conversation, messages } = await conversationWith(owner.scope, ["I won a marathon yesterday."]);
     const service = new AutomaticSemanticMemoryService(
       { extract: async () => [{
-        content: "The user won a marathon.", category: SemanticMemoryCategory.profile,
+        content: "The user won a marathon.", category: SemanticMemoryCategory.identity_personal_life,
         kind: "event", durability: 0.9, occurredAt: null, sourceMessageId: messages[0]!.id,
       }] },
       services().facts,
@@ -268,6 +268,7 @@ describe("EpisodicMemory", () => {
       assert.equal(hit?.episodeId, saved.id);
       assert.equal(hit?.content, "The user ran a marathon on 2026-11-22.");
       assert.equal(hit?.occurredAt?.toISOString(), occurredAt.toISOString());
+      assert.equal(saved.statedAt.toISOString(), messages[0]!.createdAt.toISOString());
       assert.equal(hit?.sourceMessageId, messages[0]!.id);
     } finally {
       await prisma.tenant.delete({ where: { id: owner.tenantId } });

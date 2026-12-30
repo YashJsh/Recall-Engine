@@ -29,7 +29,7 @@ function scenario(overrides: Partial<UpdatesScenario> = {}): UpdatesScenario {
 }
 
 const snapshot = (overrides: Partial<MemorySnapshot> = {}): MemorySnapshot => ({ facts: [], episodes: [], retrieved: {}, ...overrides });
-const fact = (content: string, status = "active") => ({ id: content, content, category: "profile", status });
+const fact = (content: string, status = "active") => ({ id: content, content, category: "identity_personal_life", status });
 
 describe("validateScenario", () => {
   it("accepts a well-formed scenario", () => {
@@ -198,11 +198,11 @@ describe("updates eval", () => {
           return targets.flatMap(({ id, writtenAt }): RecallSemanticFactCandidate[] => {
             const content = messages.find((m) => m.id === id)!.content;
             const text = factFor(content);
-            if (text) return [{ content: text, category: "profile", kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: id }];
+            if (text) return [{ content: text, category: "identity_personal_life", kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: id }];
             const day = new Date(writtenAt);
             day.setUTCHours(0, 0, 0, 0);
             // A different wording per message, so the engine can't skip it as an exact repeat.
-            return [{ content: `The user ran a half marathon (${content})`, category: "profile", kind: "event", durability: 0.8, occurredAt: day, sourceMessageId: id }];
+            return [{ content: `The user ran a half marathon (${content})`, category: "identity_personal_life", kind: "event", durability: 0.8, occurredAt: day, sourceMessageId: id }];
           });
         },
       };

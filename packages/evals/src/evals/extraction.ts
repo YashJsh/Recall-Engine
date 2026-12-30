@@ -104,6 +104,9 @@ export interface CaseScore {
   pass: boolean;
 }
 
+/** The datasets still label facts with these; the engine now has six other categories, so they can't be scored. */
+const OLD_CATEGORIES = new Set(["preference", "profile", "project_fact"]);
+
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Lowercase, punctuation stripped, whitespace collapsed. */
@@ -188,7 +191,9 @@ export function scoreCase(observation: CaseObservation): CaseScore {
     const expected = testCase.expected[pair.expected]!;
     const actual = saved[pair.actual]!;
     kindChecks.push(expected.kind === actual.kind);
-    if (expected.kind === "fact" && actual.kind === "fact" && expected.category) categoryChecks.push(expected.category === actual.category);
+    if (expected.kind === "fact" && actual.kind === "fact" && expected.category && !OLD_CATEGORIES.has(expected.category)) {
+      categoryChecks.push(expected.category === actual.category);
+    }
     if (expected.kind === "event" && actual.kind === "event") dateChecks.push(dateMatches(expected, actual.occurredAt));
   }
   const skipClean = testCase.expected.length === 0 ? saved.length === 0 : null;
@@ -317,11 +322,17 @@ export const extractionEval: EvalDefinition<ExtractionCase> = {
   datasetVersion: "v1",
   usesJudge: true,
   defaultRuns: 3,
-  flags: { verdicts: { type: "boolean", description: "print every judge verdict (for hand-checking the judge)" } },
+  flags: {
+    verdicts: { type: "boolean", description: "print every judge verdict (for hand-checking the judge)" },
+    concurrency: { type: "string", description: "messages extracted at once (default 1)" },
+  },
 
-  async run({ engine, tenant, cases, judge, runIndex, log }) {
+  async run({ engine, tenant, cases, judge, runIndex, log, flags }) {
+    const concurrency = flags.concurrency === undefined ? 1 : Number(flags.concurrency);
+    if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error("--concurrency must be a positive integer");
     const observations: CaseObservation[] = [];
-    for (const [index, testCase] of cases.entries()) {
+    let done = 0;
+    const runCase = async (testCase: (typeof cases)[number], index: number) => {
       // A user per case: facts from other cases can't be deduped against or superseded.
       const scope = await engine.identities.ensureScope({
         tenant, userExternalId: `eval-user-${testCase.id}`, sessionExternalId: `eval-session-${testCase.id}`,
@@ -339,9 +350,15 @@ export const extractionEval: EvalDefinition<ExtractionCase> = {
       // Context user messages are extracted too (they're pending); only the target is scored.
       const { saved, extracted } = collectForMessage(results, target.id);
       const { pairs, verdicts } = await pairMemories(testCase, saved, judge);
-      observations.push({ id: testCase.id, split: testCase.split, testCase, saved, extracted, pairs, verdicts });
-      log(`  run ${runIndex + 1} case ${index + 1}/${cases.length} ${testCase.id}: ${saved.length} saved`);
-    }
+      observations[index] = { id: testCase.id, split: testCase.split, testCase, saved, extracted, pairs, verdicts };
+      done += 1;
+      log(`  run ${runIndex + 1} case ${done}/${cases.length} ${testCase.id}: ${saved.length} saved`);
+    };
+    // Each worker takes the next case; every case has its own user, so they can't affect each other.
+    const queue = cases.entries();
+    await Promise.all(Array.from({ length: concurrency }, async () => {
+      for (const [index, testCase] of queue) await runCase(testCase, index);
+    }));
 
     const scores = observations.map(scoreCase);
     return {

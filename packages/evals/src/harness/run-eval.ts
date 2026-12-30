@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { DEFAULT_LLM_BASE_URL, DEFAULT_LLM_MODEL, type RecallEngine, type RecallMemoryScope } from "@recall/engine";
 import { EVAL_TENANT_PREFIX, openIsolatedRun, type EvalEngineOptions } from "../isolation/isolation.js";
@@ -78,6 +79,8 @@ export interface RunEvalOptions {
   /** Overrides the eval's `datasetVersion`. */
   datasetVersion?: string;
   resultsDir?: string;
+  /** Run only these cases. Results go to `<resultsDir>/partial`, so full runs are never compared with them. */
+  caseIds?: string[];
   flags?: EvalFlagValues;
   /** Overrides the judge built from EVAL_JUDGE_* (tests pass a fake). */
   judge?: Judge;
@@ -101,12 +104,19 @@ export async function runEval<Case extends DatasetCase>(
   const runs = options.runs ?? definition.defaultRuns ?? 3;
   if (!Number.isInteger(runs) || runs < 1) throw new Error("runs must be a positive integer");
   const split = options.split ?? "dev";
-  const resultsDir = options.resultsDir ?? RESULTS_DIR;
+  const resultsDir = options.caseIds ? join(options.resultsDir ?? RESULTS_DIR, "partial") : options.resultsDir ?? RESULTS_DIR;
   const log = options.log ?? (() => undefined);
 
   // Integrity check first: a tampered released dataset fails before anything connects.
   const dataset = await loadDataset<Case>(options.datasetsDir ?? DATASETS_DIR, definition.dataset, split, options.datasetVersion ?? definition.datasetVersion);
   if (dataset.cases.length === 0) throw new Error(`Dataset ${dataset.name}/${dataset.version} has no ${split} cases`);
+  if (options.caseIds) {
+    const known = new Set(dataset.cases.map(({ id }) => id));
+    const unknown = options.caseIds.filter((id) => !known.has(id));
+    if (options.caseIds.length === 0 || unknown.length > 0) throw new Error(`Unknown or no case ids: ${unknown.join(", ")}`);
+    const wanted = new Set(options.caseIds);
+    dataset.cases = dataset.cases.filter(({ id }) => wanted.has(id));
+  }
   const judge = definition.usesJudge ? options.judge ?? createJudgeFromEnv(JUDGE_CACHE_DIR) : null;
   const previous = await findPreviousResult(resultsDir, definition.name, split);
   const createdAt = new Date();

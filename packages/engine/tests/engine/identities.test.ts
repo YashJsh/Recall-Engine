@@ -107,7 +107,7 @@ describe("Ensure scope", () => {
     const fact = await engine.semanticMemory.saveFact({
       scope: userScope,
       content: "The user prefers green tea in the morning.",
-      category: "preference",
+      category: "preferences_beliefs",
       sourceConversationId: conversation.id,
       sourceMessageId: prepared.userMessage.id,
     });

@@ -16,11 +16,13 @@ enum MessageRole {
 }
 
 enum SemanticMemoryCategory {
-  preference
-  profile
-  project_fact
+  identity_personal_life
+  relationships_social_life
+  career_education
+  goals_aspirations
+  preferences_beliefs
+  projects_instructions
 }
-
 
 enum SemanticMemoryStatus {
   active
@@ -140,6 +142,10 @@ model SemanticMemory {
   sourceConversationId String                 @db.Uuid
   sourceMessageId      String                 @db.Uuid
   supersedesMemoryId   String?                @db.Uuid
+  /// When the user said it: the source message's time.
+  statedAt             DateTime               @db.Timestamptz(6)
+  /// Last day the fact is true (UTC midnight of that day). Null when the user gave no end.
+  validUntil           DateTime?              @db.Timestamptz(6)
   createdAt            DateTime               @default(now()) @db.Timestamptz(6)
   updatedAt            DateTime               @updatedAt @db.Timestamptz(6)
   user                 User                   @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Cascade)
@@ -159,6 +165,8 @@ model Episode {
   content              String              @db.Text
   /// Event date. Null when the event has no clear date.
   occurredAt           DateTime?           @db.Timestamptz(6)
+  /// When the user said it: the source message's time.
+  statedAt             DateTime            @db.Timestamptz(6)
   sourceConversationId String              @db.Uuid
   /// The user message the event was extracted from.
   sourceMessageId      String              @db.Uuid

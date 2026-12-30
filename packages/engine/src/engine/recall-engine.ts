@@ -462,6 +462,8 @@ function toPublicFact(fact: SemanticMemoryRecord): RecallSemanticMemoryFact {
     sourceConversationId: fact.sourceConversationId,
     sourceMessageId: fact.sourceMessageId,
     supersedesMemoryId: fact.supersedesMemoryId,
+    statedAt: fact.statedAt,
+    validUntil: fact.validUntil,
     createdAt: fact.createdAt,
     updatedAt: fact.updatedAt,
   };
@@ -484,6 +486,7 @@ function toPublicEpisode(episode: EpisodeRecord): RecallEpisode {
     occurredAt: episode.occurredAt,
     sourceConversationId: episode.sourceConversationId,
     sourceMessageId: episode.sourceMessageId,
+    statedAt: episode.statedAt,
     createdAt: episode.createdAt,
   };
 }

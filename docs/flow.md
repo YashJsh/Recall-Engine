@@ -85,9 +85,10 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
 2. **Extract** (`LlmSemanticFactExtractor`, `src/extraction/extractor.ts`; routing in `AutomaticSemanticMemoryService.extractAndSave`, `src/extraction/extraction-service.ts`):
    - Send the newest user message as the target (written now), plus up to 4 earlier messages as context, to the engine's LLM.
    - Pending extraction (`PendingExtractions`, `src/extraction/pending-extractions.ts`) uses the same path but sends a batch of pending user messages from one conversation (at most `EXTRACTION_BATCH_LIMIT`) as targets in one call. Each target carries the date it was written. Context comes from the stored transcript: up to 4 messages before the first target, plus the messages between targets.
-   - It returns `{content, category, kind, durability, occurredAt, sourceMessageId}` for each candidate. A candidate whose `sourceMessageId` is not one of the targets is skipped (`unsupported_source`).
+   - The prompt (`src/prompts/extraction.ts`) sets the reply format: a JSON array. The extractor reads it into `{content, category, kind, durability, occurredAt, validUntil, sourceMessageId}` for each candidate. A missing message ID is filled in when there is one target; in a batch it fails the reply. A candidate whose `sourceMessageId` is not one of the targets is skipped (`unsupported_source`).
    - Routing:
-     - `kind = fact` with durability ≥ 0.7 goes on to the steps below (semantic memory).
+     - `kind = fact` with durability ≥ 0.7 goes on to the steps below (semantic memory). After its `validUntil` day it is kept, but left out of search, the profile and comparisons.
+     - Facts and events both save `statedAt`, the source message's time.
      - `kind = event` with durability ≥ 0.3 is saved as an **event episode** (`EpisodicMemory.saveEvent`). Events skip the comparator. The same event text from the same user message is skipped (`duplicate_episode`), so retries are safe; mentioned again in another message, it is saved again.
      - Everything else is skipped.
 3. **Compare** each fact with similar existing ones (`src/semantic-memory/fact-comparator.ts`). The result is one of:
