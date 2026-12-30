@@ -15,12 +15,19 @@ export type MemoryKind = "fact" | "event";
 export const KINDS: readonly MemoryKind[] = ["fact", "event"];
 const KIND_LABEL: Record<MemoryKind, string> = { fact: "facts", event: "episodes" };
 
+/** The category each old dataset label is saved as. */
+const CATEGORY_OF_LABEL = {
+  profile: "identity_personal_life",
+  preference: "preferences_beliefs",
+  project_fact: "projects_instructions",
+} as const;
+
 export interface SeedMemory {
   id: string;
   kind: MemoryKind;
   content: string;
-  /** Facts only. */
-  category?: "preference" | "profile" | "project_fact";
+  /** Facts only. The datasets still use the old three categories; see CATEGORY_OF_LABEL. */
+  category?: keyof typeof CATEGORY_OF_LABEL;
   /** Events only: YYYY-MM-DD. */
   occurredAt?: string;
 }
@@ -244,7 +251,7 @@ export const retrievalEval: EvalDefinition<RetrievalCase> = {
       const source = { sourceConversationId: seedConversation.id, sourceMessageId: appended[index]!.id };
       if (memory.kind === "fact") {
         const saved = await engine.semanticMemory.saveFact({
-          scope: userScope, content: memory.content, category: memory.category ?? "profile", ...source,
+          scope: userScope, content: memory.content, category: CATEGORY_OF_LABEL[memory.category ?? "profile"], ...source,
         });
         datasetIdOf.set(saved.id, memory.id);
       } else {

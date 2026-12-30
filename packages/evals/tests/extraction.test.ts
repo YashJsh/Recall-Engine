@@ -35,7 +35,7 @@ function fakeJudge(same: Array<[string, string]>): Judge & { calls: number } {
   return judge;
 }
 
-const fact = (content: string, category = "profile"): ActualMemory => ({ kind: "fact", content, category, occurredAt: null, durability: 0.9 });
+const fact = (content: string, category = "identity_personal_life"): ActualMemory => ({ kind: "fact", content, category, occurredAt: null, durability: 0.9 });
 const event = (content: string, occurredAt: string | null): ActualMemory => ({ kind: "event", content, category: null, occurredAt, durability: 0.8 });
 
 function testCase(overrides: Partial<ExtractionCase>): ExtractionCase {
@@ -117,10 +117,15 @@ describe("scoreCase and scoreExtraction", () => {
   });
 
   it("does not fail a case on category alone", () => {
-    const c = testCase({ expected: [{ kind: "fact", content: "f", category: "preference" }] });
-    const score = scoreCase(observe(c, [fact("f", "profile")], [{ expected: 0, actual: 0, by: "exact" }]));
+    const c = testCase({ expected: [{ kind: "fact", content: "f", category: "preferences_beliefs" }] });
+    const score = scoreCase(observe(c, [fact("f")], [{ expected: 0, actual: 0, by: "exact" }]));
     assert.equal(score.pass, true);
     assert.deepEqual(score.categoryChecks, [false]);
+  });
+
+  it("does not score category against the old three labels", () => {
+    const c = testCase({ expected: [{ kind: "fact", content: "f", category: "preference" }] });
+    assert.deepEqual(scoreCase(observe(c, [fact("f")], [{ expected: 0, actual: 0, by: "exact" }])).categoryChecks, []);
   });
 
   it("micro-averages counts and scores skip cases", () => {
@@ -151,27 +156,27 @@ describe("scoreCase and scoreExtraction", () => {
 
 describe("collectForMessage", () => {
   const candidate = (content: string, kind: "fact" | "event" | "request", sourceMessageId: string, durability = 0.9): RecallSemanticFactCandidate =>
-    ({ content, category: "profile", kind, durability, occurredAt: kind === "event" ? new Date("2026-11-25T00:00:00Z") : null, sourceMessageId });
+    ({ content, category: "identity_personal_life", kind, durability, occurredAt: kind === "event" ? new Date("2026-11-25T00:00:00Z") : null, sourceMessageId });
 
   it("keeps only the target message's memories, with durability and skip reasons", () => {
     const fromTarget = candidate("The user lives in Oslo.", "fact", "t");
     const fromEvent = candidate("The user was promoted on 2026-11-25.", "event", "t", 0.85);
     const fromRequest = candidate("Suggest a schedule.", "request", "t", 0.05);
     const fromContext = candidate("The user has a dog named Max.", "fact", "ctx");
-    const base = { id: "", category: "profile" as const, status: "active" as const, sourceConversationId: "c", supersedesMemoryId: null, createdAt: new Date(), updatedAt: new Date() };
+    const base = { id: "", category: "identity_personal_life" as const, status: "active" as const, sourceConversationId: "c", supersedesMemoryId: null, statedAt: new Date(), validUntil: null, createdAt: new Date(), updatedAt: new Date() };
     const result: RecallAutomaticSemanticMemoryResult = {
       extracted: [fromTarget, fromEvent, fromRequest, fromContext],
       saved: [
         { ...base, content: fromTarget.content, sourceMessageId: "t" },
         { ...base, content: fromContext.content, sourceMessageId: "ctx" },
       ],
-      savedEpisodes: [{ id: "e", content: fromEvent.content, occurredAt: fromEvent.occurredAt, sourceConversationId: "c", sourceMessageId: "t", createdAt: new Date() }],
+      savedEpisodes: [{ id: "e", content: fromEvent.content, occurredAt: fromEvent.occurredAt, sourceConversationId: "c", sourceMessageId: "t", statedAt: new Date(), createdAt: new Date() }],
       skipped: [{ candidate: { ...fromRequest }, reason: "not_a_fact" }],
       supersededMemoryIds: [],
     };
     const { saved, extracted } = collectForMessage([result], "t");
     assert.deepEqual(saved, [
-      { kind: "fact", content: "The user lives in Oslo.", category: "profile", occurredAt: null, durability: 0.9 },
+      { kind: "fact", content: "The user lives in Oslo.", category: "identity_personal_life", occurredAt: null, durability: 0.9 },
       { kind: "event", content: "The user was promoted on 2026-11-25.", category: null, occurredAt: "2026-11-25", durability: 0.85 },
     ]);
     assert.deepEqual(extracted.map((c) => c.outcome), ["saved", "saved", "not_a_fact"]);
@@ -231,7 +236,7 @@ describe("extraction eval", () => {
         { id: "ctx-dog", writtenAt: "2026-12-14", context: [
           { role: "user", content: "My dog is called Max." },
           { role: "assistant", content: "Nice!" },
-        ], message: "Actually his name is Bruno.", expected: [{ kind: "fact", category: "profile", content: "The user's dog is named Bruno." }] },
+        ], message: "Actually his name is Bruno.", expected: [{ kind: "fact", category: "identity_personal_life", content: "The user's dog is named Bruno." }] },
         { id: "skip-question", writtenAt: "2026-10-03", message: "How do closures work?", expected: [], skip: "question" },
       ];
       await mkdir(join(root, "datasets", "extraction", "v1", "dev"), { recursive: true });
@@ -246,10 +251,10 @@ describe("extraction eval", () => {
             seenDates.push(writtenAt.toISOString());
             const day = new Date(writtenAt.getTime() - 86_400_000);
             day.setUTCHours(0, 0, 0, 0);
-            if (content.includes("promoted")) return [{ content: `The user was promoted on ${day.toISOString().slice(0, 10)}.`, category: "profile", kind: "event", durability: 0.85, occurredAt: day, sourceMessageId: id }];
-            if (content.includes("Max")) return [{ content: "The user has a dog named Max.", category: "profile", kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: id }];
-            if (content.includes("Bruno")) return [{ content: "The user's dog is named Bruno.", category: "profile", kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: id }];
-            return [{ content: "Explain closures.", category: "profile", kind: "request", durability: 0.05, occurredAt: null, sourceMessageId: id }];
+            if (content.includes("promoted")) return [{ content: `The user was promoted on ${day.toISOString().slice(0, 10)}.`, category: "identity_personal_life", kind: "event", durability: 0.85, occurredAt: day, sourceMessageId: id }];
+            if (content.includes("Max")) return [{ content: "The user has a dog named Max.", category: "identity_personal_life", kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: id }];
+            if (content.includes("Bruno")) return [{ content: "The user's dog is named Bruno.", category: "identity_personal_life", kind: "fact", durability: 0.9, occurredAt: null, sourceMessageId: id }];
+            return [{ content: "Explain closures.", category: "identity_personal_life", kind: "request", durability: 0.05, occurredAt: null, sourceMessageId: id }];
           });
         },
       };
@@ -270,6 +275,13 @@ describe("extraction eval", () => {
       const dogCase = run.cases[1]!.actual as { saved: unknown[] };
       assert.equal(dogCase.saved.length, 1);
       assert.match(extractionEval.report!(result, {}), /failing cases \(0\/3/);
+
+      // A subset, several at once: dataset order is kept, and the results stay apart from full runs.
+      const options = { runs: 1, split: "dev" as const, datasetsDir: join(root, "datasets"), resultsDir: join(root, "results"), judge: fakeJudge([]) };
+      const partial = await runEval(definition, { ...options, caseIds: ["skip-question", "promoted"], flags: { concurrency: "2" } });
+      assert.deepEqual(partial.result.runs[0]!.cases.map((c) => [c.id, c.pass]), [["promoted", true], ["skip-question", true]]);
+      assert.ok(partial.path.startsWith(join(root, "results", "partial")));
+      await assert.rejects(runEval(definition, { ...options, caseIds: ["nope"] }), /nope/);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

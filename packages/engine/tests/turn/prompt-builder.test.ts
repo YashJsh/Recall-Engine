@@ -61,7 +61,7 @@ describe("ConversationPromptBuilder", () => {
     const remembered: RetrievedSemanticMemory = {
       semanticMemoryId: randomUUID(),
       content: "The user prefers Qdrant for semantic memory.",
-      category: SemanticMemoryCategory.preference,
+      category: SemanticMemoryCategory.preferences_beliefs,
       sourceConversationId: randomUUID(),
       sourceMessageId: randomUUID(),
       score: 0.83,

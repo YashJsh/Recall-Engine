@@ -100,7 +100,7 @@ export class EpisodicMemory {
     const existing = await this.findSameText(scope, input) ?? await this.findSameEvent(scope, input);
     if (existing) return { status: "duplicate", existingEpisode: existing };
 
-    const result = await this.createEvent(scope, input);
+    const result = await this.createEvent(scope, input, source.createdAt);
     if (result.status === "saved") {
       const { episode } = result;
       await indexAfterCommit(episode.id, () => this.writeIndex(episode));
@@ -193,7 +193,7 @@ export class EpisodicMemory {
     return similar.find(({ id }) => id === comparison.existingEpisodeId) ?? null;
   }
 
-  private async createEvent(scope: EpisodeScope, input: CreateEventEpisodeInput): Promise<SaveEventResult> {
+  private async createEvent(scope: EpisodeScope, input: CreateEventEpisodeInput, statedAt: Date): Promise<SaveEventResult> {
     try {
       const episode = await this.prisma.episode.create({
         data: {
@@ -201,6 +201,7 @@ export class EpisodicMemory {
           userId: scope.userId,
           content: input.content.trim(),
           occurredAt: input.occurredAt,
+          statedAt,
           sourceConversationId: input.sourceConversationId,
           sourceMessageId: input.sourceMessageId,
           dedupeKey: normalizeMemoryText(input.content),

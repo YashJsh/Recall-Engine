@@ -83,7 +83,7 @@ describe("Recall MCP server startup", () => {
     const llm = createServer((request, response) => {
       request.resume();
       response.setHeader("content-type", "application/json");
-      response.end(JSON.stringify({ choices: [{ message: { content: '{"facts":[]}' }, finish_reason: "stop" }] }));
+      response.end(JSON.stringify({ choices: [{ message: { content: "[]" }, finish_reason: "stop" }] }));
     });
     await new Promise<void>((resolve) => llm.listen(0, "127.0.0.1", resolve));
     const pool = new Pool({ connectionString: process.env.DATABASE_URL });

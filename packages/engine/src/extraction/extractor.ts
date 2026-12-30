@@ -1,34 +1,18 @@
-import { createChatClient, DEFAULT_LLM_MODEL, jsonReplyInstruction, llmSettingsFromEnv, parseJsonReply, type ChatClient } from "../llm/chat-client.js";
+import { createChatClient, DEFAULT_LLM_MODEL, llmSettingsFromEnv, parseJsonReply, type ChatClient } from "../llm/chat-client.js";
 import { SemanticMemoryCategory, type SemanticMemoryCategory as SemanticMemoryCategoryType } from "../generated/prisma/enums.js";
 import { EXTRACTION_PROMPT } from "../prompts/extraction.js";
 
-const CATEGORIES = Object.values(SemanticMemoryCategory);
+/** The prompt's category names, and what each is saved as. */
+const CATEGORY_BY_LABEL: ReadonlyMap<unknown, SemanticMemoryCategoryType> = new Map([
+  ["Identity & Personal Life", SemanticMemoryCategory.identity_personal_life],
+  ["Relationships & Social Life", SemanticMemoryCategory.relationships_social_life],
+  ["Career & Education", SemanticMemoryCategory.career_education],
+  ["Goals & Aspirations", SemanticMemoryCategory.goals_aspirations],
+  ["Preferences & Beliefs", SemanticMemoryCategory.preferences_beliefs],
+  ["Projects & Instructions", SemanticMemoryCategory.projects_instructions],
+]);
 
 const KINDS = ["fact", "event", "task", "request"] as const;
-
-const FACTS_SCHEMA = {
-  type: "object",
-  properties: {
-    facts: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          content: { type: "string" },
-          category: { type: "string", enum: CATEGORIES },
-          kind: { type: "string", enum: [...KINDS] },
-          durability: { type: "number" },
-          occurredAt: { type: "string" },
-          sourceMessageId: { type: "string" },
-        },
-        required: ["content", "category", "kind", "durability", "occurredAt", "sourceMessageId"],
-        additionalProperties: false,
-      },
-    },
-  },
-  required: ["facts"],
-  additionalProperties: false,
-};
 
 export type SemanticFactKind = typeof KINDS[number];
 
@@ -65,6 +49,8 @@ export interface SemanticFactCandidate {
   durability: number;
   /** Events only: when it happened (UTC midnight of the stated date), or null when unclear. */
   occurredAt: Date | null;
+  /** Facts only: the last day it is true (UTC midnight), when the user gave an end. */
+  validUntil?: Date | null;
   /** A target's ID when the model follows the rules; callers must skip candidates citing anything else. */
   sourceMessageId: string;
 }
@@ -118,7 +104,7 @@ export class LlmSemanticFactExtractor {
       model: this.model,
       temperature: 0.1,
       messages: [
-        { role: "system", content: `${EXTRACTION_PROMPT}\n\n${jsonReplyInstruction(FACTS_SCHEMA)}` },
+        { role: "system", content: EXTRACTION_PROMPT },
         { role: "user", content: JSON.stringify({ messages: requestMessages }) },
       ],
     });
@@ -131,12 +117,16 @@ export class LlmSemanticFactExtractor {
     }
     const response = choice?.message?.content;
     if (typeof response !== "string" || !response.trim()) throw new Error("The LLM returned an empty extraction response");
-    return validateCandidates(response);
+    return parseCandidates(response, targets);
   }
 }
 
-/** Checks shape only; whether a candidate cites a target is the caller's check (one bad citation must not discard a batch). */
-function validateCandidates(response: string): SemanticFactCandidate[] {
+/**
+ * Reads the prompt's reply format into candidates. Checks shape only; whether a candidate cites a target is
+ * the caller's check (one bad citation must not discard a batch). `stated_at` is ignored: it is saved from the
+ * source message's time.
+ */
+function parseCandidates(response: string, targets: ExtractionTarget[]): SemanticFactCandidate[] {
   let parsed: unknown;
   try {
     parsed = parseJsonReply(response);
@@ -144,46 +134,54 @@ function validateCandidates(response: string): SemanticFactCandidate[] {
     throw new Error("The LLM returned invalid JSON for semantic fact extraction");
   }
 
-  if (!isRecord(parsed) || !Array.isArray(parsed.facts)) {
-    throw new Error("The extraction response must contain a facts array");
-  }
+  if (!Array.isArray(parsed)) throw new Error("The extraction response must be a JSON array");
 
-  return parsed.facts.map((fact: unknown) => {
-    if (!isRecord(fact)
-      || typeof fact.content !== "string"
-      || !fact.content.trim()
-      || typeof fact.category !== "string"
-      || !CATEGORIES.includes(fact.category as SemanticMemoryCategoryType)
-      || typeof fact.kind !== "string"
-      || !(KINDS as readonly string[]).includes(fact.kind)
-      || typeof fact.durability !== "number"
-      || !Number.isFinite(fact.durability)
-      || fact.durability < 0
-      || fact.durability > 1
-      || typeof fact.occurredAt !== "string"
-      || typeof fact.sourceMessageId !== "string") {
+  return parsed.map((memory: unknown) => {
+    if (!isRecord(memory)) throw new Error("The LLM returned an invalid semantic fact candidate");
+    const { type, text, durability } = memory;
+    const category = CATEGORY_BY_LABEL.get(memory.category);
+    const occurredAt = parseDate(memory.happened_at);
+    const validUntil = parseDate(memory.valid_until);
+    if (typeof text !== "string"
+      || !text.trim()
+      || category === undefined
+      || !(KINDS as readonly unknown[]).includes(type)
+      || typeof durability !== "number"
+      || !Number.isFinite(durability)
+      || durability < 0
+      || durability > 1
+      || occurredAt === undefined
+      || validUntil === undefined) {
       throw new Error("The LLM returned an invalid semantic fact candidate");
     }
-    const occurredAt = parseOccurredAt(fact.occurredAt);
-    if (occurredAt === undefined) throw new Error("The LLM returned an invalid semantic fact candidate");
     return {
-      content: fact.content.trim(),
-      category: fact.category as SemanticMemoryCategoryType,
-      kind: fact.kind as SemanticFactKind,
-      durability: fact.durability,
+      content: text.trim(),
+      category,
+      kind: type as SemanticFactKind,
+      durability,
       occurredAt,
-      sourceMessageId: fact.sourceMessageId,
+      validUntil,
+      sourceMessageId: sourceMessageId(memory.source_message_id, targets),
     };
   });
 }
 
-/** "" → null; a valid YYYY-MM-DD → that date at UTC midnight; anything else → undefined (invalid). */
-function parseOccurredAt(value: string): Date | null | undefined {
-  if (!value.trim()) return null;
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
-  if (!match) return undefined;
-  const date = new Date(`${match[0]}T00:00:00.000Z`);
-  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== match[0] ? undefined : date;
+/** A missing ID is filled in when there is only one message it can be; otherwise the reply fails, and each message is retried alone. */
+function sourceMessageId(value: unknown, targets: ExtractionTarget[]): string {
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (targets.length === 1) return targets[0]!.id;
+  throw new Error("The LLM returned a memory without the ID of the message it came from");
+}
+
+/** Missing, null, "" or "null" → null; a valid YYYY-MM-DD → that date at UTC midnight; anything else → undefined (invalid). */
+function parseDate(value: unknown): Date | null | undefined {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string") return undefined;
+  const text = value.trim();
+  if (text === "" || text === "null") return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return undefined;
+  const date = new Date(`${text}T00:00:00.000Z`);
+  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== text ? undefined : date;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

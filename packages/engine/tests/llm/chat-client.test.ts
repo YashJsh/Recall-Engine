@@ -114,8 +114,8 @@ describe("parseJsonReply", () => {
 });
 
 describe("LlmSemanticFactComparator", () => {
-  const existing = [{ id: "m1", content: "The user lives in Pune.", category: "profile" as const }];
-  const candidate = { content: "The user lives in Mumbai.", category: "profile" as const };
+  const existing = [{ id: "m1", content: "The user lives in Pune.", category: "identity_personal_life" as const }];
+  const candidate = { content: "The user lives in Mumbai.", category: "identity_personal_life" as const };
 
   it("parses a decision wrapped in a code block", async () => {
     const comparator = new LlmSemanticFactComparator({

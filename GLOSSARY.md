@@ -29,7 +29,7 @@ A durable fact retained from conversation evidence for use in later conversation
 _Avoid_: Transcript, vector (a vector is an index representation, not the fact itself)
 
 **User profile**:
-The user's active semantic memories in the `profile` and `preference` categories: who they are and how they like to work, as opposed to project facts.
+The user's active semantic memories that are still valid, in every category: who they are, what they work on and how they like to work.
 _Avoid_: Account, settings
 
 **Conversation turn**:

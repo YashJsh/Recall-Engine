@@ -27,7 +27,7 @@ export async function findOwnedUserMessage(
   scope: MemoryScope,
   conversationId: string,
   messageId: string,
-): Promise<{ id: string } | null> {
+): Promise<{ id: string; createdAt: Date } | null> {
   if (!isUuid(conversationId) || !isUuid(messageId)) return null;
   return db.conversationMessage.findFirst({
     where: {
@@ -37,7 +37,7 @@ export async function findOwnedUserMessage(
       role: MessageRole.user,
       conversation: { is: { tenantId: scope.tenantId, userId: scope.userId } },
     },
-    select: { id: true },
+    select: { id: true, createdAt: true },
   });
 }
 

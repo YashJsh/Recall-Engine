@@ -79,7 +79,7 @@ describe("ConversationTurnMemoryService", () => {
     });
     const saveFact = (content: string) => semanticMemory.save(owner.scope, {
       content,
-      category: SemanticMemoryCategory.preference,
+      category: SemanticMemoryCategory.preferences_beliefs,
       sourceConversationId: source.id,
       sourceMessageId: sourceMessage.id,
     });
@@ -116,7 +116,7 @@ describe("ConversationTurnMemoryService", () => {
     const remembered: RetrievedSemanticMemory = {
       semanticMemoryId: randomUUID(),
       content: "The user prefers Qdrant for semantic memory.",
-      category: SemanticMemoryCategory.preference,
+      category: SemanticMemoryCategory.preferences_beliefs,
       sourceConversationId: randomUUID(),
       sourceMessageId: randomUUID(),
       score: 0.9,
@@ -124,7 +124,7 @@ describe("ConversationTurnMemoryService", () => {
     const extractionInputs: ExtractionInput[] = [];
     const currentFact: Omit<SemanticFactCandidate, "sourceMessageId"> = {
       content: "The user wants vector database answers to mention Qdrant first.",
-      category: SemanticMemoryCategory.preference,
+      category: SemanticMemoryCategory.preferences_beliefs,
       kind: "fact",
       durability: 0.9,
       occurredAt: null,

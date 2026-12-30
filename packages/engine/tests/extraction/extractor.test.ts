@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { LlmSemanticFactExtractor, type ExtractionInput } from "../../src/extraction/extractor.js";
+import { EXTRACTION_PROMPT } from "../../src/prompts/extraction.js";
 
 type CreateParams = { messages: Array<{ role: string; content: unknown }>; max_completion_tokens?: number; response_format?: unknown };
 
@@ -23,7 +24,21 @@ function extractorReturning(
   });
 }
 
-const emptyFacts = JSON.stringify({ facts: [] });
+const nothing = "[]";
+
+/** One memory in the prompt's reply format. */
+const memory = (overrides: Record<string, unknown> = {}) => ({
+  type: "fact",
+  text: "The user lives in Pune.",
+  category: "Identity & Personal Life",
+  source_message_id: "user-1",
+  happened_at: null,
+  stated_at: null,
+  valid_until: null,
+  durability: 0.9,
+  ...overrides,
+});
+const reply = (...memories: unknown[]) => JSON.stringify(memories);
 
 const confirmationInput: ExtractionInput = {
   messages: [
@@ -40,23 +55,33 @@ const single = (id: string, content: string): ExtractionInput => ({
 });
 
 describe("LlmSemanticFactExtractor", () => {
-  it("returns classified candidates that cite the target message", async () => {
-    const candidate = {
-      content: "The user chose Redis for working memory.",
-      category: "preference",
-      kind: "fact",
-      durability: 0.85,
-      occurredAt: "",
-      sourceMessageId: "user-2",
-    };
-    const extractor = extractorReturning(JSON.stringify({ facts: [candidate] }));
+  it("reads the reply into candidates that cite the target message", async () => {
+    const extractor = extractorReturning(reply(
+      memory({ text: " The user chose Redis for working memory. ", category: "Projects & Instructions", source_message_id: "user-2", durability: 0.85 }),
+      memory({ type: "event", text: "The user was promoted on 2026-11-20.", category: "Career & Education", source_message_id: "user-2", happened_at: "2026-11-20" }),
+      memory({ text: "The user expects to be on bed rest until 2027-01-26.", source_message_id: "user-2", valid_until: "2027-01-26" }),
+    ));
 
-    assert.deepEqual(await extractor.extract(confirmationInput), [{ ...candidate, occurredAt: null }]);
+    assert.deepEqual(await extractor.extract(confirmationInput), [
+      { content: "The user chose Redis for working memory.", category: "projects_instructions", kind: "fact", durability: 0.85, occurredAt: null, validUntil: null, sourceMessageId: "user-2" },
+      { content: "The user was promoted on 2026-11-20.", category: "career_education", kind: "event", durability: 0.9, occurredAt: new Date("2026-11-20T00:00:00Z"), validUntil: null, sourceMessageId: "user-2" },
+      { content: "The user expects to be on bed rest until 2027-01-26.", category: "identity_personal_life", kind: "fact", durability: 0.9, occurredAt: null, validUntil: new Date("2027-01-26T00:00:00Z"), sourceMessageId: "user-2" },
+    ]);
+  });
+
+  it("knows all six categories the prompt offers", async () => {
+    const labels = [...EXTRACTION_PROMPT.matchAll(/^- "([^"]+ & [^"]+)":/gm)].map((match) => match[1]);
+    assert.equal(labels.length, 6);
+
+    const candidates = await extractorReturning(reply(...labels.map((category) => memory({ category }))))
+      .extract(single("user-1", "I live in Pune."));
+
+    assert.equal(new Set(candidates.map(({ category }) => category)).size, 6);
   });
 
   it("sends the messages in order, marking each target with the date it was written", async () => {
     let request: unknown;
-    const extractor = extractorReturning(emptyFacts, (params) => {
+    const extractor = extractorReturning(nothing, (params) => {
       request = JSON.parse(params.messages[1]?.content as string);
     });
 
@@ -81,117 +106,87 @@ describe("LlmSemanticFactExtractor", () => {
     });
   });
 
-  it("instructs the model to judge durability and skip requests, events and task details", async () => {
-    let systemPrompt = "";
-    const extractor = extractorReturning(emptyFacts, (params) => {
-      systemPrompt = params.messages[0]?.content as string;
-    });
+  it("sends the prompt exactly as written, with no extra format instructions", async () => {
+    let params: CreateParams | undefined;
+    await extractorReturning(nothing, (sent) => { params = sent; }).extract(confirmationInput);
 
-    await extractor.extract(confirmationInput);
-
-    assert.match(systemPrompt, /still be true and useful weeks from now/i);
-    assert.match(systemPrompt, /fun fact today.*request/i);
-    assert.match(systemPrompt, /marathon.*2026-11-24.*event/i);
-    assert.match(systemPrompt, /current task.*task/i);
-    assert.match(systemPrompt, /vegetarian.*fact/i);
-    assert.match(systemPrompt, /relative dates/i);
-    assert.match(systemPrompt, /standalone statement/i);
-    assert.match(systemPrompt, /Do not output.*confirmation/i);
-    assert.match(systemPrompt, /cite the specific target message/i);
-  });
-
-  it("parses an event's occurredAt as a UTC date and asks the model for it", async () => {
-    let systemPrompt = "";
-    const extractor = extractorReturning(JSON.stringify({ facts: [{
-      content: "The user won first prize in a 15km marathon on 2026-11-24.",
-      category: "profile",
-      kind: "event",
-      durability: 0.4,
-      occurredAt: "2026-11-24",
-      sourceMessageId: "user-2",
-    }] }), (params) => { systemPrompt = params.messages[0]?.content as string; });
-
-    const [event] = await extractor.extract(confirmationInput);
-
-    assert.equal(event?.occurredAt?.toISOString(), "2026-11-24T00:00:00.000Z");
-    assert.match(systemPrompt, /occurredAt/);
-    assert.match(systemPrompt, /coffee.*trivial/i);
+    assert.equal(params?.messages[0]?.content, EXTRACTION_PROMPT);
+    assert.equal(params?.response_format, undefined);
   });
 
   it("returns a candidate citing a non-target message as-is, for the caller to skip", async () => {
-    const extractor = extractorReturning(JSON.stringify({ facts: [{
-      content: "The user asked which store to use.",
-      category: "project_fact",
-      kind: "fact",
-      durability: 0.9,
-      occurredAt: "",
-      sourceMessageId: "user-1",
-    }] }));
-
-    const [candidate] = await extractor.extract(confirmationInput);
+    const [candidate] = await extractorReturning(reply(memory({ source_message_id: "user-1" }))).extract(confirmationInput);
 
     assert.equal(candidate?.sourceMessageId, "user-1");
   });
 
-  it("parses facts wrapped in a code block, as Bedrock's gpt-oss-120b returns them", async () => {
-    const fact = { content: "The user lives in Pune.", category: "profile", kind: "fact", durability: 0.9, occurredAt: "", sourceMessageId: "user-1" };
-    const extractor = extractorReturning(`\`\`\`json\n${JSON.stringify({ facts: [fact] })}\n\`\`\``);
+  it("fills in a missing message ID when there is one target, and rejects the reply when there are more", async () => {
+    const batch: ExtractionInput = {
+      messages: [
+        { id: "user-1", role: "user", content: "I live in Pune." },
+        { id: "user-2", role: "user", content: "I like tea." },
+      ],
+      targets: ["user-1", "user-2"].map((id) => ({ id, writtenAt: new Date("2026-11-25T10:00:00Z") })),
+    };
+    for (const missing of [undefined, null, ""]) {
+      const extractor = extractorReturning(reply(memory({ source_message_id: missing })));
 
-    assert.deepEqual(await extractor.extract(single("user-1", "I live in Pune.")), [{ ...fact, occurredAt: null }]);
+      const [candidate] = await extractor.extract(single("user-1", "I live in Pune."));
+      assert.equal(candidate?.sourceMessageId, "user-1");
+      await assert.rejects(extractor.extract(batch), /without the ID of the message/);
+    }
   });
 
-  it("asks for JSON matching the facts schema in the prompt, not with response_format", async () => {
-    let params: CreateParams | undefined;
-    await extractorReturning(emptyFacts, (sent) => { params = sent; }).extract(confirmationInput);
+  it("reads an empty date written as text the same as null", async () => {
+    const [candidate] = await extractorReturning(reply(memory({ happened_at: "null", valid_until: "" })))
+      .extract(single("user-1", "I live in Pune."));
 
-    assert.equal(params?.response_format, undefined);
-    const prompt = params?.messages[0]?.content as string;
-    assert.match(prompt, /Reply with only a JSON object/);
-    assert.match(prompt, /"required":\["content","category","kind","durability","occurredAt","sourceMessageId"\]/);
+    assert.equal(candidate?.occurredAt, null);
+    assert.equal(candidate?.validUntil, null);
+  });
+
+  it("parses a reply wrapped in a code block, as Bedrock's gpt-oss-120b returns them", async () => {
+    const extractor = extractorReturning(`\`\`\`json\n${reply(memory())}\n\`\`\``);
+
+    assert.equal((await extractor.extract(single("user-1", "I live in Pune.")))[0]?.content, "The user lives in Pune.");
   });
 
   it("returns no candidates when nothing is worth remembering", async () => {
-    const extractor = extractorReturning(emptyFacts);
+    const extractor = extractorReturning(nothing);
 
     assert.deepEqual(await extractor.extract(single("user-1", "Give me a fun fact today.")), []);
   });
 
-  it("rejects malformed JSON, unknown categories or kinds, and out-of-range durability", async () => {
+  it("rejects malformed JSON, other shapes, unknown categories or types, and bad durability or dates", async () => {
     const input = single("user-1", "I live in Pune.");
-    const base = {
-      content: "The user lives in Pune.",
-      category: "profile",
-      kind: "fact",
-      durability: 0.9,
-      occurredAt: "",
-      sourceMessageId: "user-1",
-    };
-    const withFact = (fact: Record<string, unknown>) => extractorReturning(JSON.stringify({ facts: [fact] }));
+    const rejects = (overrides: Record<string, unknown>) => assert.rejects(
+      extractorReturning(reply(memory(overrides))).extract(input), /invalid semantic fact candidate/, JSON.stringify(overrides),
+    );
 
     await assert.rejects(extractorReturning("not json").extract(input), /invalid JSON/);
-    await assert.rejects(extractorReturning("```json\n{\"facts\": [\n```").extract(input), /invalid JSON/);
-    await assert.rejects(withFact({ ...base, category: "location" }).extract(input), /invalid semantic fact candidate/);
-    await assert.rejects(withFact({ ...base, kind: "opinion" }).extract(input), /invalid semantic fact candidate/);
-    await assert.rejects(withFact({ ...base, durability: 1.5 }).extract(input), /invalid semantic fact candidate/);
-    await assert.rejects(withFact({ ...base, durability: "high" }).extract(input), /invalid semantic fact candidate/);
-    await assert.rejects(withFact({ ...base, occurredAt: "yesterday" }).extract(input), /invalid semantic fact candidate/);
-    await assert.rejects(withFact({ ...base, occurredAt: "2026-02-30" }).extract(input), /invalid semantic fact candidate/);
+    await assert.rejects(extractorReturning("```json\n[\n```").extract(input), /invalid JSON/);
+    await assert.rejects(extractorReturning(JSON.stringify({ facts: [] })).extract(input), /must be a JSON array/);
+    await assert.rejects(extractorReturning(reply("text")).extract(input), /invalid semantic fact candidate/);
+    await rejects({ text: " " });
+    await rejects({ category: "profile" });
+    await rejects({ type: "opinion" });
+    await rejects({ durability: 1.5 });
+    await rejects({ durability: "high" });
+    await rejects({ happened_at: "yesterday" });
+    await rejects({ happened_at: "2026-02-30" });
+    await rejects({ valid_until: "in two months" });
   });
 
   it("rejects an answer the model was cut off from finishing, even when its JSON parses", async () => {
-    const partial = JSON.stringify({ facts: [{
-      content: "The user lives in Pune.", category: "profile", kind: "fact", durability: 0.9, occurredAt: "", sourceMessageId: "user-1",
-    }] });
-
     await assert.rejects(
-      extractorReturning(partial, undefined, "length").extract(single("user-1", "I live in Pune.")),
+      extractorReturning(reply(memory()), undefined, "length").extract(single("user-1", "I live in Pune.")),
       /cut off at the model's output limit/,
     );
   });
 
   it("sends no output token limit", async () => {
     let sent: CreateParams | undefined;
-    await extractorReturning(emptyFacts, (params) => { sent = params; }).extract(single("user-1", "I live in Pune."));
+    await extractorReturning(nothing, (params) => { sent = params; }).extract(single("user-1", "I live in Pune."));
 
     assert.ok(sent);
     assert.equal("max_completion_tokens" in sent, false);

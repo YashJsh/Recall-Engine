@@ -95,7 +95,7 @@ async function seedMemories(
   });
   const source = { sourceConversationId: conversation.id, sourceMessageId: prepared.userMessage.id };
   if (memories.fact) {
-    await engine.semanticMemory.saveFact({ scope: userScope, content: memories.fact, category: "preference", ...source });
+    await engine.semanticMemory.saveFact({ scope: userScope, content: memories.fact, category: "preferences_beliefs", ...source });
   }
   for (const fact of memories.facts ?? []) {
     await engine.semanticMemory.saveFact({ scope: userScope, ...fact, ...source });
@@ -156,7 +156,7 @@ describe("Recall MCP server", () => {
     const episodeResult = await client.callTool({ name: "recall", arguments: { query: "When did the user move to Berlin?" } });
 
     assert.equal(factResult.isError, undefined);
-    assert.match(textOf(factResult), /Semantic memories[^\n]*:\n- \[preference\] The user is vegetarian\./);
+    assert.match(textOf(factResult), /Semantic memories[^\n]*:\n- \[preferences_beliefs\] The user is vegetarian\./);
     assert.match(textOf(episodeResult), /Episodes[^\n]*:\n- \[2026-12-07\] The user moved to Berlin\./);
   });
 
@@ -236,9 +236,9 @@ describe("Recall MCP server", () => {
     await seedMemories(scope, {
       message: "I'm Maya, a backend engineer. I like short answers. This project uses Postgres.",
       facts: [
-        { content: "The user is a backend engineer named Maya.", category: "profile" },
-        { content: "The user prefers short answers.", category: "preference" },
-        { content: "The project uses Postgres.", category: "project_fact" },
+        { content: "The user is a backend engineer named Maya.", category: "identity_personal_life" },
+        { content: "The user prefers short answers.", category: "preferences_beliefs" },
+        { content: "The project uses Postgres.", category: "projects_instructions" },
       ],
     });
     const client = await connectClient(scope);
@@ -247,35 +247,34 @@ describe("Recall MCP server", () => {
 
     assert.match(instructions, /`recall`/);
     assert.match(instructions, /`list_episodes`/);
-    assert.match(instructions, /Known about this user[^\n]*\n- \[preference\] The user prefers short answers\.\n- \[profile\] The user is a backend engineer named Maya\./);
-    assert.doesNotMatch(instructions, /Postgres/);
+    assert.match(instructions, /Known about this user[^\n]*\n- \[projects_instructions\] The project uses Postgres\.\n- \[preferences_beliefs\] The user prefers short answers\.\n- \[identity_personal_life\] The user is a backend engineer named Maya\./);
   });
 
   it("caps the profile in the instructions by fact count and by size", async () => {
     const manyShort = await scopeFor("many-short-facts-user");
     await seedMemories(manyShort, {
       message: "Lots of things about me.",
-      facts: Array.from({ length: 25 }, (_, i) => ({ content: `Short fact number ${i + 1}.`, category: "profile" as const })),
+      facts: Array.from({ length: 25 }, (_, i) => ({ content: `Short fact number ${i + 1}.`, category: "identity_personal_life" as const })),
     });
     const manyLong = await scopeFor("many-long-facts-user");
     const padding = "and they mention it often in conversation ".repeat(4);
     await seedMemories(manyLong, {
       message: "Long things about me.",
-      facts: Array.from({ length: 20 }, (_, i) => ({ content: `Long fact ${i + 1}: the user likes topic ${i + 1} ${padding}`.trim(), category: "preference" as const })),
+      facts: Array.from({ length: 20 }, (_, i) => ({ content: `Long fact ${i + 1}: the user likes topic ${i + 1} ${padding}`.trim(), category: "preferences_beliefs" as const })),
     });
 
-    const profileLines = (instructions: string) => instructions.split("\n").filter((line) => /^- \[(profile|preference)\]/.test(line));
+    const profileLines = (instructions: string) => instructions.split("\n").filter((line) => /^- \[(identity_personal_life|preferences_beliefs)\]/.test(line));
     const shortLines = profileLines((await connectClient(manyShort)).getInstructions() ?? "");
     const longLines = profileLines((await connectClient(manyLong)).getInstructions() ?? "");
 
     // At most 20 facts, newest first: facts 25 down to 6.
     assert.equal(shortLines.length, 20);
-    assert.equal(shortLines[0], "- [profile] Short fact number 25.");
-    assert.equal(shortLines[19], "- [profile] Short fact number 6.");
+    assert.equal(shortLines[0], "- [identity_personal_life] Short fact number 25.");
+    assert.equal(shortLines[19], "- [identity_personal_life] Short fact number 6.");
     // About 500 tokens (2,000 characters) of facts: the newest fit, the oldest are dropped.
     assert.ok(longLines.length > 0 && longLines.length < 20, `${longLines.length} long facts shown`);
     assert.ok(longLines.join("\n").length <= 2_000);
-    assert.match(longLines[0]!, /^- \[preference\] Long fact 20:/);
+    assert.match(longLines[0]!, /^- \[preferences_beliefs\] Long fact 20:/);
   });
 
   it("gives a user with no profile facts the tool guidance only", async () => {
@@ -307,7 +306,7 @@ describe("Recall MCP server", () => {
 
     assert.equal(first.isError, undefined);
     assert.match(textOf(first), /^Saved 1 new message\./);
-    assert.match(textOf(first), /Semantic memories[^\n]*:\n- \[preference\] The user is vegetarian\./);
+    assert.match(textOf(first), /Semantic memories[^\n]*:\n- \[preferences_beliefs\] The user is vegetarian\./);
     assert.match(textOf(second), /^Saved 2 new messages \(1 already saved\)\./);
     const conversations = await engine.conversations.list(scope);
     assert.equal(conversations.length, conversationsBefore.length + 1);
@@ -344,7 +343,7 @@ describe("Recall MCP server", () => {
 
   it("saves messages without extracting them, and a later session recalls the fact once the worker has", async () => {
     const scope = await scopeFor("extraction-user");
-    extractionScript.set("I'm learning Rust these days.", [{ content: "The user is learning Rust.", category: "profile" }]);
+    extractionScript.set("I'm learning Rust these days.", [{ content: "The user is learning Rust.", category: "identity_personal_life" }]);
     const client = await connectClient(scope);
 
     const synced = await client.callTool({ name: "sync_turn", arguments: { messages: [
@@ -358,6 +357,6 @@ describe("Recall MCP server", () => {
     const recalled = await later.callTool({ name: "sync_turn", arguments: { messages: [
       { role: "user", content: "Which programming language am I learning?" },
     ] } });
-    assert.match(textOf(recalled), /- \[profile\] The user is learning Rust\./);
+    assert.match(textOf(recalled), /- \[identity_personal_life\] The user is learning Rust\./);
   });
 });

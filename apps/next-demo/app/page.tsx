@@ -17,7 +17,13 @@ import { cn } from "@/lib/utils";
 
 type Role = "system" | "user" | "assistant" | "tool";
 type Message = { id: string; role: Role; content: string; sequenceNo: number };
-type Category = "preference" | "profile" | "project_fact";
+type Category =
+  | "identity_personal_life"
+  | "relationships_social_life"
+  | "career_education"
+  | "goals_aspirations"
+  | "preferences_beliefs"
+  | "projects_instructions";
 type Fact = {
   id: string;
   content: string;
@@ -567,7 +573,7 @@ function TurnPanel({ trace }: { trace: TurnTrace | null }) {
                 key={memory.semanticMemoryId}
                 main={memory.content}
                 side={<ScoreBar score={memory.score} />}
-                sub={<><Tag>{memory.category.replace("_", " ")}</Tag><Source content={memory.sourceMessage?.content} /></>}
+                sub={<><Tag>{memory.category.replaceAll("_", " ")}</Tag><Source content={memory.sourceMessage?.content} /></>}
               />
             ))}
           </ul>
@@ -605,7 +611,7 @@ function TurnPanel({ trace }: { trace: TurnTrace | null }) {
                   key={fact.id}
                   main={fact.content}
                   side={<Tag tone="solid">saved</Tag>}
-                  sub={<><Tag>{fact.category.replace("_", " ")}</Tag>{outcome.result.supersededMemoryIds.length > 0 && "replaces an earlier fact"}</>}
+                  sub={<><Tag>{fact.category.replaceAll("_", " ")}</Tag>{outcome.result.supersededMemoryIds.length > 0 && "replaces an earlier fact"}</>}
                 />
               ))}
               {outcome.result.skipped.map((skip, index) => (
@@ -614,7 +620,7 @@ function TurnPanel({ trace }: { trace: TurnTrace | null }) {
                   dim
                   main={skip.candidate.content}
                   side={<Tag>skipped</Tag>}
-                  sub={<><Tag>{skip.candidate.category.replace("_", " ")}</Tag>{skip.candidate.kind && <Tag>{skip.candidate.kind}</Tag>}{skip.reason.replaceAll("_", " ")}{skip.candidate.durability !== undefined && ` · durability ${skip.candidate.durability.toFixed(2)}`}</>}
+                  sub={<><Tag>{skip.candidate.category.replaceAll("_", " ")}</Tag>{skip.candidate.kind && <Tag>{skip.candidate.kind}</Tag>}{skip.reason.replaceAll("_", " ")}{skip.candidate.durability !== undefined && ` · durability ${skip.candidate.durability.toFixed(2)}`}</>}
                 />
               ))}
             </ul>
@@ -658,7 +664,14 @@ type LayerData =
 
 const MEMORY_LAYERS: MemoryLayer[] = ["working", "episodic", "semantic"];
 const MEMORY_LAYER_KEY = "memory-lab:memory-layer";
-const CATEGORIES: Category[] = ["preference", "profile", "project_fact"];
+const CATEGORIES: Category[] = [
+  "identity_personal_life",
+  "relationships_social_life",
+  "career_education",
+  "goals_aspirations",
+  "preferences_beliefs",
+  "projects_instructions",
+];
 
 /** Mounted only while the Memory tab is open; fetches just the selected layer. */
 function MemoryPanel({ conversationId, messageCount, factCount }: { conversationId?: string; messageCount?: number; factCount?: number }) {
@@ -811,12 +824,12 @@ function SemanticLayer({ data }: { data: Extract<LayerData, { layer: "semantic" 
             {(["all", ...CATEGORIES] as const).map((value) => (
               <button key={value} type="button" onClick={() => setCategory(value)} aria-pressed={category === value}>
                 <Tag tone={category === value ? "solid" : "neutral"}>
-                  {value.replace("_", " ")} {value === "all" ? data.facts.length : data.facts.filter((f) => f.category === value).length}
+                  {value.replaceAll("_", " ")} {value === "all" ? data.facts.length : data.facts.filter((f) => f.category === value).length}
                 </Tag>
               </button>
             ))}
           </div>
-          {facts.length === 0 ? <Empty>No {category.replace("_", " ")} facts.</Empty> : (
+          {facts.length === 0 ? <Empty>No {category.replaceAll("_", " ")} facts.</Empty> : (
             <ul>
               {facts.map((fact) => (
                 <Row
@@ -824,7 +837,7 @@ function SemanticLayer({ data }: { data: Extract<LayerData, { layer: "semantic" 
                   dim={fact.status === "superseded"}
                   main={fact.content}
                   side={<Tag tone={fact.status === "superseded" ? "neutral" : "solid"}>{fact.status}</Tag>}
-                  sub={<><Tag>{fact.category.replace("_", " ")}</Tag><Source content={sources.get(fact.sourceMessageId)} /></>}
+                  sub={<><Tag>{fact.category.replaceAll("_", " ")}</Tag><Source content={sources.get(fact.sourceMessageId)} /></>}
                 />
               ))}
             </ul>
