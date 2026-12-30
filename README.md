@@ -261,6 +261,7 @@ packages/engine/                   @recall/engine, the library
     semantic-memory/               facts: save, supersede, retrieve, compare
     episodic-memory/               episodes: save events, retrieve, list
     working-memory/                Redis task notes
+    prompts/                       LLM prompts, one file each
     memory-index/                  vector index, verified retrieval, shared scope/source checks
     infrastructure/                PostgreSQL and Redis clients
     generated/                     Prisma client (generated)
