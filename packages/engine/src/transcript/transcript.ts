@@ -67,23 +67,11 @@ export interface ConversationOverview {
   lastMessageAt: Date | null;
 }
 
-export interface SaveSummaryInput {
-  summaryText: string;
-  throughSequenceNo: number;
-}
-
 /** A message's `createdAt` is invalid, in the future, or earlier than a message before it. */
 export class MessageTimestampError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "MessageTimestampError";
-  }
-}
-
-export class SummaryCheckpointError extends Error {
-  constructor() {
-    super("The conversation summary checkpoint is stale or beyond the available messages");
-    this.name = "SummaryCheckpointError";
   }
 }
 
@@ -386,6 +374,26 @@ export class Transcript {
     });
   }
 
+  /** The newest `limit` messages, or the newest before `beforeSequenceNo`, oldest first. */
+  async listNewestMessages(
+    scope: ConversationScope,
+    conversationId: string,
+    options: { beforeSequenceNo?: number; limit: number },
+  ) {
+    this.validateScope(scope);
+    const messages = await this.prisma.conversationMessage.findMany({
+      where: {
+        tenantId: scope.tenantId,
+        conversationId,
+        ...(options.beforeSequenceNo === undefined ? {} : { sequenceNo: { lt: options.beforeSequenceNo } }),
+        conversation: { is: { tenantId: scope.tenantId, userId: scope.userId, sessionId: scope.sessionId } },
+      },
+      orderBy: { sequenceNo: "desc" },
+      take: options.limit,
+    });
+    return messages.reverse();
+  }
+
   getMessageById(scope: ConversationScope, conversationId: string, messageId: string) {
     this.validateScope(scope);
     if (!conversationId.trim() || !messageId.trim()) return Promise.resolve(null);
@@ -403,87 +411,6 @@ export class Transcript {
           },
         },
       },
-    });
-  }
-
-  saveSummary(
-    scope: ConversationScope,
-    conversationId: string,
-    input: SaveSummaryInput,
-  ) {
-    this.validateScope(scope);
-    if (!input.summaryText.trim()) throw new Error("summaryText must not be empty");
-    if (!Number.isInteger(input.throughSequenceNo) || input.throughSequenceNo < 1) {
-      throw new Error("throughSequenceNo must be a positive integer");
-    }
-
-    return this.prisma.$transaction(async (transaction) => {
-      const advanced = await transaction.conversation.updateMany({
-        where: {
-          tenantId: scope.tenantId,
-          id: conversationId,
-          userId: scope.userId,
-          sessionId: scope.sessionId,
-          nextSequenceNo: { gte: input.throughSequenceNo },
-          summaryThroughSequenceNo: { lt: input.throughSequenceNo },
-        },
-        data: {
-          summaryThroughSequenceNo: input.throughSequenceNo,
-          nextSummaryVersion: { increment: 1 },
-        },
-      });
-      if (advanced.count !== 1) throw new SummaryCheckpointError();
-
-      const conversation = await transaction.conversation.findUniqueOrThrow({
-        where: { tenantId_id: { tenantId: scope.tenantId, id: conversationId } },
-        select: { nextSummaryVersion: true },
-      });
-
-      return transaction.conversationSummary.create({
-        data: {
-          tenantId: scope.tenantId,
-          conversationId,
-          version: conversation.nextSummaryVersion,
-          summaryText: input.summaryText,
-          throughSequenceNo: input.throughSequenceNo,
-        },
-      });
-    });
-  }
-
-  getLatestSummary(scope: ConversationScope, conversationId: string) {
-    this.validateScope(scope);
-    return this.prisma.conversationSummary.findFirst({
-      where: {
-        tenantId: scope.tenantId,
-        conversationId,
-        conversation: {
-          is: {
-            tenantId: scope.tenantId,
-            userId: scope.userId,
-            sessionId: scope.sessionId,
-          },
-        },
-      },
-      orderBy: { version: "desc" },
-    });
-  }
-
-  listSummaryVersions(scope: ConversationScope, conversationId: string) {
-    this.validateScope(scope);
-    return this.prisma.conversationSummary.findMany({
-      where: {
-        tenantId: scope.tenantId,
-        conversationId,
-        conversation: {
-          is: {
-            tenantId: scope.tenantId,
-            userId: scope.userId,
-            sessionId: scope.sessionId,
-          },
-        },
-      },
-      orderBy: { version: "asc" },
     });
   }
 

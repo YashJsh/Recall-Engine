@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
 import { MessageRole, SemanticMemoryCategory } from "../../src/generated/prisma/enums.js";
 import { ConversationPromptBuilder } from "../../src/turn/prompt-builder.js";
-import { ConversationContextCompactor } from "../../src/transcript/compaction.js";
+import { PromptHistory } from "../../src/transcript/prompt-history.js";
 import {
   EpisodicMemory,
   EpisodeSourceError,
@@ -15,7 +15,6 @@ import { createPostgresClient } from "../../src/infrastructure/postgres-client.j
 import type { SemanticFactCandidate } from "../../src/extraction/extractor.js";
 import { AutomaticSemanticMemoryService } from "../../src/extraction/extraction-service.js";
 import { SemanticMemory } from "../../src/semantic-memory/semantic-memory.js";
-import { ConversationSummaryService } from "../../src/transcript/summary-service.js";
 import type { EpisodeComparator, EpisodeComparison } from "../../src/episodic-memory/episode-comparator.js";
 import { InMemoryVectorIndex, type VectorIndex, type VectorPayload, type VectorPoint } from "../../src/memory-index/vector-index.js";
 import { HashingEmbedder } from "../support/hashing-embedder.js";
@@ -222,11 +221,7 @@ describe("Episodes in prompt building", () => {
       const current = await transcript.createConversation(owner.scope);
       await transcript.appendMessage(owner.scope, current.id, { role: MessageRole.user, content: "When did we fix the deploy?" });
       const builder = new ConversationPromptBuilder(
-        new ConversationContextCompactor(
-          transcript,
-          new ConversationSummaryService(transcript, { async generate() { throw new Error("no summaries"); } }),
-          { inputTokenBudget: 10_000 },
-        ),
+        new PromptHistory(transcript, { inputTokenBudget: 10_000 }),
         { async retrieve() { return []; } },
         {},
         episodes,

@@ -22,7 +22,7 @@ The transcript is kept separate from episodic memory on purpose: messages are ev
 | Capability | Status |
 |---|---|
 | Transcript: ordered, tenant-scoped messages with safe concurrent appends | ✅ |
-| Context compaction: summarizes old messages when a chat outgrows the token budget | ✅ |
+| Prompt token budget: leaves out the oldest messages when a chat outgrows it | ✅ |
 | Working memory: Redis notes with a token budget, priority eviction and TTL | ✅ |
 | Semantic memory: automatic fact extraction, de-duplication and supersession | ✅ |
 | Write gate: the extractor classifies each candidate (`fact` / `event` / `task` / `request`) and scores its durability, so only memories worth keeping are saved | ✅ |
@@ -45,7 +45,7 @@ flowchart LR
 
   subgraph Recall["Recall Engine (in-process library)"]
     Turn[Turn lifecycle<br/>prepareTurn / completeTurn]
-    Prompt[Prompt builder<br/>+ context compaction]
+    Prompt[Prompt builder<br/>+ token budget]
     Extract[Extractor<br/>one LLM call per turn]
     Route{Write gate<br/>kind + durability}
     Retrieve[Retrieval<br/>facts + episodes]
@@ -57,7 +57,7 @@ flowchart LR
     RD[(Redis<br/>working memory)]
   end
 
-  LLM[[LLM: gpt-oss-120b on Bedrock<br/>extraction, comparison, summaries]]
+  LLM[[LLM: gpt-oss-120b on Bedrock<br/>extraction, comparison]]
   Embed[[FastEmbed<br/>local embeddings]]
 
   API -- prepareTurn --> Turn
@@ -93,7 +93,7 @@ sequenceDiagram
   RE->>PG: save user message (transcript)
   RE->>QD: search relevant facts (top 5, ≥0.5) and episodes (top 3, ≥0.6)
   RE->>PG: verify hits, load text
-  RE->>PG: load history (compact if over the token budget)
+  RE->>PG: load the newest messages that fit the token budget
   RE-->>Host: prompt = system + facts + dated episodes + history
   Host->>LLM: prompt
   LLM-->>Host: answer
@@ -235,10 +235,10 @@ Set these as environment variables, or pass the matching option to `connectRecal
 | `REDIS_URL` | `redis://127.0.0.1:6379` | Working memory |
 | `QDRANT_URL` | `http://127.0.0.1:6333` | Vector search |
 | `QDRANT_COLLECTION` / `QDRANT_EPISODE_COLLECTION` | `semantic_memories` / `episodes` | Vector collections |
-| `RECALL_LLM_API_KEY` | *required for extraction* | Key for the engine's LLM (extraction, comparison, summaries) |
+| `RECALL_LLM_API_KEY` | *required for extraction* | Key for the engine's LLM (extraction, comparison) |
 | `RECALL_LLM_BASE_URL` | `https://bedrock-mantle.us-east-1.api.aws/v1` | Any OpenAI-compatible API; Groq: `https://api.groq.com/openai/v1` |
 | `RECALL_LLM_MODEL` | `openai.gpt-oss-120b` | On Groq: `openai/gpt-oss-120b` |
-| `RECALL_CONTEXT_INPUT_TOKEN_BUDGET` | 12000 | Prompt budget before compaction |
+| `RECALL_CONTEXT_INPUT_TOKEN_BUDGET` | 12000 | Prompt budget; the oldest messages that don't fit are left out |
 | `RECALL_WORKING_MEMORY_TOKEN_BUDGET` / `_SESSION_TTL_MS` | 4000 / 1800000 | Working memory limits |
 | `RECALL_SEMANTIC_MEMORY_TOP_K` / `_SCORE_THRESHOLD` | 5 / 0.5 | Fact recall |
 | `RECALL_SEMANTIC_MEMORY_DURABILITY_THRESHOLD` | 0.7 | Minimum durability to save a fact |
@@ -256,7 +256,7 @@ packages/engine/                   @recall/engine, the library
     index.ts                       public exports
     engine/                        connectRecallEngine, public types, option parsing
     turn/                          prepareTurn / completeTurn lifecycle, prompt building
-    transcript/                    messages, compaction, compaction summaries
+    transcript/                    messages, prompt history within the token budget
     extraction/                    newest user message → fact/event candidates → routed
     semantic-memory/               facts: save, supersede, retrieve, compare
     episodic-memory/               episodes: save events, retrieve, list

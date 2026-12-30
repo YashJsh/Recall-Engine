@@ -13,16 +13,12 @@ Short-lived information kept available during an active session to guide the age
 _Avoid_: Conversation history, transcript
 
 **Transcript**:
-The ordered record of every message in a conversation, plus the compaction summaries used to fit it into the prompt. It is the source of truth that memories cite as evidence.
+The ordered record of every message in a conversation. It is the source of truth that memories cite as evidence.
 _Avoid_: Episodic memory, memory (the transcript is a record, not a memory)
-
-**Compaction summary**:
-A summary of older transcript messages, used only to keep a long conversation within the prompt's token budget.
-_Avoid_: Episode, episodic memory
 
 **Episodic memory**:
 A distilled, dated record of a specific past event that mattered to the user, cited to the user message it came from and retrieved when relevant in later conversations.
-_Avoid_: Transcript, conversation history, compaction summary
+_Avoid_: Transcript, conversation history
 
 **Semantic memory**:
 A durable fact retained from conversation evidence for use in later conversations.

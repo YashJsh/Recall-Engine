@@ -1,6 +1,6 @@
 /**
- * The one chat-completions client behind the engine's own LLM calls (extraction, fact comparison,
- * summaries). It speaks the OpenAI-compatible API, so any such provider works: Amazon Bedrock by
+ * The one chat-completions client behind the engine's own LLM calls (extraction and
+ * comparison). It speaks the OpenAI-compatible API, so any such provider works: Amazon Bedrock by
  * default, or Groq by pointing RECALL_LLM_BASE_URL at https://api.groq.com/openai/v1.
  */
 

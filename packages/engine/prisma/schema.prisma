@@ -74,13 +74,10 @@ model Conversation {
   sessionId                String                @db.Uuid
   title                    String?
   nextSequenceNo           Int                   @default(0)
-  nextSummaryVersion       Int                   @default(0)
-  summaryThroughSequenceNo Int                   @default(0)
   startedAt                DateTime              @default(now()) @db.Timestamptz(6)
   endedAt                  DateTime?             @db.Timestamptz(6)
   session                  Session               @relation(fields: [tenantId, userId, sessionId], references: [tenantId, userId, id], onDelete: Cascade)
   messages                 ConversationMessage[]
-  summaries                ConversationSummary[]
   semanticMemories         SemanticMemory[]      @relation("SemanticMemoryConversation")
   episodes                 Episode[]             @relation("EpisodeConversation")
 
@@ -116,20 +113,6 @@ model ConversationMessage {
   @@unique([tenantId, conversationId, id])
   /// Only pending messages, so the extraction worker's polls stay cheap however long the transcript gets.
   @@index([tenantId, conversationId], map: "ConversationMessage_pendingExtraction_idx", where: { pendingExtraction: true })
-}
-
-model ConversationSummary {
-  id                String       @id @default(uuid()) @db.Uuid
-  tenantId          String       @db.Uuid
-  conversationId    String       @db.Uuid
-  version           Int
-  summaryText       String       @db.Text
-  throughSequenceNo Int
-  createdAt         DateTime     @default(now()) @db.Timestamptz(6)
-  conversation      Conversation @relation(fields: [tenantId, conversationId], references: [tenantId, id], onDelete: Cascade)
-
-  @@unique([tenantId, conversationId, version])
-  @@index([tenantId, conversationId, throughSequenceNo])
 }
 
 model SemanticMemory {
