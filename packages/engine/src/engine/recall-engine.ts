@@ -1,10 +1,7 @@
 import "dotenv/config";
 import { readOptions } from "./options.js";
 import { ConversationPromptBuilder } from "../turn/prompt-builder.js";
-import {
-  ConversationContextCompactor,
-  type ContextCompactionResult,
-} from "../transcript/compaction.js";
+import { PromptHistory } from "../transcript/prompt-history.js";
 import {
   ConversationTurnMemoryService,
   type PreparedConversationTurn,
@@ -28,15 +25,12 @@ import { LlmSemanticFactComparator, type SemanticFactComparator } from "../seman
 import { LlmSemanticFactExtractor } from "../extraction/extractor.js";
 import type { SemanticFactExtractor } from "../extraction/extraction-service.js";
 import { SemanticMemory, type SemanticMemoryRecord } from "../semantic-memory/semantic-memory.js";
-import { ConversationSummaryService, type SummaryGenerationInput, type SummaryGenerator } from "../transcript/summary-service.js";
-import { LlmSummaryGenerator } from "../transcript/llm-summary-generator.js";
 import { RedisWorkingMemory } from "../working-memory/working-memory.js";
 import { EpisodicMemory, type EpisodeRecord } from "../episodic-memory/episodic-memory.js";
 import { LlmEpisodeComparator } from "../episodic-memory/episode-comparator.js";
 import { FastEmbedTextEmbedder, QdrantVectorIndex } from "../memory-index/vector-index.js";
 import { Identities } from "../identity/identities.js";
 import type {
-  RecallContextCompactionResult,
   RecallAutomaticSemanticMemoryResult,
   RecallCompletedTurn,
   RecallConversation,
@@ -49,7 +43,6 @@ import type {
   RecallPendingExtractionResult,
   RecallSaveTurnAndRecallResult,
   RecallConversationMessage,
-  RecallConversationSummary,
   RecallEngine,
   RecallEngineOptions,
   RecallListMessagesOptions,
@@ -113,17 +106,9 @@ export async function connectRecallEngine(options: RecallEngineOptions = {}): Pr
       options.semanticFactComparator,
     );
     const pendingExtractions = new PendingExtractions(transcript, automaticMemory);
-    const summaryService = new ConversationSummaryService(
-      transcript,
-      new LazySummaryGenerator(),
-    );
-    const compactor = new ConversationContextCompactor(
-      transcript,
-      summaryService,
-      { inputTokenBudget: config.contextInputTokenBudget },
-    );
+    const promptHistory = new PromptHistory(transcript, { inputTokenBudget: config.contextInputTokenBudget });
     const promptBuilder = new ConversationPromptBuilder(
-      compactor,
+      promptHistory,
       semanticMemory,
       config.semanticRetrieval,
       episodicMemory,
@@ -241,13 +226,6 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
         const message = await dependencies.transcript.getMessageById(scope, conversationId, messageId);
         return message ? toPublicMessage(message) : null;
       },
-      async getLatestSummary(scope, conversationId): Promise<RecallConversationSummary | null> {
-        const summary = await dependencies.transcript.getLatestSummary(scope, conversationId);
-        return summary ? toPublicSummary(summary) : null;
-      },
-      async listSummaryVersions(scope, conversationId): Promise<RecallConversationSummary[]> {
-        return (await dependencies.transcript.listSummaryVersions(scope, conversationId)).map(toPublicSummary);
-      },
     },
     workingMemory: {
       addItem(scope: RecallMemoryScope, item: RecallWorkingMemoryItem) {
@@ -335,15 +313,6 @@ function createPublicEngine(dependencies: EngineDependencies): RecallEngine {
   };
 }
 
-class LazySummaryGenerator implements SummaryGenerator {
-  private generator?: LlmSummaryGenerator;
-
-  generate(input: SummaryGenerationInput): Promise<string> {
-    this.generator ??= new LlmSummaryGenerator();
-    return this.generator.generate(input);
-  }
-}
-
 class LazyAutomaticSemanticMemoryService implements SemanticMemoryTurnExtractor {
   private service?: AutomaticSemanticMemoryService;
 
@@ -408,25 +377,12 @@ function toPublicPreparedTurn(prepared: PreparedConversationTurn): RecallPrepare
       content: prepared.userMessage.content,
     },
     prompt: {
-      ...toPublicCompactionResult(prepared.prompt),
+      messages: prepared.prompt.messages.map(({ role, content }) => ({ role, content })),
+      tokenCount: prepared.prompt.tokenCount,
+      inputTokenBudget: prepared.prompt.inputTokenBudget,
       semanticMemories: prepared.prompt.semanticMemories,
       episodes: prepared.prompt.episodes,
     },
-  };
-}
-
-function toPublicCompactionResult(result: ContextCompactionResult): RecallContextCompactionResult {
-  return {
-    messages: result.messages.map(({ role, content }) => ({ role, content })),
-    tokenCount: result.tokenCount,
-    inputTokenBudget: result.inputTokenBudget,
-    compactionPerformed: result.compactionPerformed,
-    targetReached: result.targetReached,
-    summaryBatches: result.summaryBatches,
-    ...(result.summaryVersion === undefined ? {} : { summaryVersion: result.summaryVersion }),
-    ...(result.summaryThroughSequenceNo === undefined
-      ? {}
-      : { summaryThroughSequenceNo: result.summaryThroughSequenceNo }),
   };
 }
 
@@ -439,17 +395,6 @@ function toPublicMessage(message: Awaited<ReturnType<Transcript["appendMessage"]
     role: message.role,
     content: message.content,
     createdAt: message.createdAt,
-  };
-}
-
-function toPublicSummary(summary: Awaited<ReturnType<Transcript["getLatestSummary"]>> & {}): RecallConversationSummary {
-  return {
-    id: summary.id,
-    conversationId: summary.conversationId,
-    version: summary.version,
-    summaryText: summary.summaryText,
-    throughSequenceNo: summary.throughSequenceNo,
-    createdAt: summary.createdAt,
   };
 }
 

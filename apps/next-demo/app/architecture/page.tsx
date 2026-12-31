@@ -67,7 +67,7 @@ export default function ArchitecturePage() {
               conversations or after 30 idle minutes.
             </Kind>
             <Kind title="Episodic memory" tag="diary" store="PostgreSQL">
-              Every message, in order, plus rolling summaries of older parts so long chats still fit.
+              Every message, in order, word for word.
             </Kind>
             <Kind title="Semantic memory" tag="long-term facts" store="PostgreSQL + Qdrant">
               Durable facts like “prefers TypeScript”, with a link to the exact message they came from. Shared across all your conversations.
@@ -76,7 +76,7 @@ export default function ArchitecturePage() {
           <UnderTheHood>
             <ul className="list-disc space-y-1.5 pl-5">
               <li><b>Working memory</b>: Redis list per session, written by the agent through a <Code>save_temporary_note</Code> tool. Token budget 4,000 by default; lowest-priority notes are dropped first.</li>
-              <li><b>Episodic memory</b>: PostgreSQL conversations, messages with sequence numbers, and versioned summaries. The transcript is never edited.</li>
+              <li><b>Episodic memory</b>: PostgreSQL conversations, and messages with sequence numbers. The transcript is never edited.</li>
               <li><b>Semantic memory</b>: PostgreSQL is the source of truth for each fact and its provenance. Qdrant holds a local FastEmbed vector of each fact for similarity search, keyed by the same ID.</li>
             </ul>
           </UnderTheHood>
@@ -98,19 +98,18 @@ export default function ArchitecturePage() {
           </UnderTheHood>
         </Chapter>
 
-        <Chapter id="compaction" n={4} title="Fitting long chats in the window">
+        <Chapter id="window" n={4} title="Fitting long chats in the window">
           <p>
-            A model can only read so much at once. When a conversation grows past 80% of the budget, Recall Engine writes a
-            summary of the oldest messages and sends that instead, until the prompt is back under 65%. The newest messages
-            are always sent word for word.
+            A model can only read so much at once. If a conversation outgrows the budget, Recall Engine sends the newest
+            messages that fit and leaves out the oldest. Nothing is deleted: every message stays in the transcript.
           </p>
-          <Figure caption="Older messages fold into a summary; recent ones stay verbatim.">
-            <Sketch width={760} height={300} label="Context window before and after compaction, with 65% target and 80% trigger" shapes={COMPACTION} />
+          <Figure caption="The oldest messages are left out; the newest are sent word for word.">
+            <Sketch width={760} height={140} label="A long chat: the oldest messages fall outside the token budget, the newest fit" shapes={WINDOW} />
           </Figure>
           <UnderTheHood>
-            The full prompt, including system prompt and recalled facts, is counted with the model’s tokenizer. Summaries are
-            versioned and record which message they cover up to. At most two summary calls happen per turn. The default
-            budget is 12,000 input tokens.
+            The full prompt, including system prompt and recalled facts, is counted with the model’s tokenizer. The default
+            budget is 12,000 input tokens. If the system prompt and newest message alone don’t fit, the turn fails with a
+            clear error.
           </UnderTheHood>
         </Chapter>
 
@@ -142,7 +141,7 @@ const SECTIONS = [
   ["problem", "The problem"],
   ["types", "Three kinds of memory"],
   ["turn", "Life of a turn"],
-  ["compaction", "Compaction"],
+  ["window", "Context window"],
   ["scope", "Memory scope"],
 ] as const;
 
@@ -210,7 +209,7 @@ const STEPS: Array<{ title: string; story: string; touches: Store[]; note: strin
   },
   {
     title: "Build the prompt",
-    story: "Instructions, the recalled fact, your task notes, and as much recent conversation as fits are packed into one prompt. Older messages are swapped for a summary if needed.",
+    story: "Instructions, the recalled fact, your task notes, and as much recent conversation as fits are packed into one prompt. The oldest messages are left out if needed.",
     touches: ["postgres", "redis"],
     note: "fits the budget",
   },
@@ -372,36 +371,15 @@ const TYPES: Shape[] = [
   { kind: "text", x: 620, y: 314, text: "Postgres + Qdrant", font: "mono" },
 ];
 
-const COMPACTION: Shape[] = (() => {
-  const shapes: Shape[] = [];
-  const x0 = 60;
-  const width = 640;
-  const bar = (y: number, label: string) => {
-    shapes.push({ kind: "text", x: x0 - 8, y: y + 22, text: label, size: 20, anchor: "end" });
-    shapes.push({ kind: "box", x: x0, y, w: width, h: 44, radius: 8, tone: "muted" });
-  };
-  bar(46, "before");
-  for (let i = 0; i < 13; i++) {
-    shapes.push({ kind: "box", x: x0 + 8 + i * 42, y: 54, w: 34, h: 28, radius: 5, tone: i < 9 ? "ink" : "accent" });
-  }
-  shapes.push({ kind: "text", x: x0 + 8 + 13 * 42 + 20, y: 68, text: "86%", size: 20, tone: "accent", anchor: "start" });
-  bar(176, "after");
-  shapes.push({ kind: "box", x: x0 + 8, y: 184, w: 150, h: 28, radius: 5, tone: "fill" });
-  shapes.push({ kind: "text", x: x0 + 83, y: 198, text: "summary", size: 19, tone: "accent" });
-  for (let i = 0; i < 4; i++) {
-    shapes.push({ kind: "box", x: x0 + 170 + i * 42, y: 184, w: 34, h: 28, radius: 5, tone: "accent" });
-  }
-  shapes.push({ kind: "text", x: x0 + 170 + 4 * 42 + 20, y: 198, text: "≈ 55%", size: 20, tone: "accent", anchor: "start" });
-  for (const [pct, label] of [[0.65, "target 65%"], [0.8, "compact at 80%"]] as const) {
-    const x = x0 + width * pct;
-    shapes.push({ kind: "line", from: [x, 34], to: [x, 236], dashed: true, tone: "ink" });
-    shapes.push({ kind: "text", x, y: 22, text: label, font: "mono", tone: "ink" });
-  }
-  shapes.push({ kind: "arrow", from: [x0 + 100, 96], to: [x0 + 60, 176], tone: "accent", bend: 0.15 });
-  shapes.push({ kind: "text", x: x0 + 120, y: 136, text: "oldest messages → one summary", size: 21, anchor: "start" });
-  shapes.push({ kind: "text", x: x0 + 420, y: 262, text: "newest messages stay word for word", size: 20, tone: "ink" });
-  return shapes;
-})();
+const WINDOW: Shape[] = [
+  ...Array.from({ length: 13 }, (_, i): Shape => (
+    { kind: "box", x: 60 + i * 50, y: 54, w: 40, h: 32, radius: 5, tone: i < 4 ? "muted" : "accent" }
+  )),
+  { kind: "line", from: [255, 34], to: [255, 106], dashed: true, tone: "ink" },
+  { kind: "text", x: 155, y: 118, text: "oldest: left out", size: 20 },
+  { kind: "text", x: 480, y: 118, text: "newest: sent word for word", size: 20, tone: "accent" },
+  { kind: "text", x: 480, y: 28, text: "fits the token budget", font: "mono", tone: "ink" },
+];
 
 const SCOPE: Shape[] = [
   { kind: "box", x: 20, y: 14, w: 720, h: 300, radius: 20, tone: "ink" },

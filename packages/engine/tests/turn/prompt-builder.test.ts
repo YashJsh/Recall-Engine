@@ -4,14 +4,13 @@ import { after, before, describe, it } from "node:test";
 import { MessageRole, SemanticMemoryCategory } from "../../src/generated/prisma/enums.js";
 import { ConversationPromptBuilder } from "../../src/turn/prompt-builder.js";
 import {
-  ConversationContextCompactor,
+  PromptHistory,
   type ContextTokenCounter,
   type PromptMessage,
-} from "../../src/transcript/compaction.js";
+} from "../../src/transcript/prompt-history.js";
 import { Transcript, type ConversationScope } from "../../src/transcript/transcript.js";
 import { createPostgresClient } from "../../src/infrastructure/postgres-client.js";
 import type { RetrievedSemanticMemory } from "../../src/semantic-memory/semantic-memory.js";
-import { ConversationSummaryService } from "../../src/transcript/summary-service.js";
 
 const prisma = createPostgresClient();
 const transcript = new Transcript(prisma);
@@ -35,15 +34,8 @@ async function createOwner(): Promise<TestOwner> {
   };
 }
 
-function createCompactor(tokenCounter: ContextTokenCounter) {
-  const summaries = new ConversationSummaryService(transcript, {
-    async generate() {
-      throw new Error("The test prompt should not require summary generation");
-    },
-  });
-  return new ConversationContextCompactor(transcript, summaries, {
-    inputTokenBudget: 10_000,
-  }, tokenCounter);
+function createPromptHistory(tokenCounter: ContextTokenCounter) {
+  return new PromptHistory(transcript, { inputTokenBudget: 10_000 }, tokenCounter);
 }
 
 before(async () => {
@@ -75,7 +67,7 @@ describe("ConversationPromptBuilder", () => {
     };
     let receivedScope;
     let receivedQuery: string | undefined;
-    const builder = new ConversationPromptBuilder(createCompactor(tokenCounter), {
+    const builder = new ConversationPromptBuilder(createPromptHistory(tokenCounter), {
       async retrieve(scope, queryText) {
         receivedScope = scope;
         receivedQuery = queryText;
@@ -129,7 +121,7 @@ describe("ConversationPromptBuilder", () => {
 
   it("builds the normal conversation prompt without adding a memory section when retrieval is empty", async () => {
     const owner = await createOwner();
-    const builder = new ConversationPromptBuilder(createCompactor({
+    const builder = new ConversationPromptBuilder(createPromptHistory({
       count: (messages) => messages.reduce((total, message) => total + message.content.length, 0),
     }), {
       async retrieve() {
@@ -156,7 +148,7 @@ describe("ConversationPromptBuilder", () => {
 
   it("rejects an empty current user message before retrieval", async () => {
     let retrievalCalled = false;
-    const builder = new ConversationPromptBuilder(createCompactor({ count: () => 0 }), {
+    const builder = new ConversationPromptBuilder(createPromptHistory({ count: () => 0 }), {
       async retrieve() {
         retrievalCalled = true;
         return [];

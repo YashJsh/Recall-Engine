@@ -9,12 +9,11 @@ import {
   ConversationTurnOrderError,
   PreparedConversationTurnError,
 } from "../../src/turn/conversation-turn.js";
-import { ConversationContextCompactor, type ContextTokenCounter } from "../../src/transcript/compaction.js";
+import { PromptHistory, type ContextTokenCounter } from "../../src/transcript/prompt-history.js";
 import { Transcript, type ConversationScope } from "../../src/transcript/transcript.js";
 import { createPostgresClient } from "../../src/infrastructure/postgres-client.js";
 import type { ExtractionInput, SemanticFactCandidate } from "../../src/extraction/extractor.js";
 import { SemanticMemory, type RetrievedSemanticMemory } from "../../src/semantic-memory/semantic-memory.js";
-import { ConversationSummaryService } from "../../src/transcript/summary-service.js";
 import { InMemoryVectorIndex } from "../../src/memory-index/vector-index.js";
 import { HashingEmbedder } from "../support/hashing-embedder.js";
 
@@ -42,18 +41,8 @@ async function createOwner(name: string): Promise<TestOwner> {
 }
 
 function createPromptBuilder(retrieved: RetrievedSemanticMemory[], tokenCounter?: ContextTokenCounter) {
-  const summaries = new ConversationSummaryService(transcript, {
-    async generate() {
-      throw new Error("The test prompt should not require summary generation");
-    },
-  });
-  const compactor = new ConversationContextCompactor(
-    transcript,
-    summaries,
-    { inputTokenBudget: 10_000 },
-    tokenCounter,
-  );
-  return new ConversationPromptBuilder(compactor, {
+  const promptHistory = new PromptHistory(transcript, { inputTokenBudget: 10_000 }, tokenCounter);
+  return new ConversationPromptBuilder(promptHistory, {
     async retrieve() {
       return retrieved;
     },
@@ -85,18 +74,10 @@ describe("ConversationTurnMemoryService", () => {
     });
     const relevant = await saveFact("I prefer this vector database: Qdrant.");
     await saveFact("The user owns a cat.");
-    const compactor = new ConversationContextCompactor(
-      transcript,
-      new ConversationSummaryService(transcript, {
-        async generate() {
-          throw new Error("The test prompt should not require summary generation");
-        },
-      }),
-      { inputTokenBudget: 10_000 },
-    );
+    const promptHistory = new PromptHistory(transcript, { inputTokenBudget: 10_000 });
     const service = new ConversationTurnMemoryService(
       transcript,
-      new ConversationPromptBuilder(compactor, semanticMemory, { limit: 5, scoreThreshold: 0.5 }),
+      new ConversationPromptBuilder(promptHistory, semanticMemory, { limit: 5, scoreThreshold: 0.5 }),
       new AutomaticSemanticMemoryService({ async extract() { return []; } }, semanticMemoryStore),
     );
 

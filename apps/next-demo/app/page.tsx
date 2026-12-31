@@ -33,7 +33,6 @@ type Fact = {
   sourceConversationId: string;
 };
 type Note = { id: string; content: string; tokenCount: number; priority: number };
-type Summary = { summaryText: string; version: number; throughSequenceNo: number } | null;
 type ConversationListItem = { id: string; title: string; messageCount: number; lastActivityAt: string | null };
 
 type DemoState = {
@@ -66,15 +65,7 @@ type SemanticOutcome =
   }
   | { status: "failed"; error: string };
 
-type Compaction = {
-  tokenCount: number;
-  inputTokenBudget: number;
-  compactionPerformed: boolean;
-  targetReached: boolean;
-  summaryBatches: number;
-  summaryVersion: number | null;
-  summaryThroughSequenceNo: number | null;
-};
+type ContextUsage = { tokenCount: number; inputTokenBudget: number };
 
 type TurnTrace = {
   conversationId: string;
@@ -82,7 +73,7 @@ type TurnTrace = {
   ok: boolean;
   error?: string;
   assistantMessageId?: string;
-  compaction?: Compaction;
+  context?: ContextUsage;
   promptCalls: Array<{ messages: PromptMessage[] }>;
   toolTrace: Array<{ name: string; status: string; detail: string }>;
   retrievedMemories: RetrievedMemory[];
@@ -150,7 +141,7 @@ export default function Home() {
         ok: response.ok,
         error: body.error,
         assistantMessageId: body.assistantMessage?.id,
-        compaction: body.compaction,
+        context: body.context,
         promptCalls: body.promptCalls ?? [],
         toolTrace: body.toolTrace ?? [],
         retrievedMemories: body.retrievedMemories ?? [],
@@ -531,7 +522,7 @@ function Source({ content }: { content?: string }) {
 
 function TurnPanel({ trace }: { trace: TurnTrace | null }) {
   if (!trace) return <Placeholder title="No turn selected">Send a message, or choose “Inspect memory” under a reply, to see what memory did on that turn.</Placeholder>;
-  const c = trace.compaction;
+  const c = trace.context;
   const percent = c ? Math.min(100, (c.tokenCount / c.inputTokenBudget) * 100) : 0;
   const outcome = trace.semanticMemory;
 
@@ -544,24 +535,16 @@ function TurnPanel({ trace }: { trace: TurnTrace | null }) {
       </section>
 
       {c && (
-        <Section title="Context window" aside={c.compactionPerformed ? `compacted · summary v${c.summaryVersion ?? "?"}` : "no compaction"}>
+        <Section title="Context window">
           <dl className="grid grid-cols-4 divide-x divide-neutral-100 rounded-xl border border-neutral-200/80">
             <Stat label="Tokens" value={c.tokenCount.toLocaleString()} />
             <Stat label="Budget" value={c.inputTokenBudget.toLocaleString()} />
             <Stat label="Used" value={`${percent.toFixed(0)}%`} />
             <Stat label="Calls" value={trace.promptCalls.length} />
           </dl>
-          <div className="relative mt-4">
+          <div className="mt-4">
             <Progress value={percent} className="h-1 bg-neutral-100 [&>*]:bg-neutral-800" aria-label={`${percent.toFixed(0)}% of context budget`} />
-            <span className="absolute -top-1 h-3 w-px bg-neutral-300" style={{ left: "65%" }} />
-            <span className="absolute -top-1 h-3 w-px bg-neutral-400" style={{ left: "80%" }} />
           </div>
-          <div className="mt-1.5 flex justify-end gap-3 font-mono text-[10px] text-neutral-400"><span>target 65%</span><span>compact 80%</span></div>
-          {c.compactionPerformed && (
-            <p className="mt-2 text-xs text-neutral-500">
-              Summarized {c.summaryBatches} batch(es) through message #{c.summaryThroughSequenceNo}{c.targetReached ? "." : " — target not reached."}
-            </p>
-          )}
         </Section>
       )}
 
@@ -648,7 +631,6 @@ type Episode = {
   sourceConversationId: string;
   createdAt: string;
 };
-type SummaryVersion = NonNullable<Summary> & { id: string; createdAt: string };
 type LayerData =
   | { layer: "working"; items: Note[]; tokenUsage: number; tokenBudget: number }
   | {
@@ -657,8 +639,6 @@ type LayerData =
     messageCount: number;
     userMessageCount: number;
     assistantMessageCount: number;
-    latestSummary: SummaryVersion | null;
-    earlierSummaries: SummaryVersion[];
   }
   | { layer: "semantic"; facts: Fact[]; sourceMessages: Array<Pick<Message, "id" | "content">> };
 
@@ -754,7 +734,6 @@ function WorkingLayer({ data }: { data: Extract<LayerData, { layer: "working" }>
 }
 
 function EpisodicLayer({ data }: { data: Extract<LayerData, { layer: "episodic" }> }) {
-  const summary = data.latestSummary;
   return (
     <>
       <Section title="Episodic memory" aside={`postgres + qdrant · ${data.episodes.length}`}>
@@ -780,32 +759,7 @@ function EpisodicLayer({ data }: { data: Extract<LayerData, { layer: "episodic" 
             <Stat label="Assistant" value={data.assistantMessageCount} />
           </dl>
         )}
-        {summary ? (
-          <>
-            <p className="mb-2 text-xs text-neutral-500">
-              Messages 1–{summary.throughSequenceNo} are summarized (v{summary.version}); later ones are sent verbatim.
-            </p>
-            <div className="rounded-xl border border-neutral-200/80 bg-neutral-50/60 px-4 py-3">
-              <Markdown className="prose-sm text-[13px]">{summary.summaryText}</Markdown>
-            </div>
-          </>
-        ) : data.messageCount > 0 && <Empty>Not compacted. Long chats (over the token budget) get their older messages summarized here; that is separate from episodic memory above.</Empty>}
       </Section>
-      {data.earlierSummaries.length > 0 && (
-        <Section title="Earlier compaction summaries" aside={data.earlierSummaries.length}>
-          <ul>
-            {data.earlierSummaries.map((version) => (
-              <Row
-                key={version.id}
-                dim
-                main={truncate(version.summaryText, 160)}
-                side={<Tag>v{version.version}</Tag>}
-                sub={<span>through message #{version.throughSequenceNo} · {timeAgo(version.createdAt)}</span>}
-              />
-            ))}
-          </ul>
-        </Section>
-      )}
     </>
   );
 }
@@ -901,7 +855,6 @@ function label(message: PromptMessage): string {
   if (message.role === "system") {
     const head = text(message).slice(0, 120);
     if (text(message).includes("<temporary-task-notes>")) return "system";
-    if (/summary/i.test(head)) return "summary";
     if (/memor/i.test(head)) return "memories";
   }
   return message.tool_calls ? "tool call" : message.role;

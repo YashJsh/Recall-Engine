@@ -16,7 +16,7 @@ Start here if you are new to Recall Engine. Read `GLOSSARY.md` first: the folder
 |---|---|---|
 | `src/engine/` | Wiring, public API types, option parsing (explicit value, then env var, then default) | `connectRecallEngine`, `readOptions` |
 | `src/turn/` | The conversation turn lifecycle and prompt assembly | `ConversationTurnMemoryService`, `ConversationPromptBuilder` |
-| `src/transcript/` | Messages, compaction, compaction summaries (the transcript is a record, not a memory; ADR 0002) | `Transcript`, `ConversationContextCompactor`, `ConversationSummaryService` |
+| `src/transcript/` | Messages, and the history that fits a prompt (the transcript is a record, not a memory; ADR 0002) | `Transcript`, `PromptHistory` |
 | `src/extraction/` | Turns the newest user message into fact/event candidates and routes them | `LlmSemanticFactExtractor`, `AutomaticSemanticMemoryService` |
 | `src/semantic-memory/` | Durable facts: save, supersede, retrieve, compare | `SemanticMemory`, `LlmSemanticFactComparator` |
 | `src/episodic-memory/` | Dated event episodes: save, retrieve, list | `EpisodicMemory` |
@@ -36,7 +36,7 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
 - **PostgreSQL is the source of truth.** Qdrant only finds candidates. Every retrieved fact or episode is re-checked in Postgres for scope, existence and status.
 - **Every memory cites a user message** (`sourceMessageId`), checked when it is saved.
 - **Memory scope:** the transcript and working memory are scoped to tenant + user + session. Semantic and episodic memory are scoped to tenant + user, so they span sessions.
-- **Recall Engine never calls the chat model.** The host application does (ADR 0001). Recall Engine calls its own LLM (gpt-oss-120b on Bedrock by default, `RECALL_LLM_*`) only to extract, compare and summarize.
+- **Recall Engine never calls the chat model.** The host application does (ADR 0001). Recall Engine calls its own LLM (gpt-oss-120b on Bedrock by default, `RECALL_LLM_*`) only to extract and compare.
 
 ## Where to make common changes
 
@@ -45,7 +45,7 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
 | change what gets remembered | `src/extraction/extractor.ts` (prompt), `src/extraction/extraction-service.ts` (thresholds, routing) |
 | change how facts are deduped or superseded | `src/semantic-memory/fact-comparator.ts`, `SemanticMemory.save` |
 | change how memories enter the prompt | `src/turn/prompt-builder.ts`, plus the `format*PromptContext` functions next to each memory kind |
-| change the token budget or compaction | `src/transcript/compaction.ts`, defaults in `src/engine/options.ts` |
+| change the token budget or which messages are sent | `src/transcript/prompt-history.ts`, defaults in `src/engine/options.ts` |
 | add a public option | `src/engine/types.ts` (`RecallEngineOptions`), `src/engine/options.ts` (a top-k + score threshold pair goes through `retrievalSettings`) |
 | change how episodes are deduped | `normalizeMemoryText` in `src/memory-index/memory-scope.ts`, the `Episode` unique key in `prisma/schema.prisma` (new migration) |
 | add a new memory kind | copy the shape of `src/episodic-memory/` and reuse `src/memory-index/` |
@@ -61,10 +61,9 @@ engine → turn → transcript, extraction → semantic-memory, episodic-memory 
 `ConversationTurnMemoryService.prepareTurn` in `src/turn/conversation-turn.ts` runs these in order.
 
 1. **Save the user message** to Postgres `ConversationMessage` (`Transcript.appendMessage`, `src/transcript/transcript.ts`).
-2. **Build the chat history** (`src/transcript/compaction.ts`):
-   - Load this conversation's messages.
-   - If the total is over 12k tokens, summarize the oldest messages into a `ConversationSummary` and keep the rest verbatim.
-   - Otherwise send everything verbatim. Short chats therefore never get a summary.
+2. **Build the chat history** (`src/transcript/prompt-history.ts`):
+   - Load this conversation's messages, newest first.
+   - Send everything verbatim if it fits 12k tokens. Otherwise leave out the oldest messages; they stay in the transcript. No LLM call.
 3. **Retrieve semantic facts** (`SemanticMemory.retrieve`, `src/semantic-memory/semantic-memory.ts`):
    - Embed the user message and search Qdrant.
    - Keep the top 5 with similarity ≥ 0.5, then re-check each one in Postgres (`retrieveVerified`, `src/memory-index/verified-retrieval.ts`). Missing, superseded or out-of-scope facts are dropped.
@@ -105,7 +104,6 @@ If extraction fails, the turn still completes: `completeTurn` returns `semanticM
 |---|---|---|
 | Working (Redis) | the chat model's tool call | only if the model chooses to |
 | Transcript messages (Postgres) | prepareTurn / completeTurn | every turn |
-| Compaction summaries (Postgres) | compactor | only when history is over 12k tokens |
 | Semantic (Postgres + Qdrant) | extractor | every turn |
 | Episodic, events (Postgres + Qdrant) | extractor | every turn with an event |
 

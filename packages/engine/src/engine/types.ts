@@ -141,15 +141,6 @@ export interface RecallSaveTurnAndRecallResult extends RecallAppendMessagesResul
   episodes: RecallRetrievedEpisode[];
 }
 
-export interface RecallConversationSummary {
-  id: string;
-  conversationId: string;
-  version: number;
-  summaryText: string;
-  throughSequenceNo: number;
-  createdAt: Date;
-}
-
 export interface RecallListMessagesOptions {
   afterSequenceNo?: number;
   throughSequenceNo?: number;
@@ -170,21 +161,14 @@ export interface RecallWorkingMemoryOptions {
   keyPrefix?: string;
 }
 
-export interface RecallContextCompactionResult {
-  messages: RecallPromptMessage[];
-  tokenCount: number;
-  inputTokenBudget: number;
-  compactionPerformed: boolean;
-  targetReached: boolean;
-  summaryBatches: number;
-  summaryVersion?: number;
-  summaryThroughSequenceNo?: number;
-}
-
 export interface RecallPreparedTurn {
   conversationId: string;
   userMessage: Pick<RecallConversationMessage, "id" | "sequenceNo" | "role" | "content">;
-  prompt: RecallContextCompactionResult & {
+  prompt: {
+    /** The system prompt, then the newest messages that fit the budget. */
+    messages: RecallPromptMessage[];
+    tokenCount: number;
+    inputTokenBudget: number;
     semanticMemories: RecallRetrievedSemanticMemory[];
     episodes: RecallRetrievedEpisode[];
   };
@@ -301,7 +285,7 @@ export interface RecallEngineOptions {
   qdrantUrl?: string;
   /** Qdrant collection. Defaults to QDRANT_COLLECTION or semantic_memories. */
   qdrantCollection?: string;
-  /** Input context budget for conversation compaction. Defaults to RECALL_CONTEXT_INPUT_TOKEN_BUDGET or 12000. */
+  /** Token budget for the prompt; the oldest messages that don't fit are left out. Defaults to RECALL_CONTEXT_INPUT_TOKEN_BUDGET or 12000. */
   contextInputTokenBudget?: number;
   /** Working-memory token budget. Defaults to RECALL_WORKING_MEMORY_TOKEN_BUDGET or 4000. */
   workingMemoryTokenBudget?: number;
@@ -478,14 +462,6 @@ export interface RecallEngine {
       conversationId: string,
       messageId: string,
     ): Promise<RecallConversationMessage | null>;
-    getLatestSummary(
-      scope: RecallMemoryScope,
-      conversationId: string,
-    ): Promise<RecallConversationSummary | null>;
-    listSummaryVersions(
-      scope: RecallMemoryScope,
-      conversationId: string,
-    ): Promise<RecallConversationSummary[]>;
   };
   workingMemory: {
     addItem(scope: RecallMemoryScope, item: RecallWorkingMemoryItem): Promise<{

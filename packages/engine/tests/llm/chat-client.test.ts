@@ -11,7 +11,6 @@ import {
   parseJsonReply,
 } from "../../src/llm/chat-client.js";
 import { LlmSemanticFactComparator } from "../../src/semantic-memory/fact-comparator.js";
-import { LlmSummaryGenerator } from "../../src/transcript/llm-summary-generator.js";
 
 const request = { model: "m", messages: [{ role: "user" as const, content: "hi" }] };
 
@@ -139,13 +138,5 @@ describe("LlmSemanticFactComparator", () => {
   it("rejects a cut-off decision", async () => {
     const comparator = new LlmSemanticFactComparator({ client: clientReturning('{"action":"new","existingMemoryId":null}', "length") });
     await assert.rejects(comparator.compare(candidate, existing), /cut off/);
-  });
-});
-
-describe("LlmSummaryGenerator", () => {
-  it("returns the trimmed summary and rejects a cut-off one", async () => {
-    const input = { messages: [{ sequenceNo: 1, role: "user", content: "I like tea." }] };
-    assert.equal(await new LlmSummaryGenerator({ client: clientReturning(" The user likes tea. ") }).generate(input), "The user likes tea.");
-    await assert.rejects(new LlmSummaryGenerator({ client: clientReturning("The user", "length") }).generate(input), /cut off/);
   });
 });

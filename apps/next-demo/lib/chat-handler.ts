@@ -35,17 +35,8 @@ export interface ChatHandlerResponse {
   assistantMessage: RecallCompletedTurn["assistantMessage"];
   semanticMemory: RecallCompletedTurn["semanticMemory"];
   retrievedMemories: RecallRetrievedSemanticMemory[];
-  compaction: {
-    tokenCount: number;
-    inputTokenBudget: number;
-    compactionPerformed: boolean;
-    targetReached: boolean;
-    summaryBatches: number;
-    summaryVersion: number | null;
-    summaryThroughSequenceNo: number | null;
-  };
+  context: { tokenCount: number; inputTokenBudget: number };
   userMessageId: string;
-  latestSummary: Awaited<ReturnType<ChatHandlerDependencies["recall"]["conversations"]["getLatestSummary"]>>;
   promptCalls: Array<{ messages: ChatCompletionMessageParam[] }>;
   toolTrace: Array<{ name: string; status: string; detail: string }>;
   workingMemoryItems: Awaited<ReturnType<ChatHandlerDependencies["recall"]["workingMemory"]["getItems"]>>;
@@ -142,10 +133,6 @@ export function createChatPostHandler(dependencies: ChatHandlerDependencies) {
           memory.sourceConversationId,
           memory.sourceMessageId,
         )));
-      const latestSummary = await dependencies.recall.conversations.getLatestSummary(
-        dependencies.scope,
-        conversationId,
-      );
       const currentWorkingMemoryItems = await dependencies.recall.workingMemory.getItems(dependencies.scope);
       const currentWorkingMemoryTokenUsage = await dependencies.recall.workingMemory.getTokenUsage(dependencies.scope);
 
@@ -156,15 +143,9 @@ export function createChatPostHandler(dependencies: ChatHandlerDependencies) {
           ...memory,
           sourceMessage: sourceMessages[index],
         })),
-        latestSummary,
-        compaction: {
+        context: {
           tokenCount: prepared.prompt.tokenCount,
           inputTokenBudget: prepared.prompt.inputTokenBudget,
-          compactionPerformed: prepared.prompt.compactionPerformed,
-          targetReached: prepared.prompt.targetReached,
-          summaryBatches: prepared.prompt.summaryBatches,
-          summaryVersion: prepared.prompt.summaryVersion ?? null,
-          summaryThroughSequenceNo: prepared.prompt.summaryThroughSequenceNo ?? null,
         },
         userMessageId: prepared.userMessage.id,
         promptCalls,

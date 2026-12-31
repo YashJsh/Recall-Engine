@@ -4,19 +4,15 @@ export {
   ConversationTurnOrderError,
   PreparedConversationTurnError,
 } from "./turn/conversation-turn.js";
-export {
-  ContextBudgetExceededError,
-  ContextHistoryTooLargeError,
-} from "./transcript/compaction.js";
+export { ContextBudgetExceededError } from "./transcript/prompt-history.js";
 export { DEFAULT_LLM_BASE_URL, DEFAULT_LLM_MODEL } from "./llm/chat-client.js";
-export { ConversationNotFoundError, MessageTimestampError, SummaryCheckpointError } from "./transcript/transcript.js";
+export { ConversationNotFoundError, MessageTimestampError } from "./transcript/transcript.js";
 export type {
   CompleteTurnInput,
   PrepareTurnInput,
   RecallAppendMessagesResult,
   RecallAutomaticSemanticMemoryResult,
   RecallCompletedTurn,
-  RecallContextCompactionResult,
   RecallConversation,
   RecallConversationOverview,
   RecallEpisode,
@@ -29,7 +25,6 @@ export type {
   RecallPendingExtractionResult,
   RecallRetrievedEpisode,
   RecallConversationMessage,
-  RecallConversationSummary,
   RecallEngine,
   RecallEngineOptions,
   RecallEnsureScopeInput,

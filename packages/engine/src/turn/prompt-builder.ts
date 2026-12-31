@@ -1,7 +1,4 @@
-import type {
-  ContextCompactionResult,
-  ConversationContextCompactor,
-} from "../transcript/compaction.js";
+import type { PromptHistory, PromptHistoryResult } from "../transcript/prompt-history.js";
 import type { ConversationScope } from "../transcript/transcript.js";
 import {
   formatSemanticMemoryPromptContext,
@@ -31,7 +28,7 @@ export interface SemanticMemoryRetriever {
   ): Promise<RetrievedSemanticMemory[]>;
 }
 
-export interface ConversationPromptBuildResult extends ContextCompactionResult {
+export interface ConversationPromptBuildResult extends PromptHistoryResult {
   semanticMemories: RetrievedSemanticMemory[];
   /** Episodic memory retrieved for this turn; empty when no episode retriever is configured. */
   episodes: RetrievedEpisode[];
@@ -40,7 +37,7 @@ export interface ConversationPromptBuildResult extends ContextCompactionResult {
 /** Combines verified semantic memories with the bounded conversation prompt for a model caller. */
 export class ConversationPromptBuilder {
   constructor(
-    private readonly contextCompactor: ConversationContextCompactor,
+    private readonly promptHistory: PromptHistory,
     private readonly semanticMemoryRetriever: SemanticMemoryRetriever,
     /** Top-N limit and minimum relevance score for facts added to the prompt. */
     private readonly retrievalOptions: SemanticMemoryRetrievalOptions = {},
@@ -72,8 +69,8 @@ export class ConversationPromptBuilder {
       formatSemanticMemoryPromptContext(semanticMemories),
       formatEpisodePromptContext(episodes),
     ].filter(Boolean).join("\n\n");
-    const compacted = await this.contextCompactor.build(scope, conversationId, augmentedSystemPrompt);
+    const prompt = await this.promptHistory.build(scope, conversationId, augmentedSystemPrompt);
 
-    return { ...compacted, semanticMemories, episodes };
+    return { ...prompt, semanticMemories, episodes };
   }
 }
